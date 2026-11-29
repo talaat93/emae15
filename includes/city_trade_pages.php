@@ -261,7 +261,7 @@ function render_city_trade_page(array $c, string $tslug): void
   <div class="svc-hero-content">
     <?php /* Haut de page (29/11/2026, demande du gérant) : surtitre, titre et accroche identiques pour chaque ville */ ?>
     <div class="ph-eyebrow">Dépannage <?= e(city_trade_hero_label($trade)) ?> – <?= e($nom) ?> (<?= e($c['dep_code']) ?>) et environs</div>
-    <h1 class="ph-h1"><?= e($pro) ?> <em><?= e($c['a']) ?></em> : dépannage rapide &amp; installation</h1>
+    <h1 class="ph-h1"><?= e($pro) ?> <em><?= e($c['a']) ?></em>&nbsp;: dépannage rapide &amp; installation</h1>
     <p class="ph-lead"><strong style="color:#fff;font-weight:700;"><?= e(city_trade_hero_question($trade)) ?></strong><br>Un technicien confirmé intervient en moins de 2h <?= e($c['a']) ?> et dans les communes voisines. Tarif annoncé et délai confirmés par téléphone avant tout déplacement.</p>
     <p class="ph-lead" style="font-size:.92rem;opacity:.85;">Urgences 24h/24, 7j/7 • Rendez-vous planifiés <?= e(function_exists('booking_weekdays_label') ? booking_weekdays_label() : 'du lundi au samedi') ?>.</p>
     <div class="ph-badges ph-badges--line">
