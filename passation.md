@@ -977,3 +977,23 @@ géolocalisation (fausse à cause des VPN), comptes multi-admin avec droits par
 écran et journal d'activité, tableau de bord d'accueil du back-office,
 recherche limitée à la zone en cours, variables de lieu, trois nouveaux
 métiers, textes des pages métier rendus modifiables un par un.
+
+### Section SAV (livraison 16) — `includes/sav.php`, `includes/sav_seed.php`
+
+- Table `sav_fiches` (migration v15.63) : une fiche par appareil (marque, modèle, type,
+  état `complete` / `a_completer`, source = titre de la notice + lien PDF, contenu JSON :
+  modèles couverts, blocs de valeurs `[libellé, valeur, page]`, codes défaut
+  `[code, signification, page]`, entretien `[point, page]`, remarque).
+- Fiches de départ (`sav_seed_fiches()`), copiées une seule fois (`sav_seed_missing()`) :
+  repères communs + 12 appareils. Valeurs relevées le 29/11/2026 dans les notices
+  officielles téléchargées (page citée pour chaque valeur ; rien de mémoire). Remplies :
+  ThemaPlus Condens, Isotwin Condens, Frisquet Prestige, Vitodens 100-W, Naema 2,
+  Alféa Excellia M, Daikin Altherma 3 R. À compléter (notice pro non accessible en ligne) :
+  Frisquet Hydroconfort, ELM Leblanc Mégalis Condens, Chaffoteaux Pigma Ultra,
+  De Dietrich Naneo, Vaillant ecoTEC plus.
+- Technicien : onglet « SAV » (`tech/sav.php`, 4e bouton de la barre du bas), recherche,
+  fiche avec rappel de sécurité ; bouton « Fiche SAV » sur la fiche d'intervention
+  (`sav_match()` sur `installation_type` : marque + modèle, sinon fiches de la marque ;
+  affiché pour une marque connue ou les métiers chauffage / climatisation).
+- Dispatcher : menu « Fiches SAV » (`dispatcher/sav.php`) : liste, correction, ajout ;
+  saisie en texte simple (`## Bloc`, puis `libellé | valeur | page`).
