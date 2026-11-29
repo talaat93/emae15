@@ -264,7 +264,7 @@ function render_city_trade_page(array $c, string $tslug): void
     <h1 class="ph-h1"><?= e($pro) ?> <em><?= e($c['a']) ?></em> : dépannage rapide &amp; installation</h1>
     <p class="ph-lead"><strong style="color:#fff;font-weight:700;"><?= e(city_trade_hero_question($trade)) ?></strong><br>Un technicien confirmé intervient en moins de 2h <?= e($c['a']) ?> et dans les communes voisines. Tarif annoncé et délai confirmés par téléphone avant tout déplacement.</p>
     <p class="ph-lead" style="font-size:.92rem;opacity:.85;">Urgences 24h/24, 7j/7 • Rendez-vous planifiés <?= e(function_exists('booking_weekdays_label') ? booking_weekdays_label() : 'du lundi au samedi') ?>.</p>
-    <div class="ph-badges">
+    <div class="ph-badges ph-badges--line">
       <?php foreach (city_trade_hero_badges($trade) as $b): ?><span class="ph-badge hl"><?= e($b) ?></span><?php endforeach; ?>
       <span class="ph-badge">24h/24 – 7j/7</span>
     </div>
