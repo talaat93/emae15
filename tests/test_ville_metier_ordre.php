@@ -20,7 +20,7 @@ $src = str_replace("\r\n", "\n", (string)file_get_contents($R.'/includes/city_tr
 $f = substr($src, (int)strpos($src, 'function render_city_trade_page('), (int)strpos($src, 'function render_service_offer_block(') - (int)strpos($src, 'function render_city_trade_page('));
 
 echo "\n1. Les 11 blocs, dans l'ordre\n";
-$reperes = ['<section class="page-hero hero-glow">', 'render_trust_band($trade)', 'Ce que vous payez', 'Pannes, appareils et marques', 'id="realisations"',
+$reperes = ['<section class="page-hero hero-glow">', 'render_trust_band($trade)', 'Pannes, appareils et marques', 'Ce que vous payez', 'id="realisations"',
             'et ses environs</em>', 'Intervention en <em>3 étapes', "signs_title']", 'Questions <em>fréquentes', "render_quote_form(\$cards, 'service_'.\$trade); ?>", 'ct-links'];
 $pos = array_map(fn($r) => strpos($f, $r), $reperes);
 check('tous les blocs présents', array_values(array_filter(array_combine($reperes, $pos), fn($p) => $p === false)), []);

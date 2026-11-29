@@ -149,6 +149,12 @@ function city_trade_title(array $c, string $tslug): string
     return city_trades()[$tslug][1].' '.$c['a'];
 }
 
+/** Délai annoncé sur les pages ville × métier (confirmé par le gérant le 21/11/2026 : sur place en 2h maximum, comme dans les annonces). */
+function city_trade_delay_text(): string
+{
+    return 'Sur place en moins de 2h. Le prix du déplacement vous est annoncé au téléphone avant de partir.';
+}
+
 function render_city_trade_page(array $c, string $tslug): void
 {
     [$trade, $pro] = city_trades()[$tslug];
@@ -229,9 +235,9 @@ function render_city_trade_page(array $c, string $tslug): void
     <h1 class="ph-h1"><?= e($pro) ?> <em><?= e($c['a']) ?> (<?= e($c['dep_code']) ?>)</em></h1>
     <?php endif; ?>
     <?php if ($txt): ?>
-    <p class="ph-lead"><?= e($clim ? 'Dépannage, entretien et installation' : 'Dépannage et installation') ?> <?= e($c['a']) ?> et dans les communes voisines. <?= e(intervention_terms_text()) ?></p>
+    <p class="ph-lead"><?= e($clim ? 'Dépannage, entretien et installation' : 'Dépannage et installation') ?> <?= e($c['a']) ?> et dans les communes voisines. <?= e(city_trade_delay_text()) ?></p>
     <?php else: ?>
-    <p class="ph-lead"><?= e(claim_clean(geo_replace((string)$tpl['desc']), $tpl['label'].' : dépannage, entretien et installation.')) ?> Nous intervenons <?= e($c['a']) ?> et dans les communes voisines ; le prix vous est annoncé avant tout déplacement.</p>
+    <p class="ph-lead"><?= e(claim_clean(geo_replace((string)$tpl['desc']), $tpl['label'].' : dépannage, entretien et installation.')) ?> Nous intervenons <?= e($c['a']) ?> et dans les communes voisines. <?= e(city_trade_delay_text()) ?></p>
     <?php endif; ?>
     <p class="ph-lead" style="font-size:.92rem;opacity:.85;"><?= e(hours_text()) ?></p>
     <div class="ph-badges">
@@ -255,20 +261,8 @@ function render_city_trade_page(array $c, string $tslug): void
 <?php /* ── 2. Garanties clés ── */ ?>
 <?= render_trust_band($trade) ?>
 
-<?php /* ── 3. Prix annoncés ── */ if ($prix): ?>
-<section class="sec sec-navy"><div class="wrap" style="max-width:860px;">
-  <div class="svc-label">Prix annoncés</div>
-  <h2 class="section-title">Ce que vous payez, <em>annoncé avant de partir</em></h2>
-  <ul class="ct-prix">
-    <?php foreach ($prix as [$l, $p]): ?><li><span><?= e($l) ?></span><strong><?= e($p) ?></strong></li><?php endforeach; ?>
-  </ul>
-  <?php if ($trade === 'chauffage') echo render_rdv_prestation_cta('entretien-chaudiere'); ?>
-  <p class="section-lead" style="margin-top:1rem;font-size:.92rem;">Main-d'œuvre comptée à la demi-heure. Pièces et travaux : devis gratuit et écrit, rien n'est fait sans votre accord. <a href="<?= e(route_url('tarifs').'#tarifs-'.$trade) ?>">Tous nos prix en <?= e(mb_strtolower($tpl['label'], 'UTF-8')) ?> →</a></p>
-</div></section>
-<?php endif; ?>
-
-<?php /* ── 4. Pannes, appareils et marques (une seule grille) ── */ ?>
-<section class="sec sec-card"><div class="wrap" style="max-width:1040px;">
+<?php /* ── 3. Pannes, appareils et marques (une seule grille) ── */ ?>
+<section class="sec sec-navy"><div class="wrap" style="max-width:1040px;">
   <div class="svc-label">Nos interventions <?= e($c['a']) ?></div>
   <h2 class="section-title">Pannes, appareils et marques <em>que nous traitons</em></h2>
   <div class="ct-repair">
@@ -295,6 +289,18 @@ function render_city_trade_page(array $c, string $tslug): void
   <?php if (!$prix && $trade === 'chauffage') echo render_rdv_prestation_cta('entretien-chaudiere'); ?>
   <p class="section-lead" style="margin-top:1.25rem;"><a href="<?= e(route_url($trade)) ?>">Toutes nos prestations en <?= e(mb_strtolower($tpl['label'], 'UTF-8')) ?> →</a></p>
 </div></section>
+
+<?php /* ── 4. Prix annoncés (après les pannes : le client voit d'abord ce qu'on répare) ── */ if ($prix): ?>
+<section class="sec sec-card"><div class="wrap" style="max-width:860px;">
+  <div class="svc-label">Prix annoncés</div>
+  <h2 class="section-title">Ce que vous payez, <em>annoncé avant de partir</em></h2>
+  <ul class="ct-prix">
+    <?php foreach ($prix as [$l, $p]): ?><li><span><?= e($l) ?></span><strong><?= e($p) ?></strong></li><?php endforeach; ?>
+  </ul>
+  <?php if ($trade === 'chauffage') echo render_rdv_prestation_cta('entretien-chaudiere'); ?>
+  <p class="section-lead" style="margin-top:1rem;font-size:.92rem;">Main-d'œuvre comptée à la demi-heure. Pièces et travaux : devis gratuit et écrit, rien n'est fait sans votre accord. <a href="<?= e(route_url('tarifs').'#tarifs-'.$trade) ?>">Tous nos prix en <?= e(mb_strtolower($tpl['label'], 'UTF-8')) ?> →</a></p>
+</div></section>
+<?php endif; ?>
 
 <?php /* ── 5. Réalisations du métier ── */ if ($reals): ?>
 <section class="sec sec-navy" id="realisations"><div class="wrap" style="max-width:1040px;">
@@ -325,7 +331,7 @@ function render_city_trade_page(array $c, string $tslug): void
   <h2 class="section-title"><?= e($nom) ?> <em>et ses environs</em></h2>
   <?php if ($txt && claim_clean((string)($txt['intro'] ?? ''), '') !== ''): ?><p class="section-lead"><?= e((string)$txt['intro']) ?></p><?php endif; ?>
   <div class="prox-grid"><div>
-    <p class="section-lead">Notre <?= e($metier) ?> <?= city_near_base($c['slug']) ? 'part de notre base de Dole et intervient' : 'intervient' ?> <?= e($c['a']) ?> comme dans les communes voisines. <?= e(intervention_terms_text()) ?></p>
+    <p class="section-lead">Notre <?= e($metier) ?> <?= city_near_base($c['slug']) ? 'part de notre base de Dole et intervient' : 'intervient' ?> <?= e($c['a']) ?> comme dans les communes voisines. <?= e(city_trade_delay_text()) ?></p>
     <?= render_city_travel($c) ?>
     <div class="zone-chips" style="margin-top:1rem;">
       <span class="zone-chip" style="font-weight:700;">📍 <?= e($nom) ?> (<?= e($c['cp']) ?>)</span>
