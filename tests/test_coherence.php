@@ -87,7 +87,7 @@ echo "\n3. Formulaires : rien avant le clic, rappel express\n";
 set('partial_enabled', '1');
 ob_start(); render_quote_form([], 'hero', 'rappel'); $f = (string)ob_get_clean();
 check('pas d\'envoi en tâche de fond', str_contains($f, 'data-partial') || str_contains($f, 'partial_token'), false);
-check('bouton explicite', str_contains($f, 'Demande d\'appel gratuit'), true);
+check('bouton explicite', str_contains($f, 'Être rappelé maintenant'), true);
 check('titre avec le délai réglé', callback_card_title('Être rappelé'), 'Être rappelé en moins de '.callback_delay());
 check('titre sans « rappel » : le délai porte sur le rappel', callback_card_title('Besoin d\'un technicien  '), 'Besoin d\'un technicien ? Rappel en moins de '.callback_delay());
 check('titre qui donne déjà un délai : inchangé', callback_card_title('Rappel en 10 minutes'), 'Rappel en 10 minutes');
