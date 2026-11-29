@@ -1845,6 +1845,15 @@ h3.step-h{margin:0;font-size:inherit;}
 .ct-repair-col{background:#fff;border:1px solid #E2E8F0;border-radius:var(--r3);padding:1.25rem 1.35rem;}
 .ct-repair-h{font-family:var(--font-h);font-size:1.05rem;font-weight:800;color:var(--ink,#0B1A3A);margin:0 0 .85rem;}
 .ct-repair-col .sign-list{margin:0;}
+/* Entretien & remplacement, séparés des pannes urgentes (29/11/2026) */
+.ct-repair-h--sub{margin-top:1.4rem;font-size:.95rem;color:#475569;}
+.sign-list--projet li::before{content:"✓";color:#16a34a;font-weight:700;}
+/* Relance d'appel après les marques */
+.ct-relance{margin-top:1.5rem;padding:1.25rem 1.35rem;border-radius:var(--r3);background:linear-gradient(148deg,#0b1641,#18357f);color:#fff;display:flex;flex-direction:column;gap:.9rem;align-items:flex-start;}
+.ct-relance p{margin:0;color:rgba(255,255,255,.88);line-height:1.5;}
+.ct-relance strong{color:#fff;font-size:1.05rem;}
+@media(min-width:820px){.ct-relance{flex-direction:row;align-items:center;justify-content:space-between;}}
+@media(max-width:600px){.ct-relance{align-items:stretch;}.ct-relance .call-now-btn{width:100%;}}
 .ct-equip{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:.6rem .9rem;}
 .ct-equip li{display:flex;align-items:center;gap:.6rem;font-size:.9rem;line-height:1.3;color:var(--t1);}
 .ct-equip img{width:36px;height:36px;flex:0 0 36px;}

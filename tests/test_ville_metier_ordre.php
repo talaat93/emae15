@@ -27,6 +27,14 @@ check('tous les blocs présents', array_values(array_filter(array_combine($reper
 $tri = $pos; sort($tri);
 check('dans l\'ordre voulu', $pos, $tri);
 
+echo "\n1b. Pannes urgentes séparées de l'entretien et du remplacement\n";
+foreach (['Entretien annuel de chaudière ou de pompe à chaleur', 'Remplacement de chaudière ou passage à la pompe à chaleur', 'Installation de prises et circuits'] as $_p)
+    check("à part : $_p", city_trade_is_projet($_p), true);
+foreach (['Chaudière gaz ou fioul en sécurité ou qui ne démarre plus', 'Pompe à chaleur en défaut, code d\'erreur ou givrage', 'Radiateurs froids ou chauffage inégal', 'Thermostat d\'ambiance ou programmation à remplacer'] as $_p)
+    check("panne : $_p", city_trade_is_projet($_p), false);
+check('bloc « Entretien & remplacement »', str_contains($f, 'Entretien &amp; remplacement'), true);
+check('relance d\'appel après les marques', strpos($f, 'ct-relance') > strpos($f, 'render_brand_list($brands)'), true);
+
 echo "\n2. Ce qui a été fusionné ou retiré\n";
 check('plus de bandeau défilant des marques', str_contains($f, 'render_service_brands('), false);
 check('plus de bandeau défilant des appareils', str_contains($f, 'render_service_equipment('), false);

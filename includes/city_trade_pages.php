@@ -197,6 +197,12 @@ function render_call_now_cta(): string
          . '</div>';
 }
 
+/** Ligne d'entretien, de remplacement ou d'installation (pas une panne urgente). */
+function city_trade_is_projet(string $p): bool
+{
+    return (bool)preg_match('/^(entretien|remplacement|installation|pose|mise aux normes|passage)\b|entretien annuel/iu', trim($p));
+}
+
 function render_city_trade_page(array $c, string $tslug): void
 {
     [$trade, $pro] = city_trades()[$tslug];
@@ -263,6 +269,9 @@ function render_city_trade_page(array $c, string $tslug): void
     // La ligne « odeur de gaz » de la liste devient l'encadré de sécurité : pas de doublon.
     if ($alerte !== '') $signs = array_values(array_filter($signs, static fn(string $s): bool => !preg_match('/odeur de gaz|enedis/iu', $s)));
     $pannes = array_values(array_filter((array)($txt['pannes'] ?? []), static fn($p) => !claim_unsupported((string)$p)));
+    // Pannes urgentes d'abord ; entretien, remplacement et installation à part, juste en dessous (29/11/2026).
+    $projets = array_values(array_filter($pannes, 'city_trade_is_projet'));
+    $pannes  = array_values(array_filter($pannes, static fn($p) => !city_trade_is_projet((string)$p)));
     $local  = array_values(array_filter((array)($txt['local'] ?? []), static fn($l) => !claim_unsupported(implode(' ', (array)$l))));
     $steps = [1 => ['Diagnostic sur place', 'Le technicien recherche la cause de la panne et vous l\'explique simplement.'],
               2 => ['Devis clair avant travaux', 'Vous connaissez le prix avant toute réparation et vous décidez : rien n\'est fait sans votre accord.'],
@@ -305,6 +314,15 @@ function render_city_trade_page(array $c, string $tslug): void
     <div class="ct-repair-col">
       <h3 class="ct-repair-h">Les pannes</h3>
       <ul class="sign-list"><?php foreach ($pannes as $p): ?><li><?= e((string)$p) ?></li><?php endforeach; ?></ul>
+      <?php if ($projets): ?>
+      <h3 class="ct-repair-h ct-repair-h--sub">Entretien &amp; remplacement</h3>
+      <ul class="sign-list sign-list--projet"><?php foreach ($projets as $p): ?><li><?= e((string)$p) ?></li><?php endforeach; ?></ul>
+      <?php endif; ?>
+    </div>
+    <?php elseif ($projets): ?>
+    <div class="ct-repair-col">
+      <h3 class="ct-repair-h">Entretien &amp; remplacement</h3>
+      <ul class="sign-list sign-list--projet"><?php foreach ($projets as $p): ?><li><?= e((string)$p) ?></li><?php endforeach; ?></ul>
     </div>
     <?php endif; ?>
     <?php if ($equip): ?>
@@ -321,6 +339,10 @@ function render_city_trade_page(array $c, string $tslug): void
     <p class="brands-note"><?= e(setting('svc_brands_note', 'Marques citées à titre indicatif : nous sommes un réparateur indépendant, sans lien avec ces fabricants.')) ?></p>
   </div>
   <?php endif; ?>
+  <div class="ct-relance">
+    <p><strong>Votre marque ou votre panne n'est pas listée ?</strong><br>Appelez-nous : diagnostic rapide au téléphone.</p>
+    <a class="btn btn-p btn-lg call-now-btn" href="<?= e(company_phone_link()) ?>"><?= icon_svg('phone') ?> <span>Appeler — <?= e(company_phone()) ?></span></a>
+  </div>
   <?php if (!$prix && $trade === 'chauffage') echo render_rdv_prestation_cta('entretien-chaudiere'); ?>
   <p class="section-lead" style="margin-top:1.25rem;"><a href="<?= e(route_url($trade)) ?>">Toutes nos prestations en <?= e(mb_strtolower($tpl['label'], 'UTF-8')) ?> →</a></p>
 </div></section>
