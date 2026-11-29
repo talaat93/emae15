@@ -775,9 +775,9 @@ function tarifs_default_rows(): array
         ['Déplacement — dimanche ou jour férié, programmé', '76,80 € TTC', '64 € HT. TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir).'],
         ['Déplacement — dimanche ou jour férié, urgence', '100,80 € TTC', '84 € HT. TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir).'],
         ['Déplacement — nuit (22 h - 8 h), urgence', '124,80 € TTC', '104 € HT. TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir).'],
-        ['Diagnostic', '76,80 € TTC', '64 € HT. TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir).'],
+        ['Diagnostic', '91,20 € TTC', '76 € HT, 30 minutes de main-d\'œuvre incluses. TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir).'],
         ['Main-d\'œuvre — intervention programmée, du lundi au samedi', '70,80 €/h TTC', '59 €/h HT, décompte par demi-heure. TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir).'],
-        ['Main-d\'œuvre — urgence du lundi au samedi, ou dimanche et jour férié programmé', '88,80 €/h TTC', '74 €/h HT, décompte par demi-heure. TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir).'],
+        ['Main-d\'œuvre — urgence du lundi au samedi, ou dimanche et jour férié programmé', '82,80 €/h TTC', '69 €/h HT, au-delà des 30 minutes incluses dans le diagnostic, décompte par demi-heure. TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir).'],
         ['Main-d\'œuvre — dimanche ou jour férié, urgence', '106,80 €/h TTC', '89 €/h HT, décompte par demi-heure. TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir).'],
         ['Main-d\'œuvre — nuit (22 h - 8 h), urgence', '130,80 €/h TTC', '109 €/h HT, décompte par demi-heure. TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir).'],
         ['Pièces et travaux', 'Sur devis gratuit', 'Devis écrit remis avant les travaux.'],
@@ -905,6 +905,47 @@ function tarifs_ajouter_lignes(array $ajouts): int
         if ($n === 0) geo_sauvegarde_table();
         geo_sauvegarder($lot, 'setting:'.$key, (string)$r['setting_value']);
         geo_ecrire_brut($key, json_encode(array_merge(array_values($rows), $neuf), JSON_UNESCAPED_UNICODE));
+        $n++;
+    }
+    return $n;
+}
+
+/** Corrections de prix (29/11/2026, décision du gérant), appliquées aux grilles déjà enregistrées. [libellé => [prix, précision]] */
+function tarifs_corrections_v1562(): array
+{
+    return ['base' => [
+        'Diagnostic' => ['91,20 € TTC', "76 € HT, 30 minutes de main-d'œuvre incluses. TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir)."],
+        "Main-d'œuvre — urgence du lundi au samedi, ou dimanche et jour férié programmé" => ['82,80 €/h TTC', "69 €/h HT, au-delà des 30 minutes incluses dans le diagnostic, décompte par demi-heure. TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir)."],
+    ]];
+}
+
+/**
+ * Remplace le prix et la précision des lignes nommées dans les grilles enregistrées (toutes zones).
+ * Les autres lignes ne bougent pas ; l'ancienne grille est sauvegardée avant. Retour : grilles modifiées.
+ */
+function tarifs_corriger_lignes(array $corr): int
+{
+    $n = 0;
+    $lot = 'tarifs-corrections-'.date('Ymd-His').'-'.bin2hex(random_bytes(2));
+    foreach (db_fetch_all("SELECT setting_key, setting_value FROM settings WHERE setting_key LIKE '%tarifs\\_%'") as $r) {
+        $key = (string)$r['setting_key'];
+        if (!preg_match('/^(?:z:[^:]+:)?tarifs_([a-z]+)$/', $key, $m) || !isset($corr[$m[1]])) continue;
+        $rows = json_decode((string)$r['setting_value'], true);
+        if (!is_array($rows) || $rows === []) continue;
+        $change = false;
+        foreach ($rows as $i => $row) {
+            $v = array_values((array)$row);
+            $label = trim((string)($v[0] ?? ''));
+            if (!isset($corr[$m[1]][$label])) continue;
+            [$prix, $detail] = $corr[$m[1]][$label];
+            if (($v[1] ?? '') === $prix && ($v[2] ?? '') === $detail) continue;
+            $rows[$i] = [$label, $prix, $detail];
+            $change = true;
+        }
+        if (!$change) continue;
+        if ($n === 0) geo_sauvegarde_table();
+        geo_sauvegarder($lot, 'setting:'.$key, (string)$r['setting_value']);
+        geo_ecrire_brut($key, json_encode(array_values($rows), JSON_UNESCAPED_UNICODE));
         $n++;
     }
     return $n;

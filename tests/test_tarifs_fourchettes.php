@@ -82,7 +82,13 @@ echo "\n5. TVA et décompte à la demi-heure écrits une seule fois sous la gril
 [$rows, $note] = tarifs_mentions_communes(tarifs_groups()[0]['rows']);
 check('plus aucune ligne ne répète la TVA', count(array_filter($rows, fn($r) => str_contains($r[2], 'TVA'))), 0);
 check('plus aucune ligne ne répète la demi-heure', count(array_filter($rows, fn($r) => str_contains($r[2], 'demi-heure'))), 0);
-check('HT gardé sur la ligne', array_values(array_filter($rows, fn($r) => $r[0] === 'Diagnostic'))[0][2], '64 € HT.');
+check('HT gardé sur la ligne', array_values(array_filter($rows, fn($r) => $r[0] === 'Diagnostic'))[0][2], '76 € HT, 30 minutes de main-d\'œuvre incluses.');
+// Correction v15.62 : même prix et même précision que la grille par défaut (aucune divergence possible).
+foreach (tarifs_corrections_v1562()['base'] as $_l => [$_p, $_d]) {
+    $_def = array_values(array_filter(tarifs_default_rows()['base'], fn($r) => $r[0] === $_l))[0] ?? null;
+    check("v15.62 = défaut : $_l", $_def !== null && $_def[1] === $_p && $_def[2] === $_d, true);
+}
+check('diagnostic à 91,20 € TTC (76 € HT)', str_starts_with(tarifs_corrections_v1562()['base']['Diagnostic'][1], '76 € HT') && tarifs_corrections_v1562()['base']['Diagnostic'][0] === '91,20 € TTC', true);
 check('mention commune', $note, 'Prix TTC : TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir). Main-d\'œuvre décomptée par demi-heure.');
 check('grille sans TVA répétée : pas de mention', tarifs_mentions_communes(tarifs_default_rows()['vmc'])[1], '');
 

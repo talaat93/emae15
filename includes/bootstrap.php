@@ -1183,6 +1183,17 @@ if (!file_exists($_mf61)) {
     unset($_me, $_k, $_v);
 }
 unset($_mf61);
+// Auto-migration v15.62 (29/11/2026, décision du propriétaire) : page Tarifs alignée sur le bloc
+// « Prix annoncés » des pages ville — diagnostic 76 € HT avec 30 min de main-d'œuvre incluses,
+// main-d'œuvre urgence en semaine 69 €/h HT. Anciennes grilles sauvegardées.
+$_mf62 = __DIR__.'/../storage/.mig_v15_tarifs_diag_76';
+if (!file_exists($_mf62)) {
+    @file_put_contents($_mf62, date('c'));
+    try { tarifs_corriger_lignes(tarifs_corrections_v1562()); settings_cache(true); }
+    catch (Throwable $_me) { error_log('Migration v15.62 : '.$_me->getMessage()); }
+    unset($_me);
+}
+unset($_mf62);
 // Textes des pages ville et métier × ville en base (table city_texts) : les pages des textes
 // d'origine absentes de la base y sont créées ; une page modifiée dans l'admin n'est pas touchée.
 if ((int)global_setting('city_texts_seed_v', '0') < CITY_TEXTS_SEED_V) {
