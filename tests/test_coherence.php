@@ -99,6 +99,9 @@ check('chaque champ dans son libellé', substr_count($f, '<label class="f-field"
 check('aucun identifiant (pas de doublon possible)', (bool)preg_match('/\sid="/', $f), false);
 check('pas de case marketing imposée', str_contains($f, 'type="checkbox"'), false);
 ob_start(); render_quote_form([], 'quote_page'); $f2 = (string)ob_get_clean();
+ob_start(); render_quote_form([], 'service_chauffage', 'rappel'); $_fr = (string)ob_get_clean();
+check('rappel : photo possible (envoi de fichier)', str_contains($_fr, 'enctype="multipart/form-data"') && str_contains($_fr, 'name="photos[]"'), true);
+check('rappel : photo facultative', (bool)preg_match('/name="photos\[\]"[^>]*required/', $_fr), false);
 // Exemples en gris : code postal et ville de la page, besoin du métier de la page.
 $lons = ['cp' => '39000', 'nom' => 'Lons-le-Saunier'];
 foreach (['rappel', 'devis'] as $_ty) {

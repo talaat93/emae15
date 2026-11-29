@@ -545,13 +545,14 @@ function render_assurance_block(): string
 
 /* ── FORMULAIRE RÉUTILISABLE ── */
 /** Champ d'envoi de photos, commun à tous les formulaires de demande (voir assets/js/site.js). */
-function render_quote_photo_field(): void
+/** $compact : version courte du formulaire de rappel (29/11/2026) — même envoi, libellés plus brefs. */
+function render_quote_photo_field(bool $compact = false): void
 { ?>
-  <div class="f-field f-photos" data-quote-photos data-max="<?= QUOTE_PHOTOS_MAX ?>">
-    <span class="f-label">Photos de votre installation (facultatif)</span>
+  <div class="f-field f-photos<?= $compact ? ' f-photos--compact' : '' ?>" data-quote-photos data-max="<?= QUOTE_PHOTOS_MAX ?>">
+    <span class="f-label"><?= $compact ? 'Photo de la panne <span style="font-weight:400;opacity:.7;">(facultatif)</span>' : 'Photos de votre installation (facultatif)' ?></span>
     <label class="f-photo-btn">
       <input class="f-photo-input" type="file" name="photos[]" accept="image/*" multiple>
-      <span>📷 Ajouter des photos (<?= QUOTE_PHOTOS_MAX ?> maximum)</span>
+      <span><?= $compact ? '📷 Ajouter une photo' : '📷 Ajouter des photos ('.QUOTE_PHOTOS_MAX.' maximum)' ?></span>
     </label>
     <div class="f-photo-list" aria-live="polite"></div>
     <p class="f-photo-msg" hidden></p>
@@ -621,7 +622,7 @@ function render_quote_form(array $cards, string $source = 'form', string $type =
     // Les champs sont dans des <label> : chaque libellé est lié à son champ sans identifiant
     // (deux formulaires sur la même page ne peuvent donc pas avoir d'id en double).
     if ($type === 'rappel') { ?>
-<form action="<?= e(route_url('quote')) ?>" method="post" class="f-express">
+<form action="<?= e(route_url('quote')) ?>" method="post" class="f-express" enctype="multipart/form-data">
   <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
   <input type="hidden" name="form_type" value="quote">
   <input type="hidden" name="request_type" value="rappel">
@@ -634,6 +635,7 @@ function render_quote_form(array $cards, string $source = 'form', string $type =
   </div>
   <label class="f-field"><span class="f-label">Votre besoin en quelques mots <span style="font-weight:400;opacity:.7;">(facultatif)</span></span><input class="f-input" type="text" name="message" maxlength="300" placeholder="<?= e($besoinEx !== '' ? $besoinEx : 'Ex : plus de courant dans la cuisine') ?>" value="<?= e((string)($prefill['message'] ?? '')) ?>"></label>
   <label class="f-field"><span class="f-label">Nom <span style="font-weight:400;opacity:.7;">(facultatif)</span></span><input class="f-input" type="text" name="full_name" placeholder="Votre nom" autocomplete="name" maxlength="120"></label>
+  <?php render_quote_photo_field(true); /* photo de la panne : le technicien prépare l'appel */ ?>
   <button class="btn btn-p btn-lg btn-block" type="submit">Demande d'appel gratuit</button>
   <p class="f-hint">Votre numéro sert uniquement à vous rappeler au sujet de cette demande. <?= e(callback_promise_short()) ?></p>
 </form>

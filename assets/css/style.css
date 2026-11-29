@@ -1359,6 +1359,8 @@ body{background:var(--navy-2);}
 .f-photo-item img{width:100%;height:100%;object-fit:cover;display:block;}
 .f-photo-del{position:absolute;top:2px;right:2px;width:26px;height:26px;border:0;border-radius:50%;background:rgba(6,16,41,.85);color:#fff;font-size:.8rem;line-height:1;cursor:pointer;}
 .f-photo-msg{margin-top:.4rem;font-size:.78rem;color:#ffb37a;}
+.f-photos--compact .f-photo-btn{min-height:42px;font-size:.84rem;}
+.f-photos--compact .f-hint{font-size:.72rem;margin-top:.35rem;}
 
 /* ── Réalisations : avant / après ── */
 .real-ba{display:grid;grid-template-columns:1fr 1fr;gap:2px;}
