@@ -181,9 +181,9 @@ function review_invoice_auto(): bool
 function review_system_prompt(): string
 {
     return "Tu relis le rapport d'un technicien de dépannage (électricité, plomberie, chauffage…) avant facturation. Tu assistes le dispatcher : tu ne décides rien seul.\n"
-            ."- complete : false s'il manque une information indispensable pour facturer ou comprendre l'intervention (diagnostic, travaux, prestations, photos, signature) ; liste-les dans missing.\n"
+            ."- complete : false seulement si le diagnostic ou les travaux réalisés sont trop vagues pour comprendre l'intervention ; liste dans missing ce que le dispatcher devrait vérifier. Ne demande JAMAIS au technicien le type de client, la TVA, l'âge du logement, la nature de l'appel (panne ou entretien) ni un éventuel retour : ces informations ne sont pas les siennes. Une intervention sans prestation déclarée est permise (garantie, contrat, geste commercial) : ce n'est pas un manque. Les photos et la signature sont contrôlées à part.\n"
             ."- inconsistencies : incohérences entre la demande, le diagnostic, les travaux, les prestations, le matériel et les photos (ex. : prestation déclarée sans travaux correspondants, quantité anormale, photo sans rapport, heure de fin avant l'arrivée).\n"
-            ."- message_to_technician : si complete est false, message court et poli (tutoiement interdit) indiquant précisément quoi compléter ; sinon chaîne vide.\n"
+            ."- message_to_technician : toujours une chaîne vide (les remarques passent par le dispatcher).\n"
             ."- client_summary : 2 à 4 phrases claires pour la facture du client, sans jargon ni prix.\n"
             ."- lines : prestations à facturer, UNIQUEMENT avec des codes exacts de la grille fournie et des quantités ; ne calcule aucun prix, n'invente aucun code. Le matériel hors grille est géré à part.\n"
             ."- vat_rate : 10 pour un particulier dont le logement a plus de 2 ans (travaux d'entretien/réparation), sinon 20 ; explique dans vat_reason.\n"
@@ -260,12 +260,22 @@ function review_finish(int $ivId, array $r, string $trigger = 'system'): array
         $res = $r['data'];
         $map = price_grid_map();
         $res['lines'] = array_values(array_filter($res['lines'], static fn($l) => isset($map[strtoupper((string)$l['code'])]) && (float)$l['qty'] > 0));
-        // Les contrôles fixes s'ajoutent à l'avis de Claude : un manque objectif bloque toujours.
-        $res['missing'] = array_values(array_unique(array_merge($ruleMissing, array_map('strval', $res['missing']))));
-        $complete = (bool)$res['complete'] && !$ruleMissing;
+        // Seuls les contrôles fixes (ce que le technicien peut compléter sur place) renvoient le
+        // rapport au technicien. Les remarques de Claude vont au dispatcher, qui décide.
+        $claudeRemarks = array_values(array_filter(array_map(static fn($m) => trim((string)$m), $res['missing']), static fn($m) => $m !== ''));
+        foreach ($claudeRemarks as $m) $res['inconsistencies'][] = 'Remarque de Claude : '.$m;
+        if ((bool)$res['complete'] === false && !$claudeRemarks && trim((string)$res['message_to_technician']) !== '') {
+            $res['inconsistencies'][] = 'Remarque de Claude : '.trim((string)$res['message_to_technician']);
+        }
+        $claudeDoubt = !(bool)$res['complete'] || $claudeRemarks;
+        $res['missing'] = $ruleMissing;
+        $complete = !$ruleMissing;
+        $res['complete'] = $complete;
+        $res['message_to_technician'] = '';
         if ((float)$res['vat_rate'] !== $vat) $res['inconsistencies'][] = 'Claude propose une TVA à '.$res['vat_rate'].' % alors que la fiche indique '.rtrim(rtrim(number_format($vat, 1, ',', ''), '0'), ',').' % ('.$res['vat_reason'].').';
     } else {
         $complete = !$ruleMissing;
+        $claudeDoubt = false;
         $res = [
             'complete' => $complete, 'missing' => $ruleMissing, 'inconsistencies' => [],
             'message_to_technician' => $ruleMissing ? 'Merci de compléter votre rapport : '.implode(', ', array_map('mb_strtolower', $ruleMissing)).'.' : '',
@@ -303,15 +313,16 @@ function review_finish(int $ivId, array $r, string $trigger = 'system'): array
     $actorName = $fromClaude ? 'Claude' : 'Contrôle automatique';
 
     if (!$complete) {
-        $msg = trim((string)$res['message_to_technician']) ?: 'Merci de compléter votre rapport : '.implode(', ', $res['missing']).'.';
+        $msg = 'Merci de compléter votre rapport : '.implode(', ', array_map('mb_strtolower', $res['missing'])).'.';
         wf_set_status($ivId, 'a_revoir', $actorType, 0, $actorName, 'Rapport à compléter : '.implode(', ', array_slice($res['missing'], 0, 5)), ['review_message' => mb_substr($msg, 0, 1000)]);
         notify_tech_report_incomplete($ivId, $msg);
         return ['ok' => true, 'complete' => false, 'source' => $fromClaude ? 'claude' : 'regles', 'notice' => $notice, 'status' => 'a_revoir'];
     }
     // Sans prestation, ou facture automatique désactivée : le dispatcher décide (avec ou sans facture).
-    if (!$hasLines || !review_invoice_auto()) {
+    // Claude a des remarques : pas de facture automatique, le dispatcher vérifie d'abord.
+    if (!$hasLines || !review_invoice_auto() || $claudeDoubt) {
         wf_set_status($ivId, 'rapport_verifie', $actorType, 0, $actorName,
-            'Rapport complet, à valider par le dispatcher'.(!$hasLines ? ' (aucune prestation déclarée)' : ''), ['review_message' => null]);
+            'Rapport complet, à valider par le dispatcher'.(!$hasLines ? ' (aucune prestation déclarée)' : '').($claudeDoubt ? ' (remarques de Claude à vérifier)' : ''), ['review_message' => null]);
         return ['ok' => true, 'complete' => true, 'source' => $fromClaude ? 'claude' : 'regles', 'notice' => $notice, 'status' => 'rapport_verifie'];
     }
     review_accept($ivId, $reviewId, $actorType, 0, $actorName);
