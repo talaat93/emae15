@@ -1802,6 +1802,14 @@ h3.step-h{margin:0;font-size:inherit;}
 :is(.sec-card,.sec-navy) .ct-prix li{border-top-color:#EDF1F6;}
 :is(.sec-card,.sec-navy) .ct-prix li:nth-child(odd){background:#F8FAFC;}
 :is(.sec-card,.sec-navy) .ct-prix strong{color:var(--ink);}
+/* Prix annoncés en HT (29/11/2026) : libellé + précision à gauche, prix HT + équivalent TTC à droite */
+.ct-prix--ht li{align-items:flex-start;}
+.ct-prix--ht li > span{display:flex;flex-direction:column;gap:.15rem;}
+.ct-prix--ht .ct-prix-l{font-weight:700;white-space:normal;}
+.ct-prix--ht small{font-size:.8rem;color:#64748B;line-height:1.4;}
+.ct-prix--ht .ct-prix-v{text-align:right;flex-shrink:0;}
+.ct-prix--ht .ct-prix-v strong{font-size:1.05rem;}
+@media (max-width:520px){.ct-prix--ht .ct-prix-v{text-align:left;}}
 
 /* Effet orange de l'accueil (lueur, lignes fines) repris sur les pages métier, ville et métier × ville (24/11/2026) */
 .page-hero.hero-glow{isolation:isolate;}
