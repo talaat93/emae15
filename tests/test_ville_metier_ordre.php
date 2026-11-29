@@ -21,7 +21,7 @@ $f = substr($src, (int)strpos($src, 'function render_city_trade_page('), (int)st
 
 echo "\n1. Les 11 blocs, dans l'ordre\n";
 $reperes = ['<section class="page-hero hero-glow', 'render_trust_band($trade)', 'Pannes, appareils et marques', 'Ce que vous payez', 'id="realisations"',
-            'et ses environs</em>', 'Intervention en <em>3 étapes', "signs_title']", 'Questions <em>fréquentes', "render_quote_form(\$cards, 'service_'.\$trade); ?>", 'ct-links'];
+            'et ses environs</em>', 'Intervention en <em>3 étapes', "signs_title']", 'Questions <em>fréquentes', "render_quote_form(\$cards, 'service_'.\$trade, 'devis'", 'ct-links'];
 $pos = array_map(fn($r) => strpos($f, $r), $reperes);
 check('tous les blocs présents', array_values(array_filter(array_combine($reperes, $pos), fn($p) => $p === false)), []);
 $tri = $pos; sort($tri);

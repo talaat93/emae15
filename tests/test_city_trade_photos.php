@@ -75,7 +75,7 @@ check('photo de fond du métier en CSS (pas de <img>), avec le filtre', str_cont
 $pos = fn(string $n) => (int)strpos($src, $n);
 check('A dans « {Ville} et ses environs » (ancrage local)', $pos('Proximité</div>') < $pos("render_city_trade_photo('vehicule'") && $pos("render_city_trade_photo('vehicule'") < $pos('Intervention en <em>3 étapes'), true);
 check('B dans « Intervention en 3 étapes »', $pos('Intervention en <em>3 étapes') < $pos("render_city_trade_photo('intervention'") && $pos("render_city_trade_photo('intervention'") < $pos('8. Signes'), true);
-check('C avant le formulaire final', $pos("render_city_trade_photo('equipe'") < $pos("render_quote_form(\$cards, 'service_'.\$trade); ?>"), true);
+check('C avant le formulaire final', $pos("render_city_trade_photo('equipe'") < $pos("render_quote_form(\$cards, 'service_'.\$trade, 'devis'"), true);
 $css = (string)file_get_contents($R.'/assets/css/style.css');
 check('ratio fixe 16/10 en CSS', str_contains($css, '.ct-photo img{display:block;width:100%;height:auto;aspect-ratio:16/10;'), true);
 

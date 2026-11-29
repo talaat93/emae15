@@ -99,6 +99,17 @@ check('chaque champ dans son libellé', substr_count($f, '<label class="f-field"
 check('aucun identifiant (pas de doublon possible)', (bool)preg_match('/\sid="/', $f), false);
 check('pas de case marketing imposée', str_contains($f, 'type="checkbox"'), false);
 ob_start(); render_quote_form([], 'quote_page'); $f2 = (string)ob_get_clean();
+// Exemples en gris : code postal et ville de la page, besoin du métier de la page.
+$lons = ['cp' => '39000', 'nom' => 'Lons-le-Saunier'];
+foreach (['rappel', 'devis'] as $_ty) {
+    ob_start(); render_quote_form([], 'service_chauffage', $_ty, ['ville' => $lons]); $_fx = (string)ob_get_clean();
+    check("$_ty : code postal de la ville en exemple", (bool)preg_match('/name="postal_code" placeholder="Ex : 39000"/', $_fx), true);
+    check("$_ty : besoin du métier en exemple", (bool)preg_match('/name="message"[^>]*placeholder="Ex : chaudière en panne"/', $_fx), true);
+    check("$_ty : exemples jamais envoyés comme une saisie", str_contains($_fx, 'value="39000"') || str_contains($_fx, '>Ex : chaudière') || str_contains($_fx, 'value="Ex :'), false);
+}
+check('devis : ville de la page en exemple', str_contains($_fx, 'placeholder="Ex : Lons-le-Saunier"'), true);
+foreach (array_keys(service_trade_defaults()) as $_t) check("exemple de besoin : $_t", quote_need_example($_t) !== '', true);
+check('sans métier : texte général', str_contains($f2, 'Décrivez votre panne'), true);
 check('devis détaillé : nom obligatoire', (bool)preg_match('/name="full_name"[^>]*required/', $f2), true);
 check('devis détaillé : e-mail avec autocomplete', str_contains($f2, 'autocomplete="email"'), true);
 check('deux formulaires sur une page : aucun id', (bool)preg_match('/\sid="/', $f.$f2), false);

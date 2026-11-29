@@ -278,7 +278,7 @@ function render_city_trade_page(array $c, string $tslug): void
     <div class="hero-card">
       <div class="hero-card-tag">Rappel gratuit</div>
       <h2><?= e(callback_card_title('Être rappelé')) ?></h2>
-      <?php render_quote_form($cards, 'service_'.$trade, 'rappel'); ?>
+      <?php render_quote_form($cards, 'service_'.$trade, 'rappel', ['ville' => $c]); ?>
     </div>
   </div>
 </div></section>
@@ -415,7 +415,7 @@ function render_city_trade_page(array $c, string $tslug): void
   <div class="qs-card">
     <div class="hero-card-tag">📋 <?= e(setting('svc_form_tag', 'Votre technicien')) ?> <?= e(mb_strtolower($tpl['label'], 'UTF-8')) ?></div>
     <h2 style="font-family:var(--font-h);font-size:1.4rem;font-weight:800;color:#fff;margin-bottom:1.35rem;"><?= e(setting('svc_form_title', 'Devis gratuit')) ?></h2>
-    <?php render_quote_form($cards, 'service_'.$trade); ?>
+    <?php render_quote_form($cards, 'service_'.$trade, 'devis', ['ville' => $c]); ?>
   </div>
 </div></section>
 

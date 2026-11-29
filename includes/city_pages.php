@@ -132,7 +132,7 @@ function render_city_page(array $c): void
     <div class="hero-card">
       <div class="hero-card-tag">Rappel gratuit</div>
       <h2><?= e(callback_card_title('Être rappelé')) ?></h2>
-      <?php render_quote_form($cards, 'ville_'.$c['slug'], 'rappel'); ?>
+      <?php render_quote_form($cards, 'ville_'.$c['slug'], 'rappel', ['ville' => $c]); ?>
     </div>
   </div>
 </div></section>

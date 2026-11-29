@@ -582,9 +582,25 @@ function render_realisation_media(array $r): void
     }
 }
 
+/** Exemple en gris du champ « Votre besoin », selon le métier de la page ('' sans métier connu). */
+function quote_need_example(string $trade): string
+{
+    $ex = [
+        'electricite'   => 'plus de courant dans la cuisine',
+        'plomberie'     => "fuite d'eau sous l'évier",
+        'chauffage'     => 'chaudière en panne',
+        'climatisation' => 'climatisation qui ne refroidit plus',
+        'vmc'           => 'VMC bruyante ou arrêtée',
+        'portail'       => "portail qui ne s'ouvre plus",
+        'automatisme'   => 'volet roulant bloqué',
+    ][$trade] ?? '';
+    return $ex === '' ? '' : 'Ex : '.$ex;
+}
+
 /**
  * $type : « rappel » pour les encarts « Être rappelé », « devis » pour les autres.
- * $prefill : service et message déjà remplis (page Estimation, pages panne).
+ * $prefill : service et message déjà remplis (page Estimation, pages panne) ;
+ * 'ville' (données de city_page) : code postal et ville donnés en exemple sur les pages d'une ville.
  */
 function render_quote_form(array $cards, string $source = 'form', string $type = 'devis', array $prefill = []): void
 {
@@ -593,7 +609,13 @@ function render_quote_form(array $cards, string $source = 'form', string $type =
     // Exemple de code postal pris dans le secteur de la page (25000, 39100…), pas à Paris.
     $cp = preg_match('/\d{2}/', function_exists('zone_var_value') ? zone_var_value('code_postal') : '', $m) ? $m[0] : '';
     $cpExemple = $cp !== '' ? 'Ex : '.$cp.'000' : 'Ex : 25000';
+    // Page d'une ville : son code postal et son nom.
+    if (!empty($prefill['ville'])) {
+        $cpExemple   = 'Ex : '.$prefill['ville']['cp'];
+        $placeholder = 'Ex : '.$prefill['ville']['nom'];
+    }
     $pageTrade = str_starts_with($source, 'service_') ? substr($source, 8) : (string)($prefill['trade'] ?? '');
+    $besoinEx  = quote_need_example($pageTrade);
 
     // Rappel express : téléphone et code postal suffisent, le reste se dit au téléphone.
     // Les champs sont dans des <label> : chaque libellé est lié à son champ sans identifiant
@@ -610,7 +632,7 @@ function render_quote_form(array $cards, string $source = 'form', string $type =
     <label class="f-field"><span class="f-label">Téléphone *</span><input class="f-input" type="tel" name="phone" placeholder="06 00 00 00 00" autocomplete="tel" inputmode="tel" pattern="[0-9 +.()-]{9,20}" required></label>
     <label class="f-field"><span class="f-label">Code postal *</span><input class="f-input" type="text" name="postal_code" placeholder="<?= e($cpExemple) ?>" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" required></label>
   </div>
-  <label class="f-field"><span class="f-label">Votre besoin en quelques mots <span style="font-weight:400;opacity:.7;">(facultatif)</span></span><input class="f-input" type="text" name="message" maxlength="300" placeholder="Ex : plus de courant dans la cuisine" value="<?= e((string)($prefill['message'] ?? '')) ?>"></label>
+  <label class="f-field"><span class="f-label">Votre besoin en quelques mots <span style="font-weight:400;opacity:.7;">(facultatif)</span></span><input class="f-input" type="text" name="message" maxlength="300" placeholder="<?= e($besoinEx !== '' ? $besoinEx : 'Ex : plus de courant dans la cuisine') ?>" value="<?= e((string)($prefill['message'] ?? '')) ?>"></label>
   <label class="f-field"><span class="f-label">Nom <span style="font-weight:400;opacity:.7;">(facultatif)</span></span><input class="f-input" type="text" name="full_name" placeholder="Votre nom" autocomplete="name" maxlength="120"></label>
   <button class="btn btn-p btn-lg btn-block" type="submit">Demande d'appel gratuit</button>
   <p class="f-hint">Votre numéro sert uniquement à vous rappeler au sujet de cette demande. <?= e(callback_promise_short()) ?></p>
@@ -660,7 +682,7 @@ function render_quote_form(array $cards, string $source = 'form', string $type =
   </label>
   <label class="f-field">
     <span class="f-label">Votre besoin *</span>
-    <textarea class="f-input f-textarea" name="message" placeholder="Décrivez votre panne ou votre demande..." required><?= e((string)($prefill['message'] ?? '')) ?></textarea>
+    <textarea class="f-input f-textarea" name="message" placeholder="<?= e($besoinEx !== '' ? $besoinEx : 'Décrivez votre panne ou votre demande...') ?>" required><?= e((string)($prefill['message'] ?? '')) ?></textarea>
   </label>
   <?php render_quote_photo_field(); ?>
   <button class="btn btn-p btn-lg btn-block" type="submit"><?= e($submitLabel) ?></button>
