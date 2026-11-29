@@ -134,6 +134,24 @@ body.nav-open .site-header{-webkit-backdrop-filter:none!important;backdrop-filte
 .mob-bar{position:fixed;bottom:0;left:0;right:0;z-index:300;display:flex;height:68px;}
 .mob-bar-call{flex:1;display:flex;align-items:center;justify-content:center;gap:.5rem;background:var(--p);color:#fff;font-weight:700;font-size:.88rem;}
 .mob-bar-devis{flex:1;display:flex;align-items:center;justify-content:center;gap:.5rem;background:var(--navy-2);color:#fff;font-weight:700;font-size:.88rem;border-left:1px solid var(--line);}
+/* Barre du bas (29/11/2026) : « Appeler » domine (60 %), « Devis / Rappel » plus sobre */
+.mob-bar-call{flex:1.5;font-size:.95rem;}
+.mob-bar-devis{font-weight:600;font-size:.82rem;color:rgba(255,255,255,.85);}
+/* Appel direct en haut des pages ville × métier */
+.call-now{margin-top:1.5rem;display:flex;flex-direction:column;align-items:flex-start;gap:.55rem;}
+.call-now-btn{display:inline-flex;align-items:center;justify-content:center;gap:.55rem;font-size:1.05rem;font-weight:800;padding:1rem 1.6rem;}
+.call-now-btn svg{width:20px;height:20px;flex-shrink:0;}
+.call-now-micro{margin:0;font-size:.8rem;color:rgba(255,255,255,.8);display:flex;align-items:center;gap:.45rem;}
+.call-now-dot{width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 0 3px rgba(52,211,153,.25);flex-shrink:0;}
+.call-now-alt{font-size:.88rem;color:rgba(255,255,255,.75);text-decoration:underline;text-underline-offset:3px;}
+.call-now-alt:hover{color:#fff;}
+@media(max-width:600px){
+  .call-now{align-items:stretch;}
+  .call-now-btn{width:100%;font-size:clamp(.74rem,3.7vw,1rem);padding:1rem .6rem;gap:.45rem;white-space:nowrap;}
+  .call-now-btn svg{width:18px;height:18px;}
+  .call-now-micro{justify-content:center;font-size:clamp(.6rem,2.85vw,.74rem);white-space:nowrap;}
+  .call-now-alt{text-align:center;}
+}
  
 /* ─── FLASH ─── */
 .flash{padding:.85rem 1.1rem;border-radius:var(--r2);font-weight:600;margin:.75rem 0;font-size:.92rem;}

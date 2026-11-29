@@ -183,6 +183,20 @@ function city_trade_hero_badges(string $trade): array
     ][$trade] ?? [];
 }
 
+/**
+ * Appel direct (29/11/2026, demande du gérant) : un seul gros bouton orange « Appeler maintenant »,
+ * des repères courts dessous, et « être rappelé » en simple lien pour ne pas lui faire concurrence.
+ * « Non surtaxé » et non « gratuit » : un numéro en 03 est facturé comme un appel local.
+ */
+function render_call_now_cta(): string
+{
+    return '<div class="call-now">'
+         . '<a class="btn btn-p btn-lg call-now-btn" href="'.e(company_phone_link()).'">'.icon_svg('phone').' <span>Appeler maintenant — '.e(company_phone()).'</span></a>'
+         . '<p class="call-now-micro"><span class="call-now-dot" aria-hidden="true"></span>Disponible maintenant · Réponse directe · Appel non surtaxé</p>'
+         . '<a class="call-now-alt" href="#etre-rappele">ou être rappelé gratuitement →</a>'
+         . '</div>';
+}
+
 function render_city_trade_page(array $c, string $tslug): void
 {
     [$trade, $pro] = city_trades()[$tslug];
@@ -268,10 +282,7 @@ function render_city_trade_page(array $c, string $tslug): void
       <?php foreach (city_trade_hero_badges($trade) as $b): ?><span class="ph-badge hl"><?= e($b) ?></span><?php endforeach; ?>
       <span class="ph-badge">24h/24 – 7j/7</span>
     </div>
-    <div class="btn-row" style="margin-top:1.5rem;">
-      <a class="btn btn-p btn-lg" href="<?= e(company_phone_link()) ?>">📞 <?= e(company_phone()) ?></a>
-      <a class="btn btn-outline btn-lg" href="#etre-rappele">Être rappelé</a>
-    </div>
+    <?= render_call_now_cta() ?>
     <?= render_google_badge() ?>
   </div>
   <div class="hero-form" id="etre-rappele">
@@ -390,10 +401,7 @@ function render_city_trade_page(array $c, string $tslug): void
   <h2 class="section-title"><?= e($tpl['signs_title']) ?></h2>
   <?php if ($alerte !== ''): ?><div class="px-alert" role="note"><strong><?= e($alerteTitre) ?></strong><p><?= e($alerte) ?></p></div><?php endif; ?>
   <?php if ($signs): ?><ul class="sign-list"><?php foreach ($signs as $s): ?><li><?= e($s) ?></li><?php endforeach; ?></ul><?php endif; ?>
-  <div class="btn-row" style="margin-top:1.5rem;">
-    <a class="btn btn-p btn-lg" href="<?= e(company_phone_link()) ?>">📞 <?= e(company_phone()) ?></a>
-    <a class="btn btn-outline btn-lg" href="#etre-rappele">Être rappelé</a>
-  </div>
+  <?= render_call_now_cta() ?>
 </div></section>
 <?php endif; ?>
 

@@ -213,6 +213,12 @@ function whatsapp_number_problem(string $raw): string
     return '';
 }
 
+/** Bouton WhatsApp affiché ? Retiré le 29/11/2026 (aucune demande reçue par ce canal) ; le numéro reste enregistré. */
+function whatsapp_button_enabled(): bool
+{
+    return global_setting('whatsapp_button_enabled', '0') === '1';
+}
+
 function whatsapp_url(): string
 {
     $d = whatsapp_digits(company_whatsapp());

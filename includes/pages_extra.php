@@ -21,7 +21,7 @@ function px_hero(string $eyebrow, string $h1, string $lead, bool $actions = true
        . '<h1 class="ph-h1">'.e($h1).'</h1><p class="ph-lead">'.e($lead).'</p>';
     if ($actions) {
         echo '<div class="btn-row px-actions"><a class="btn btn-p btn-lg" href="'.e(company_phone_link()).'">📞 '.e(company_phone()).'</a>';
-        if (($wa = whatsapp_url()) !== '') echo '<a class="btn btn-outline btn-lg" href="'.e($wa).'" target="_blank" rel="noopener">💬 WhatsApp</a>';
+        if (whatsapp_button_enabled() && ($wa = whatsapp_url()) !== '') echo '<a class="btn btn-outline btn-lg" href="'.e($wa).'" target="_blank" rel="noopener">💬 WhatsApp</a>';
         echo '</div>'.render_google_badge();
     }
     echo '</div></section>';
