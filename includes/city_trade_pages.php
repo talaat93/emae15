@@ -155,6 +155,23 @@ function city_trade_delay_text(): string
     return 'Sur place en moins de 2h. Le prix du déplacement vous est annoncé au téléphone avant de partir.';
 }
 
+/** Métier dans le surtitre du haut de page (« Dépannage chauffage & PAC – Dole (39) et environs »). */
+function city_trade_hero_label(string $trade): string
+{
+    return ['chauffage' => 'chauffage & PAC', 'electricite' => 'électricité', 'plomberie' => 'plomberie', 'climatisation' => 'climatisation'][$trade] ?? $trade;
+}
+
+/** Question d'accroche du haut de page, selon le métier. */
+function city_trade_hero_question(string $trade): string
+{
+    return [
+        'chauffage'     => "Chaudière ou pompe à chaleur à l'arrêt ?",
+        'electricite'   => 'Plus de courant ou disjoncteur qui saute ?',
+        'plomberie'     => "Fuite d'eau, WC bouché ou plus d'eau chaude ?",
+        'climatisation' => 'Climatisation en panne ou qui ne refroidit plus ?',
+    ][$trade] ?? 'Une panne ?';
+}
+
 function render_city_trade_page(array $c, string $tslug): void
 {
     [$trade, $pro] = city_trades()[$tslug];
@@ -231,18 +248,11 @@ function render_city_trade_page(array $c, string $tslug): void
 <?php if ($heroPhoto !== ''): ?><div class="svc-hero-overlay"></div><?php endif; ?>
 <div class="wrap svc-hero-grid">
   <div class="svc-hero-content">
-    <div class="ph-eyebrow"><?= e($tpl['label']) ?> — <?= e($nom) ?> (<?= e($c['cp']) ?>)</div>
-    <?php if (trim((string)($txt['h1'] ?? '')) !== ''): ?>
-    <h1 class="ph-h1"><?= e((string)$txt['h1']) ?></h1>
-    <?php else: ?>
-    <h1 class="ph-h1"><?= e($pro) ?> <em><?= e($c['a']) ?> (<?= e($c['dep_code']) ?>)</em></h1>
-    <?php endif; ?>
-    <?php if ($txt): ?>
-    <p class="ph-lead"><?= e($clim ? 'Dépannage, entretien et installation' : 'Dépannage et installation') ?> <?= e($c['a']) ?> et dans les communes voisines. <?= e(city_trade_delay_text()) ?></p>
-    <?php else: ?>
-    <p class="ph-lead"><?= e(claim_clean(geo_replace((string)$tpl['desc']), $tpl['label'].' : dépannage, entretien et installation.')) ?> Nous intervenons <?= e($c['a']) ?> et dans les communes voisines. <?= e(city_trade_delay_text()) ?></p>
-    <?php endif; ?>
-    <p class="ph-lead" style="font-size:.92rem;opacity:.85;"><?= e(hours_text()) ?></p>
+    <?php /* Haut de page (29/11/2026, demande du gérant) : surtitre, titre et accroche identiques pour chaque ville */ ?>
+    <div class="ph-eyebrow">Dépannage <?= e(city_trade_hero_label($trade)) ?> – <?= e($nom) ?> (<?= e($c['dep_code']) ?>) et environs</div>
+    <h1 class="ph-h1"><?= e($pro) ?> <em><?= e($c['a']) ?></em> : dépannage rapide &amp; installation</h1>
+    <p class="ph-lead"><strong style="color:#fff;font-weight:700;"><?= e(city_trade_hero_question($trade)) ?></strong><br>Un technicien confirmé intervient rapidement <?= e($c['a']) ?> et dans les communes voisines. Tarif annoncé et délai confirmés par téléphone avant tout déplacement.</p>
+    <p class="ph-lead" style="font-size:.92rem;opacity:.85;">Urgences 24h/24, 7j/7 • Rendez-vous planifiés <?= e(function_exists('booking_weekdays_label') ? booking_weekdays_label() : 'du lundi au samedi') ?>.</p>
     <div class="ph-badges">
       <?php foreach ((array)$tpl['badges'] as $b): ?><span class="ph-badge hl"><?= e($b) ?></span><?php endforeach; ?>
       <span class="ph-badge"><?= e(company_hours()) ?></span>
