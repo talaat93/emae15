@@ -472,6 +472,17 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
     <div class="ta-panne-k">La panne<?= !empty($iv['urgency']) ? ' · <span class="ta-urgent">Urgent</span>' : '' ?></div>
     <?php if ($panneTitre !== ''): ?><div class="ta-panne-t"><?= e($panneTitre) ?></div><?php endif; ?>
     <?php if (!empty($iv['installation_type'])): ?><div class="ta-panne-meta" style="margin-top:.25rem;color:var(--t2);font-size:.88rem;">Appareil : <b><?= e($iv['installation_type']) ?></b></div><?php endif; ?>
+    <?php
+    // Fiche SAV de l'appareil (marque + modèle), ou les fiches de la marque, ou la liste SAV.
+    $savM = sav_match((string)($iv['installation_type'] ?? ''), sav_all());
+    $savUrl = $savM['exacte'] ? 'tech/sav.php?f='.rawurlencode((string)$savM['exacte']['slug']).'&iv='.$id
+        : 'tech/sav.php'.(count($savM['marque']) === 1 ? '?f='.rawurlencode((string)$savM['marque'][0]['slug']).'&iv='.$id : '');
+    $savLabel = $savM['exacte'] ? 'Fiche SAV '.$savM['exacte']['marque'].' '.$savM['exacte']['modele']
+        : (count($savM['marque']) === 1 ? 'Fiche SAV '.$savM['marque'][0]['marque'].' '.$savM['marque'][0]['modele'] : 'Fiches SAV (notices, pressions, codes)');
+    ?>
+    <?php if ($savM['marque'] || in_array((string)($iv['category'] ?? ''), ['chauffage', 'climatisation'], true)): ?>
+    <a class="ta-sav-btn" href="<?= e(url_for($savUrl)) ?>"><?= ta_icon('tool') ?><span><?= e($savLabel) ?></span></a>
+    <?php endif; ?>
     <?php if ($panneTxt !== ''): ?><div class="ta-panne-d"><?= e($panneTxt) ?></div><?php endif; ?>
     <?php if ($panneDesc !== ''): ?><div class="ta-panne-d"><?= e($panneDesc) ?></div><?php endif; ?>
     <?php if ($panneTxt === '' && $panneDesc === ''): ?><div class="ta-panne-d ta-muted">Pas de description : appelez le client ou le bureau si besoin.</div><?php endif; ?>

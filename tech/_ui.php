@@ -21,6 +21,7 @@ function ta_icon(string $name): string
         'arrive' => '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><path d="m9 9.5 2 2 4-4"/>',
         'waze'   => '<path d="M19.5 11.2c0-4.3-3.6-7.7-8-7.7s-8 3.4-8 7.7c0 1.6.5 3 1.3 4.2-.5.9-1.3 1.6-2.3 1.9 1.4.9 3.2 1 4.8.5 1.2.6 2.6 1 4.2 1 4.4 0 8-3.4 8-7.6z"/><circle cx="9" cy="10" r=".9" fill="currentColor"/><circle cx="14" cy="10" r=".9" fill="currentColor"/><path d="M9 13.2c1.3 1.1 3.6 1.1 5 0"/><circle cx="8" cy="20" r="1.4"/><circle cx="16" cy="20" r="1.4"/>',
         'save'   => '<path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/>',
+        'tool'   => '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.6 17.2a1.9 1.9 0 0 0 2.7 2.7l5.7-5.7a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.3-.4-.4-2.3z"/>',
     ];
     return '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
         . ($paths[$name] ?? '') . '</svg>';
@@ -88,10 +89,11 @@ function ta_nav(string $active, int $todayCount = 0): string
         'today' => ['Aujourd\'hui', 'today'],
         'next'  => ['À venir', 'next'],
         'done'  => ['Terminées', 'done'],
+        'sav'   => ['SAV', 'tool'],
     ];
     $h = '<nav class="ta-nav">';
     foreach ($items as $k => [$label, $ico]) {
-        $url = url_for('tech/dashboard.php'.($k === 'today' ? '' : '?v='.$k));
+        $url = $k === 'sav' ? url_for('tech/sav.php') : url_for('tech/dashboard.php'.($k === 'today' ? '' : '?v='.$k));
         $badge = ($k === 'today' && $todayCount > 0) ? '<em>'.$todayCount.'</em>' : '';
         $h .= '<a href="'.htmlspecialchars($url, ENT_QUOTES, 'UTF-8').'"'.($active === $k ? ' class="on"' : '').'>'
             . ta_icon($ico).$badge.$label.'</a>';
