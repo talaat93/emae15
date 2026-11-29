@@ -69,8 +69,9 @@ check('protégé CSRF', str_contains($adm, 'verify_csrf()'), true);
 
 echo "\n5. Gabarit : emplacements sous la ligne de flottaison, aucune image dans l'en-tête\n";
 $src = (string)file_get_contents($R.'/includes/city_trade_pages.php');
-$hero = substr($src, (int)strpos($src, '<section class="page-hero hero-glow">'), (int)strpos($src, 'render_trust_band($trade)') - (int)strpos($src, '<section class="page-hero hero-glow">'));
+$hero = substr($src, (int)strpos($src, '<section class="page-hero hero-glow'), (int)strpos($src, 'render_trust_band($trade)') - (int)strpos($src, '<section class="page-hero hero-glow'));
 check('aucune image dans l\'en-tête', str_contains($hero, '<img') || str_contains($hero, 'ct-photo') || str_contains($hero, '$photo'), false);
+check('photo de fond du métier en CSS (pas de <img>), avec le filtre', str_contains($src, 'service_hero_photo($trade)') && str_contains($hero, 'svc-hero-overlay'), true);
 $pos = fn(string $n) => (int)strpos($src, $n);
 check('A dans « {Ville} et ses environs » (ancrage local)', $pos('Proximité</div>') < $pos("render_city_trade_photo('vehicule'") && $pos("render_city_trade_photo('vehicule'") < $pos('Intervention en <em>3 étapes'), true);
 check('B dans « Intervention en 3 étapes »', $pos('Intervention en <em>3 étapes') < $pos("render_city_trade_photo('intervention'") && $pos("render_city_trade_photo('intervention'") < $pos('8. Signes'), true);

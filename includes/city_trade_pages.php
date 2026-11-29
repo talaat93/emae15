@@ -226,7 +226,10 @@ function render_city_trade_page(array $c, string $tslug): void
               2 => ['Devis clair avant travaux', 'Vous connaissez le prix avant toute réparation et vous décidez : rien n\'est fait sans votre accord.'],
               3 => ['Réparation aux normes', 'Réparation ou installation dans les règles de l\'art, puis facture détaillée en fin d\'intervention.']];
     ?>
-<section class="page-hero hero-glow"><div class="wrap svc-hero-grid">
+<?php $heroPhoto = service_hero_photo($trade); ?>
+<section class="page-hero hero-glow<?= $heroPhoto !== '' ? ' svc-hero-img' : '' ?>"<?= $heroPhoto !== '' ? ' style="background-image:url('.e(asset_url($heroPhoto)).');"' : '' ?>>
+<?php if ($heroPhoto !== ''): ?><div class="svc-hero-overlay"></div><?php endif; ?>
+<div class="wrap svc-hero-grid">
   <div class="svc-hero-content">
     <div class="ph-eyebrow"><?= e($tpl['label']) ?> — <?= e($nom) ?> (<?= e($c['cp']) ?>)</div>
     <?php if (trim((string)($txt['h1'] ?? '')) !== ''): ?>

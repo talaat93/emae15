@@ -1050,8 +1050,22 @@ body{background:var(--navy-2);}
 }
 
 /* ── HERO IMAGE FOND — pages service ── */
-.svc-hero-img{position:relative;overflow:hidden;}
-.svc-hero-overlay{position:absolute;inset:0;background:rgba(6,16,41,.80);z-index:0;}
+.svc-hero-img{position:relative;overflow:hidden;background-size:cover;background-position:center;background-repeat:no-repeat;}
+/* Filtre sur la photo (29/11/2026) : bleu marine du haut de page à 85 % → 78 %, avec la lueur orange.
+   Texte blanc lisible quelle que soit la photo (contraste ≥ 7:1 même sur une photo blanche) ; le bouton orange ressort. */
+.svc-hero-overlay{position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,transparent,rgba(240,123,29,.25),transparent) 85% 0/1px 100% no-repeat,
+             radial-gradient(ellipse 60% 70% at 0% 0%,rgba(240,123,29,.16),transparent 70%),
+             linear-gradient(148deg,rgba(4,17,59,.85) 0%,rgba(24,53,127,.78) 100%);}
+/* Sur photo : texte d'accroche plus clair et légère ombre, lisible même si la photo est très claire */
+.svc-hero-img .ph-lead{color:rgba(255,255,255,.88);}
+.svc-hero-img .ph-h1,.svc-hero-img .ph-lead,.svc-hero-img .ph-eyebrow{text-shadow:0 1px 3px rgba(4,17,59,.55);}
+/* Téléphone : texte et formulaire empilés sur toute la photo → filtre plus soutenu (88 % → 82 %) */
+@media(max-width:768px){
+  .svc-hero-overlay{background:linear-gradient(180deg,transparent,rgba(240,123,29,.25),transparent) 85% 0/1px 100% no-repeat,
+             radial-gradient(ellipse 80% 50% at 0% 0%,rgba(240,123,29,.14),transparent 70%),
+             linear-gradient(180deg,rgba(4,17,59,.88) 0%,rgba(24,53,127,.82) 100%);}
+}
 
 /* ── PAGE AVIS — classes complémentaires ── */
 .rv-head{display:flex;align-items:center;gap:.85rem;}

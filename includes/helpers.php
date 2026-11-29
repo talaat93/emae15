@@ -2480,6 +2480,17 @@ function service_hero_image(string $trade): string
     ][$trade] ?? '';
 }
 
+/**
+ * Photo de fond du haut de page d'un métier, seulement si le fichier existe.
+ * Même photo sur la page du métier (/chauffage) et sur ses pages ville (/intervention/dole/chauffagiste) :
+ * elle se règle dans l'admin, Images hero — Services.
+ */
+function service_hero_photo(string $trade): string
+{
+    $img = service_hero_image($trade);
+    return $img !== '' && file_exists(dirname(__DIR__).'/'.ltrim($img, '/')) ? $img : '';
+}
+
 /* ═══════════════════════════════════════════════════
    VARIABLES DE LOCALISATION DANS LES TEXTES
 

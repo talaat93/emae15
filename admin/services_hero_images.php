@@ -33,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <div>
     <div class="admin-breadcrumb">Pages services</div>
     <h1 class="admin-page-title">Images hero — Services</h1>
-    <p class="admin-page-subtitle">Uploadez une photo de fond pour chaque page service. Un overlay marine est appliqué automatiquement.</p>
+    <p class="admin-page-subtitle">Envoyez une photo de fond pour chaque métier (intervention, appareil, technicien). Elle s'affiche en haut de la page du métier <strong>et de toutes ses pages ville</strong> (ex. /intervention/dole/chauffagiste). Un filtre bleu marine avec une lueur orange est appliqué automatiquement pour que le texte reste lisible.</p>
   </div>
 </div>
 
@@ -49,14 +49,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <section class="admin-panel">
   <div class="admin-panel__head">
     <h2><?= e($svc['icon']) ?> <?= e($svc['label']) ?></h2>
-    <p>Image de fond de la page <a href="<?= e(route_url($sk)) ?>" target="_blank">/<?= e($sk) ?></a>.</p>
+    <p>Image de fond de la page <a href="<?= e(route_url($sk)) ?>" target="_blank">/<?= e($sk) ?></a> et de ses pages ville.</p>
   </div>
   <div class="admin-panel__body">
     <?php if ($hasImg): ?>
     <div style="margin-bottom:1rem;">
       <div style="position:relative;display:inline-block;border-radius:12px;overflow:hidden;max-width:480px;width:100%;">
         <img src="<?= e(asset_url($current)) ?>" alt="Hero <?= e($svc['label']) ?>" style="width:100%;max-height:220px;object-fit:cover;display:block;" loading="lazy">
-        <div style="position:absolute;inset:0;background:rgba(6,16,41,.80);display:flex;align-items:center;justify-content:center;">
+        <div style="position:absolute;inset:0;background:radial-gradient(ellipse 60% 70% at 0% 0%,rgba(240,123,29,.16),transparent 70%),linear-gradient(148deg,rgba(4,17,59,.85) 0%,rgba(24,53,127,.78) 100%);display:flex;align-items:center;justify-content:center;">
           <span style="color:#fff;font-size:.8rem;font-weight:600;letter-spacing:.05em;opacity:.8;">Aperçu avec overlay</span>
         </div>
       </div>
