@@ -49,6 +49,7 @@ check('8 h pile : ouvert', availability_now(new DateTimeImmutable('2026-11-10 08
 check('20 h pile : fermé', availability_now(new DateTimeImmutable('2026-11-10 20:00', $tz))['open'], false);
 set('avail_days', '1,2,3,4,5,6,7'); set('avail_start', '00:00'); set('avail_end', '23:59');
 check('24h/24 si réglé ainsi', availability_now(new DateTimeImmutable('2026-11-08 03:00', $tz))['open'], true);
+check('24h/24 : 23 h 59 encore ouvert', availability_now(new DateTimeImmutable('2026-11-08 23:59:30', $tz))['open'], true);
 set('avail_days', '1,2,3,4,5,6'); set('avail_start', '08:00'); set('avail_end', '20:00');
 
 echo "\n3. Note Google : jamais de chiffre inventé\n";

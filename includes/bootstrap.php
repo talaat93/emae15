@@ -1168,6 +1168,21 @@ if (!file_exists($_mf60)) {
     unset($_me);
 }
 unset($_mf60);
+// Auto-migration v15.61 (29/11/2026, demande du propriétaire) : le bandeau de disponibilité tout en haut
+// du site, coupé par la v15.58, est rallumé. Le propriétaire travaille 24h/24 et 7j/7 : ouvert tous les
+// jours de 00:00 à 23:59 (il reste réglable dans Conversion & avis). La barre téléphone/e-mail reste coupée.
+$_mf61 = __DIR__.'/../storage/.mig_v15_dispo_24h';
+if (!file_exists($_mf61)) {
+    try {
+        foreach (['avail_enabled' => '1', 'avail_days' => '1,2,3,4,5,6,7', 'avail_start' => '00:00', 'avail_end' => '23:59'] as $_k => $_v)
+            db_execute('INSERT INTO settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)', [$_k, $_v]);
+        settings_cache(true);
+        @file_put_contents($_mf61, date('c'));
+    }
+    catch (Throwable $_me) { error_log('Migration v15.61 : '.$_me->getMessage()); }
+    unset($_me, $_k, $_v);
+}
+unset($_mf61);
 // Textes des pages ville et métier × ville en base (table city_texts) : les pages des textes
 // d'origine absentes de la base y sont créées ; une page modifiée dans l'admin n'est pas touchée.
 if ((int)global_setting('city_texts_seed_v', '0') < CITY_TEXTS_SEED_V) {

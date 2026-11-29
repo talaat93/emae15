@@ -121,7 +121,9 @@ function availability_now(?DateTimeImmutable $now = null): array
     $days = array_map('intval', array_filter(explode(',', growth_get('avail_days')), 'strlen'));
     $hm   = $now->format('H:i');
     $open = in_array((int)$now->format('N'), $days, true)
-         && $hm >= growth_get('avail_start') && $hm < growth_get('avail_end');
+         && $hm >= growth_get('avail_start')
+         // Fin à 23:59 = jusqu'à minuit compris (ouvert 24h/24) ; sinon la fin est exclue.
+         && (growth_get('avail_end') === '23:59' ? true : $hm < growth_get('avail_end'));
     return ['open' => $open, 'text' => growth_get($open ? 'avail_open_text' : 'avail_closed_text')];
 }
 
