@@ -132,8 +132,12 @@ function render_availability_bar(): void
     if (!growth_on('avail_enabled')) return;
     $a = availability_now();
     if (trim($a['text']) === '') return;
+    // Téléphone : texte court, pour que le bandeau tienne sur une seule ligne (29/11/2026).
+    $h24   = growth_get('avail_days') === '1,2,3,4,5,6,7' && growth_get('avail_start') === '00:00' && growth_get('avail_end') === '23:59';
+    $short = $a['open'] ? 'Ligne ouverte'.($h24 ? ' 24h/24' : '').' — appelez-nous' : 'Urgence ? Appelez-nous';
     echo '<a class="avail-bar'.($a['open'] ? ' is-open' : '').'" href="'.e(company_phone_link()).'">'
-       . '<span class="avail-dot" aria-hidden="true"></span><span class="avail-txt">'.e($a['text']).'</span>'
+       . '<span class="avail-dot" aria-hidden="true"></span><span class="avail-txt avail-txt-long">'.e($a['text']).'</span>'
+       . '<span class="avail-txt avail-txt-short" aria-hidden="true">'.e($short).'</span>'
        . '<span class="avail-cta">'.icon_svg('phone').' Appeler</span></a>';
 }
 

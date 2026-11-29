@@ -1374,6 +1374,15 @@ body{background:var(--navy-2);}
 @keyframes avail-pulse{0%{box-shadow:0 0 0 0 rgba(74,222,128,.55);}70%{box-shadow:0 0 0 9px rgba(74,222,128,0);}100%{box-shadow:0 0 0 0 rgba(74,222,128,0);}}
 .avail-cta{display:none;align-items:center;gap:.3rem;font-weight:700;color:#fff;white-space:nowrap;}
 @media(min-width:640px){.avail-cta{display:inline-flex;}}
+/* Une seule ligne sur tous les écrans : texte court sur téléphone, coupé proprement (…) si besoin */
+.avail-bar{white-space:nowrap;overflow:hidden;}
+.avail-txt{overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.avail-txt-short{display:none;}
+@media(max-width:899px){
+  .avail-txt-long{display:none;}
+  .avail-txt-short{display:inline;}
+  .avail-bar{font-size:clamp(.72rem,3.4vw,.85rem);padding:.45rem .75rem;}
+}
 @media(prefers-reduced-motion:reduce){.avail-bar.is-open .avail-dot{animation:none;}}
 
 .g-badge{display:inline-flex;align-items:center;gap:.5rem;margin-top:1rem;padding:.45rem .85rem;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:var(--t1);font-size:.85rem;text-decoration:none;transition:background .2s;}
