@@ -172,6 +172,17 @@ function city_trade_hero_question(string $trade): string
     ][$trade] ?? 'Une panne ?';
 }
 
+/** Pastilles orange du haut de page (29/11/2026, demande du gérant) ; suivies de la pastille bleue « 24h/24 – 7j/7 ». */
+function city_trade_hero_badges(string $trade): array
+{
+    return [
+        'chauffage'     => ['Urgence panne chauffage', 'Chauffagiste qualifié'],
+        'electricite'   => ['Urgence panne électrique', 'Électricien qualifié'],
+        'plomberie'     => ["Urgence fuite d'eau", 'Plombier qualifié'],
+        'climatisation' => ['Urgence panne clim', 'Technicien clim qualifié'],
+    ][$trade] ?? [];
+}
+
 function render_city_trade_page(array $c, string $tslug): void
 {
     [$trade, $pro] = city_trades()[$tslug];
@@ -254,8 +265,8 @@ function render_city_trade_page(array $c, string $tslug): void
     <p class="ph-lead"><strong style="color:#fff;font-weight:700;"><?= e(city_trade_hero_question($trade)) ?></strong><br>Un technicien confirmé intervient en moins de 2h <?= e($c['a']) ?> et dans les communes voisines. Tarif annoncé et délai confirmés par téléphone avant tout déplacement.</p>
     <p class="ph-lead" style="font-size:.92rem;opacity:.85;">Urgences 24h/24, 7j/7 • Rendez-vous planifiés <?= e(function_exists('booking_weekdays_label') ? booking_weekdays_label() : 'du lundi au samedi') ?>.</p>
     <div class="ph-badges">
-      <?php foreach ((array)$tpl['badges'] as $b): ?><span class="ph-badge hl"><?= e($b) ?></span><?php endforeach; ?>
-      <span class="ph-badge"><?= e(company_hours()) ?></span>
+      <?php foreach (city_trade_hero_badges($trade) as $b): ?><span class="ph-badge hl"><?= e($b) ?></span><?php endforeach; ?>
+      <span class="ph-badge">24h/24 – 7j/7</span>
     </div>
     <div class="btn-row" style="margin-top:1.5rem;">
       <a class="btn btn-p btn-lg" href="<?= e(company_phone_link()) ?>">📞 <?= e(company_phone()) ?></a>
