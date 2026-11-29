@@ -31,6 +31,8 @@ require_once __DIR__ . '/disp_notify.php';
 require_once __DIR__ . '/assist.php';
 require_once __DIR__ . '/review.php';
 require_once __DIR__ . '/pc_jobs.php';
+require_once __DIR__ . '/sav_seed.php';
+require_once __DIR__ . '/sav.php';
 require_once __DIR__ . '/invoicing.php';
 require_once __DIR__ . '/yousign.php';
 require_once __DIR__ . '/client360.php';
@@ -1194,6 +1196,14 @@ if (!file_exists($_mf62)) {
     unset($_me);
 }
 unset($_mf62);
+// Auto-migration v15.63 — section SAV : fiches techniques par appareil (fiches de départ copiées
+// une seule fois). Témoin posé après le travail.
+$_mf63 = __DIR__.'/../storage/.mig_v15_sav';
+if (!file_exists($_mf63)) {
+    try { sav_table(); sav_seed_missing(); @file_put_contents($_mf63, date('c')); } catch (Throwable $_me) {}
+    unset($_me);
+}
+unset($_mf63);
 // Textes des pages ville et métier × ville en base (table city_texts) : les pages des textes
 // d'origine absentes de la base y sont créées ; une page modifiée dans l'admin n'est pas touchée.
 if ((int)global_setting('city_texts_seed_v', '0') < CITY_TEXTS_SEED_V) {
