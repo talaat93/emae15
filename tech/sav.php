@@ -29,6 +29,9 @@ $extraCss = '<style>
 .sav-code { display:flex; gap:.7rem; padding:.5rem 0; border-bottom:1px solid #f0f2f5; font-size:.88rem; }
 .sav-code:last-child { border-bottom:0; }
 .sav-code b { min-width:4.2rem; font-family:ui-monospace,monospace; color:var(--p); }
+.sav-etapes { margin:0; padding-left:1.3rem; font-size:.9rem; }
+.sav-etapes li { padding:.35rem 0; border-bottom:1px solid #f0f2f5; }
+.sav-etapes li:last-child { border-bottom:0; }
 .sav-src { font-size:.8rem; color:var(--t2); word-break:break-word; }
 .sav-src a { color:var(--blue); font-weight:600; }
 </style>';
@@ -64,22 +67,26 @@ if ($fiche):
       </div>
     </div>
   <?php endforeach; ?>
+  <?php if ($c['entretien']): $lienEnt = sav_lien_entretien($fiche); ?>
+    <div class="ta-card" id="entretien">
+      <div class="ta-card-h"><h3>Notice d'entretien</h3><?php if ($c['entretien_page'] > 0): ?><span class="ta-muted" style="font-size:.78rem;">notice p. <?= (int)$c['entretien_page'] ?></span><?php endif; ?></div>
+      <div class="ta-card-b" style="padding-top:.5rem;padding-bottom:.5rem;">
+        <?php if ($c['entretien_securite'] !== ''): ?><div class="sav-rappel" style="margin-bottom:.6rem;"><?= e($c['entretien_securite']) ?></div><?php endif; ?>
+        <ol class="sav-etapes">
+        <?php foreach ($c['entretien'] as $k): ?>
+          <li><?= e((string)($k[0] ?? '')) ?><?php if (($k[1] ?? '') !== ''): ?> <span class="ta-muted" style="font-size:.72rem;">(<?= e($pg((string)$k[1])) ?>)</span><?php endif; ?></li>
+        <?php endforeach; ?>
+        </ol>
+        <?php if ($lienEnt !== ''): ?><a class="ta-sav-btn" href="<?= e($lienEnt) ?>" target="_blank" rel="noopener"><?= ta_icon('doc') ?><span>Ouvrir la notice à la page de l'entretien</span></a><?php endif; ?>
+      </div>
+    </div>
+  <?php endif; ?>
   <?php if ($c['codes']): ?>
     <div class="ta-card">
       <div class="ta-card-h"><h3>Codes défaut</h3></div>
       <div class="ta-card-b" style="padding-top:.3rem;padding-bottom:.3rem;">
         <?php foreach ($c['codes'] as $k): ?>
           <div class="sav-code"><b><?= e((string)($k[0] ?? '')) ?></b><span><?= e((string)($k[1] ?? '')) ?><?php if (($k[2] ?? '') !== ''): ?> <span class="ta-muted" style="font-size:.72rem;">(<?= e($pg((string)$k[2])) ?>)</span><?php endif; ?></span></div>
-        <?php endforeach; ?>
-      </div>
-    </div>
-  <?php endif; ?>
-  <?php if ($c['entretien']): ?>
-    <div class="ta-card">
-      <div class="ta-card-h"><h3>Entretien</h3></div>
-      <div class="ta-card-b" style="padding-top:.3rem;padding-bottom:.3rem;">
-        <?php foreach ($c['entretien'] as $k): ?>
-          <div class="sav-code"><span>• <?= e((string)($k[0] ?? '')) ?><?php if (($k[1] ?? '') !== ''): ?> <span class="ta-muted" style="font-size:.72rem;">(<?= e($pg((string)$k[1])) ?>)</span><?php endif; ?></span></div>
         <?php endforeach; ?>
       </div>
     </div>

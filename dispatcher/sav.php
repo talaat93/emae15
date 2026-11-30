@@ -41,7 +41,7 @@ $fiche = $slug !== '' ? sav_get($slug) : null;
   <?php if ($m = flash('error')): ?><div class="d-flash" style="background:#fef2f2;border-color:#fecaca;color:#991b1b;"><?= e($m) ?></div><?php endif; ?>
 
 <?php if ($fiche || $isNew):
-  $c = $fiche ? sav_contenu($fiche) : ['modeles' => '', 'sections' => [], 'codes' => [], 'entretien' => [], 'remarque' => ''];
+  $c = $fiche ? sav_contenu($fiche) : ['modeles' => '', 'sections' => [], 'codes' => [], 'entretien' => [], 'remarque' => '', 'entretien_page' => 0, 'entretien_securite' => ''];
   $v = static fn(string $k) => e((string)($fiche[$k] ?? ''));
 ?>
   <form method="post" class="d-card">
@@ -68,8 +68,12 @@ $fiche = $slug !== '' ? sav_get($slug) : null;
       <div class="d-grid-2">
         <div class="d-field"><label for="f-codes">Codes défaut <span style="font-weight:400;color:var(--d-t2);">— <code>code | signification | page</code></span></label>
           <textarea id="f-codes" name="codes" rows="10" style="font-family:ui-monospace,monospace;font-size:.82rem;"><?= e(sav_rows_text($c['codes'])) ?></textarea></div>
-        <div class="d-field"><label for="f-ent">Entretien <span style="font-weight:400;color:var(--d-t2);">— <code>point | page</code></span></label>
+        <div class="d-field"><label for="f-ent">Notice d'entretien, une étape par ligne <span style="font-weight:400;color:var(--d-t2);">— <code>étape | page</code></span></label>
           <textarea id="f-ent" name="entretien" rows="10" style="font-family:ui-monospace,monospace;font-size:.82rem;"><?= e(sav_rows_text($c['entretien'])) ?></textarea></div>
+      </div>
+      <div class="d-grid-2">
+        <div class="d-field"><label for="f-entp">Page du chapitre entretien dans la notice</label><input id="f-entp" name="entretien_page" type="number" min="0" value="<?= $c['entretien_page'] ?: '' ?>" placeholder="ex. 29"><div style="font-size:.76rem;color:var(--d-t2);margin-top:.2rem;">Le bouton du technicien ouvre le PDF à cette page.</div></div>
+        <div class="d-field"><label for="f-ents">Sécurité avant l'entretien</label><textarea id="f-ents" name="entretien_securite" rows="2"><?= e($c['entretien_securite']) ?></textarea></div>
       </div>
       <div class="d-field"><label for="f-rq">À savoir</label><textarea id="f-rq" name="remarque" rows="2"><?= e($c['remarque']) ?></textarea></div>
       <div style="font-size:.8rem;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:.6rem .8rem;margin-bottom:.8rem;">N'écrivez que des valeurs lues dans la notice du fabricant, avec la page. Les techniciens s'en servent pour régler le gaz et la combustion.</div>
