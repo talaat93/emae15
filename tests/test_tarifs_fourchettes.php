@@ -70,26 +70,39 @@ $DB['settings'] = ['tarifs_enabled' => '1']; settings_cache(true);
 $base = tarifs_groups()[0]['rows'];
 $dep = array_values(array_filter($base, fn($r) => str_starts_with($r[0], 'Déplacement')));
 check('une seule ligne Déplacement', count($dep), 1);
-check('fourchette du moins cher au plus cher', $dep[0][1], '52,80 € à 124,80 € TTC');
-check('chaque cas reste écrit en petit', str_contains($dep[0][2], 'Nuit 22 h-8 h, urgence : 124,80 €') && str_contains($dep[0][2], 'Semaine, sur rendez-vous : 52,80 €') && str_contains($dep[0][2], 'Dimanche/férié, sur rendez-vous : 76,80 €'), true);
+check('fourchette du moins cher au plus cher', $dep[0][1], '48,40 € à 114,40 € TTC');
+check('chaque cas reste écrit en petit', str_contains($dep[0][2], 'Nuit 22 h-8 h, urgence : 114,40 €') && str_contains($dep[0][2], 'Semaine, sur rendez-vous : 48,40 €') && str_contains($dep[0][2], 'Dimanche/férié, sur rendez-vous : 70,40 €'), true);
 check('à la place de la première ligne, le reste dans l\'ordre', array_column($base, 0)[0].' | '.array_column($base, 0)[1], 'Déplacement | Diagnostic');
 check('l\'admin garde les 5 montants séparés', count(array_filter(tarifs_default_rows()['base'], fn($r) => str_starts_with($r[0], 'Déplacement'))), 5);
 check('grille saisie : montants modifiés repris', tarifs_regrouper_deplacement([['Déplacement — semaine', '50 € TTC', ''], ['Déplacement — nuit', '130 € TTC', ''], ['Diagnostic', '70 € TTC', '']])[0][1], '50 € à 130 € TTC');
 check('prix illisible : grille inchangée', count(tarifs_regrouper_deplacement([['Déplacement — semaine', 'Sur devis', ''], ['Déplacement — nuit', '130 € TTC', '']])), 2);
-check('page ville × métier : même fourchette', (require_once $R.'/includes/city_trade_pages.php') && str_contains(city_trade_price_answer(), 'de 52,80 € à 124,80 € TTC'), true);
+check('page ville × métier : même fourchette', (require_once $R.'/includes/city_trade_pages.php') && str_contains(city_trade_price_answer(), 'de 48,40 € à 114,40 € TTC'), true);
 
 echo "\n5. TVA et décompte à la demi-heure écrits une seule fois sous la grille\n";
 [$rows, $note] = tarifs_mentions_communes(tarifs_groups()[0]['rows']);
 check('plus aucune ligne ne répète la TVA', count(array_filter($rows, fn($r) => str_contains($r[2], 'TVA'))), 0);
 check('plus aucune ligne ne répète la demi-heure', count(array_filter($rows, fn($r) => str_contains($r[2], 'demi-heure'))), 0);
 check('HT gardé sur la ligne', array_values(array_filter($rows, fn($r) => $r[0] === 'Diagnostic'))[0][2], '76 € HT, 30 minutes de main-d\'œuvre incluses.');
-// Correction v15.62 : même prix et même précision que la grille par défaut (aucune divergence possible).
-foreach (tarifs_corrections_v1562()['base'] as $_l => [$_p, $_d]) {
+// Correction v15.64 : prix et précision identiques à la grille par défaut, ancien prix à 20 % attendu.
+$_c63 = tarifs_corrections_v1564()['base'];
+check('v15.64 : les 10 lignes chiffrées', count($_c63), 10);
+foreach ($_c63 as $_l => [$_p, $_d, $_old]) {
     $_def = array_values(array_filter(tarifs_default_rows()['base'], fn($r) => $r[0] === $_l))[0] ?? null;
-    check("v15.62 = défaut : $_l", $_def !== null && $_def[1] === $_p && $_def[2] === $_d, true);
+    check("v15.64 = défaut : $_l", $_def !== null && $_def[1] === $_p && $_def[2] === $_d, true);
 }
-check('diagnostic à 91,20 € TTC (76 € HT)', str_starts_with(tarifs_corrections_v1562()['base']['Diagnostic'][1], '76 € HT') && tarifs_corrections_v1562()['base']['Diagnostic'][0] === '91,20 € TTC', true);
-check('mention commune', $note, 'Prix TTC : TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir). Main-d\'œuvre décomptée par demi-heure.');
+check('diagnostic à 83,60 € TTC (76 € HT à 10 %)', $_c63['Diagnostic'][0] === '83,60 € TTC' && $_c63['Diagnostic'][2] === '91,20 € TTC', true);
+check('plus aucune « attestation à remplir »', str_contains(json_encode(tarifs_default_rows(), JSON_UNESCAPED_UNICODE), 'attestation'), false);
+// Migration : une grille encore à 20 % passe à 10 %, un prix modifié dans l'admin reste.
+$_old = [['Déplacement — urgence, du lundi au samedi', '76,80 € TTC', 'x'], ['Diagnostic', '95 € TTC', 'perso'], ['Pièces et travaux', 'Sur devis gratuit', '']];
+$DB['settings'] = ['tarifs_base' => json_encode($_old, JSON_UNESCAPED_UNICODE), 'z:jura:tarifs_base' => json_encode($_old, JSON_UNESCAPED_UNICODE)]; $SAUV = [];
+check('migration v15.64 : 2 grilles corrigées', tarifs_corriger_lignes(tarifs_corrections_v1564()), 2);
+$_new = json_decode($DB['settings']['z:jura:tarifs_base'], true);
+check('déplacement urgence à 70,40 € TTC', $_new[0][1], '70,40 € TTC');
+check("prix modifié dans l'admin gardé", $_new[1], ['Diagnostic', '95 € TTC', 'perso']);
+check('ancienne grille sauvegardée', isset($SAUV['setting:tarifs_base']), true);
+check('relancée : rien à refaire', tarifs_corriger_lignes(tarifs_corrections_v1564()), 0);
+$DB['settings'] = []; settings_cache(true);
+check('mention commune', $note, 'Prix TTC avec TVA à 10 %, taux des travaux dans un logement de plus de 2 ans (il suffit de le certifier sur le devis ou la facture) ; 20 % pour un logement de moins de 2 ans. Main-d\'œuvre décomptée par demi-heure.');
 check('grille sans TVA répétée : pas de mention', tarifs_mentions_communes(tarifs_default_rows()['vmc'])[1], '');
 
 echo "\n6. Main-d'œuvre en fourchette, comme le déplacement (24/11/2026)\n";
@@ -97,8 +110,8 @@ $DB['settings'] = ['tarifs_enabled' => '1']; settings_cache(true);
 $base = tarifs_groups()[0]['rows'];
 $mo = array_values(array_filter($base, fn($r) => str_starts_with($r[0], 'Main-d')));
 check('une seule ligne Main-d\'œuvre', count($mo), 1);
-check('fourchette à l\'heure', $mo[0][1], '70,80 € à 130,80 €/h TTC');
-check('chaque cas reste écrit', str_contains($mo[0][2], 'Nuit 22 h-8 h, urgence : 130,80 €/h'), true);
+check('fourchette à l\'heure', $mo[0][1], '64,90 € à 119,90 €/h TTC');
+check('chaque cas reste écrit', str_contains($mo[0][2], 'Nuit 22 h-8 h, urgence : 119,90 €/h'), true);
 check('grille courte : déplacement, diagnostic, main-d\'œuvre, pièces', array_column($base, 0), ['Déplacement', 'Diagnostic', 'Main-d\'œuvre', 'Pièces et travaux']);
 check('demi-heure toujours signalée', str_contains(tarifs_mentions_communes($base)[1], 'Main-d\'œuvre décomptée par demi-heure.'), true);
 

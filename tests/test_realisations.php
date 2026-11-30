@@ -50,7 +50,7 @@ $_fourchettes = array_keys(tarifs_fourchettes_rows());
 $_ajouts = array_column(array_merge(...array_values(tarifs_lignes_ajoutees())), 0);   // lignes ajoutées le 24/11/2026
 foreach (tarifs_default_rows() as $_t => $rows) if ($_t !== 'base' && !in_array($_t, $_fourchettes, true)) foreach ($rows as $r) if ($r[1] !== '' && !in_array($r[0], $_ajouts, true)) $prix[] = $r[0];
 check('aucun prix prérempli par métier (sauf ceux donnés par le propriétaire)', $prix, ['Entretien annuel de chaudière']);
-check('grille de base : prix TTC repris de Pennylane', tarifs_default_rows()['base'][0][1], '52,80 € TTC');
+check('grille de base : prix TTC repris de Pennylane', tarifs_default_rows()['base'][0][1], '48,40 € TTC');
 
 echo "\n4. La page publique ne montre que les chantiers visibles\n";
 $src = file_get_contents($R.'/index.php');

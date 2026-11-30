@@ -230,7 +230,7 @@ function devis_pdf(array $d): string
         $y += $b ? 18 : 14;
     }
     if ((float)$d['vat_rate'] === 10.0) {
-        $pdf->paragraph(40, $y + 4, 515, 'TVA à taux réduit (10 %) : travaux d\'amélioration, de transformation, d\'aménagement ou d\'entretien sur un local à usage d\'habitation achevé depuis plus de deux ans ; attestation simplifiée à fournir par le client.', 8, 1.35, $grey);
+        $pdf->paragraph(40, $y + 4, 515, 'TVA à taux réduit (10 %) : en signant ce devis, le client certifie que les travaux (amélioration, transformation, aménagement ou entretien) portent sur un local à usage d\'habitation achevé depuis plus de deux ans et qu\'ils ne relèvent pas des travaux exclus du taux réduit (article 279-0 bis du CGI).', 8, 1.35, $grey);
     }
     // Zone de signature (le champ Yousign est positionné dans ce cadre, page 1)
     if ($y > 640) { $pdf->addPage(); }

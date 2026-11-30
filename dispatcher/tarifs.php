@@ -103,7 +103,7 @@ $csrf = csrf_token();
   <div class="d-flash" style="background:var(--d-card);border:1px solid var(--d-border);color:var(--d-t2);">
     Ces prix sont la seule source des montants : Claude et les techniciens choisissent des <b>codes</b> et des quantités,
     les totaux sont toujours recalculés ici. Les majorations (%) s'appliquent au total des autres lignes.
-    TVA : 10 % pour un particulier dont le logement a plus de 2 ans (attestation simplifiée), sinon 20 % — modifiable sur chaque fiche.
+    TVA : 10 % pour un particulier dont le logement a plus de 2 ans (certifié par le client sur le devis ou la facture), sinon 20 % — modifiable sur chaque fiche.
   </div>
 
   <?php $plItems = (array)($_SESSION['pl_products'] ?? []); ?>

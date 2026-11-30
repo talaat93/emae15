@@ -205,16 +205,16 @@ function city_trade_is_projet(string $p): bool
 
 /**
  * Bloc « Prix annoncés » des pages ville × métier (29/11/2026, texte du gérant).
- * Prix affichés hors taxes ; l'équivalent TTC (TVA 20 %) est donné en dessous, car un prix
+ * Prix affichés hors taxes ; l'équivalent TTC (TVA 10 %, logement de plus de 2 ans) est donné en dessous, car un prix
  * proposé à un particulier doit être lisible TTC (Code de la consommation).
  * [libellé, prix HT, équivalent TTC, précision]
  */
 function city_trade_price_lines(): array
 {
     return [
-        ['Déplacement urgence', '64 € HT', 'soit 76,80 € TTC', 'Tarif courant sur votre secteur, confirmé par téléphone avant départ'],
-        ['Diagnostic', '76 € HT', 'soit 91,20 € TTC', "30 minutes de main-d'œuvre incluses"],
-        ["Main-d'œuvre suivante", '69 €/h HT', 'soit 82,80 €/h TTC', 'Uniquement au-delà des 30 minutes incluses'],
+        ['Déplacement urgence', '64 € HT', 'soit 70,40 € TTC', 'Tarif courant sur votre secteur, confirmé par téléphone avant départ'],
+        ['Diagnostic', '76 € HT', 'soit 83,60 € TTC', "30 minutes de main-d'œuvre incluses"],
+        ["Main-d'œuvre suivante", '69 €/h HT', 'soit 75,90 €/h TTC', 'Uniquement au-delà des 30 minutes incluses'],
         ['Pièces et travaux', 'Devis gratuit', '', 'Avant intervention : aucun frais engagé sans votre accord'],
     ];
 }
@@ -374,7 +374,7 @@ function render_city_trade_page(array $c, string $tslug): void
   </ul>
   <p class="section-lead" style="margin-top:1rem;font-size:.92rem;"><strong>Urgence soir, week-end ou zone éloignée</strong> : tout supplément éventuel vous est annoncé clairement avant déplacement.</p>
   <?php if ($trade === 'chauffage') echo render_rdv_prestation_cta('entretien-chaudiere'); ?>
-  <p class="section-lead" style="margin-top:.5rem;font-size:.85rem;">Prix hors taxes ; le montant TTC (TVA 20 %, ou 10 % pour des travaux dans un logement de plus de 2 ans) est indiqué en dessous. <a href="<?= e(route_url('tarifs').'#tarifs-'.$trade) ?>">Tous nos prix en <?= e(mb_strtolower($tpl['label'], 'UTF-8')) ?> →</a></p>
+  <p class="section-lead" style="margin-top:.5rem;font-size:.85rem;">Prix hors taxes ; le montant TTC est indiqué en dessous, avec la TVA à 10 % des travaux dans un logement de plus de 2 ans (20 % pour un logement plus récent). <a href="<?= e(route_url('tarifs').'#tarifs-'.$trade) ?>">Tous nos prix en <?= e(mb_strtolower($tpl['label'], 'UTF-8')) ?> →</a></p>
 </div></section>
 <?php endif; ?>
 

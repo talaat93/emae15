@@ -39,7 +39,7 @@ function agent_defaults(): array
         'agent_enabled'      => '0',
         'agent_mode'         => 'live',      // live : bouton Envoyer actif (choix du propriétaire, 10/11/2026) ; test : rien ne part
         // Ce que l'agent a le droit d'annoncer. Repris des « tarifs habituels EMAE » de l'outil Pennylane : à vérifier dans l'écran.
-        'agent_prices'       => "Tarifs HT (TVA 20 % en plus, 10 % pour des travaux dans un logement de plus de 2 ans) :\n"
+        'agent_prices'       => "Tarifs HT (TVA 10 % en plus pour des travaux dans un logement de plus de 2 ans, 20 % sinon) :\n"
                               ."- Intervention programmée, du lundi au samedi : déplacement 44 €, diagnostic 64 €, main-d'œuvre 59 €/h\n"
                               ."- Urgence, du lundi au samedi : déplacement 64 €, diagnostic 64 €, main-d'œuvre 74 €/h\n"
                               ."- Dimanche ou jour férié, programmé : déplacement 64 €, diagnostic 64 €, main-d'œuvre 74 €/h\n"

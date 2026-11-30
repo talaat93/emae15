@@ -770,16 +770,16 @@ function tarifs_default_rows(): array
     $out = array_replace($out, tarifs_fourchettes_rows());
     foreach (tarifs_lignes_ajoutees() as $_t => $_l) $out[$_t] = array_merge($out[$_t], $_l);
     $out['base'] = [
-        ['Déplacement — intervention programmée, du lundi au samedi', '52,80 € TTC', '44 € HT. TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir).'],
-        ['Déplacement — urgence, du lundi au samedi', '76,80 € TTC', '64 € HT. TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir).'],
-        ['Déplacement — dimanche ou jour férié, programmé', '76,80 € TTC', '64 € HT. TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir).'],
-        ['Déplacement — dimanche ou jour férié, urgence', '100,80 € TTC', '84 € HT. TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir).'],
-        ['Déplacement — nuit (22 h - 8 h), urgence', '124,80 € TTC', '104 € HT. TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir).'],
-        ['Diagnostic', '91,20 € TTC', '76 € HT, 30 minutes de main-d\'œuvre incluses. TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir).'],
-        ['Main-d\'œuvre — intervention programmée, du lundi au samedi', '70,80 €/h TTC', '59 €/h HT, décompte par demi-heure. TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir).'],
-        ['Main-d\'œuvre — urgence du lundi au samedi, ou dimanche et jour férié programmé', '82,80 €/h TTC', '69 €/h HT, au-delà des 30 minutes incluses dans le diagnostic, décompte par demi-heure. TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir).'],
-        ['Main-d\'œuvre — dimanche ou jour férié, urgence', '106,80 €/h TTC', '89 €/h HT, décompte par demi-heure. TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir).'],
-        ['Main-d\'œuvre — nuit (22 h - 8 h), urgence', '130,80 €/h TTC', '109 €/h HT, décompte par demi-heure. TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir).'],
+        ['Déplacement — intervention programmée, du lundi au samedi', '48,40 € TTC', '44 € HT. TVA 10 % incluse (logement de plus de 2 ans) ; 20 % pour un logement de moins de 2 ans.'],
+        ['Déplacement — urgence, du lundi au samedi', '70,40 € TTC', '64 € HT. TVA 10 % incluse (logement de plus de 2 ans) ; 20 % pour un logement de moins de 2 ans.'],
+        ['Déplacement — dimanche ou jour férié, programmé', '70,40 € TTC', '64 € HT. TVA 10 % incluse (logement de plus de 2 ans) ; 20 % pour un logement de moins de 2 ans.'],
+        ['Déplacement — dimanche ou jour férié, urgence', '92,40 € TTC', '84 € HT. TVA 10 % incluse (logement de plus de 2 ans) ; 20 % pour un logement de moins de 2 ans.'],
+        ['Déplacement — nuit (22 h - 8 h), urgence', '114,40 € TTC', '104 € HT. TVA 10 % incluse (logement de plus de 2 ans) ; 20 % pour un logement de moins de 2 ans.'],
+        ['Diagnostic', '83,60 € TTC', '76 € HT, 30 minutes de main-d\'œuvre incluses. TVA 10 % incluse (logement de plus de 2 ans) ; 20 % pour un logement de moins de 2 ans.'],
+        ['Main-d\'œuvre — intervention programmée, du lundi au samedi', '64,90 €/h TTC', '59 €/h HT, décompte par demi-heure. TVA 10 % incluse (logement de plus de 2 ans) ; 20 % pour un logement de moins de 2 ans.'],
+        ['Main-d\'œuvre — urgence du lundi au samedi, ou dimanche et jour férié programmé', '75,90 €/h TTC', '69 €/h HT, au-delà des 30 minutes incluses dans le diagnostic, décompte par demi-heure. TVA 10 % incluse (logement de plus de 2 ans) ; 20 % pour un logement de moins de 2 ans.'],
+        ['Main-d\'œuvre — dimanche ou jour férié, urgence', '97,90 €/h TTC', '89 €/h HT, décompte par demi-heure. TVA 10 % incluse (logement de plus de 2 ans) ; 20 % pour un logement de moins de 2 ans.'],
+        ['Main-d\'œuvre — nuit (22 h - 8 h), urgence', '119,90 €/h TTC', '109 €/h HT, décompte par demi-heure. TVA 10 % incluse (logement de plus de 2 ans) ; 20 % pour un logement de moins de 2 ans.'],
         ['Pièces et travaux', 'Sur devis gratuit', 'Devis écrit remis avant les travaux.'],
     ];
     return $out;
@@ -914,9 +914,27 @@ function tarifs_ajouter_lignes(array $ajouts): int
 function tarifs_corrections_v1562(): array
 {
     return ['base' => [
-        'Diagnostic' => ['91,20 € TTC', "76 € HT, 30 minutes de main-d'œuvre incluses. TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir)."],
-        "Main-d'œuvre — urgence du lundi au samedi, ou dimanche et jour férié programmé" => ['82,80 €/h TTC', "69 €/h HT, au-delà des 30 minutes incluses dans le diagnostic, décompte par demi-heure. TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir)."],
+        'Diagnostic' => ['91,20 € TTC', "76 € HT, 30 minutes de main-d'œuvre incluses. TVA 10 % incluse (logement de plus de 2 ans) ; 20 % pour un logement de moins de 2 ans."],
+        "Main-d'œuvre — urgence du lundi au samedi, ou dimanche et jour férié programmé" => ['82,80 €/h TTC', "69 €/h HT, au-delà des 30 minutes incluses dans le diagnostic, décompte par demi-heure. TVA 10 % incluse (logement de plus de 2 ans) ; 20 % pour un logement de moins de 2 ans."],
     ]];
+}
+
+/**
+ * v15.64 (30/11/2026, décision du propriétaire) : prix TTC de la grille de base affichés avec la TVA
+ * à 10 % (dépannage dans un logement de plus de 2 ans), au lieu de 20 %. La mention « attestation à
+ * remplir » disparaît : depuis la loi de finances 2025, le client certifie sur le devis ou la facture.
+ * Une ligne n'est corrigée que si elle porte encore l'ancien prix à 20 % (troisième élément).
+ */
+function tarifs_corrections_v1564(): array
+{
+    $anciens = ['48,40 € TTC' => '52,80 € TTC', '70,40 € TTC' => '76,80 € TTC', '92,40 € TTC' => '100,80 € TTC',
+        '114,40 € TTC' => '124,80 € TTC', '83,60 € TTC' => '91,20 € TTC', '64,90 €/h TTC' => '70,80 €/h TTC',
+        '75,90 €/h TTC' => '82,80 €/h TTC', '97,90 €/h TTC' => '106,80 €/h TTC', '119,90 €/h TTC' => '130,80 €/h TTC'];
+    $out = [];
+    foreach (tarifs_default_rows()['base'] as [$l, $p, $d]) {
+        if (isset($anciens[$p])) $out[$l] = [$p, $d, $anciens[$p]];
+    }
+    return ['base' => $out];
 }
 
 /**
@@ -938,6 +956,7 @@ function tarifs_corriger_lignes(array $corr): int
             $label = trim((string)($v[0] ?? ''));
             if (!isset($corr[$m[1]][$label])) continue;
             [$prix, $detail] = $corr[$m[1]][$label];
+            if (isset($corr[$m[1]][$label][2]) && trim((string)($v[1] ?? '')) !== $corr[$m[1]][$label][2]) continue; // prix modifié dans l'admin : on n'y touche pas
             if (($v[1] ?? '') === $prix && ($v[2] ?? '') === $detail) continue;
             $rows[$i] = [$label, $prix, $detail];
             $change = true;
@@ -1089,7 +1108,7 @@ function tarif_trade_icon(string $trade): string
  */
 function tarifs_mentions_communes(array $rows): array
 {
-    $tva = '/\s*TVA 20\s?% incluse\s*;\s*10\s?% pour des travaux dans un logement de plus de 2 ans \(attestation à remplir\)\.?/u';
+    $tva = '/\s*TVA (?:20\s?% incluse\s*;\s*10\s?% pour des travaux dans un logement de plus de 2 ans \(attestation à remplir\)|10\s?% incluse \(logement de plus de 2 ans\)\s*;\s*20\s?% pour un logement de moins de 2 ans)\.?/u';
     $dh  = '/,\s*décompte par demi-heure/u';
     $nTva = 0; $nDh = 0;
     foreach ($rows as $i => $r) {
@@ -1101,7 +1120,7 @@ function tarifs_mentions_communes(array $rows): array
         $rows[$i] = $r;
     }
     $note = [];
-    if ($nTva) $note[] = 'Prix TTC : TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir).';
+    if ($nTva) $note[] = 'Prix TTC avec TVA à 10 %, taux des travaux dans un logement de plus de 2 ans (il suffit de le certifier sur le devis ou la facture) ; 20 % pour un logement de moins de 2 ans.';
     if ($nDh)  $note[] = 'Main-d\'œuvre décomptée par demi-heure.';
     return [$rows, implode(' ', $note)];
 }
@@ -1143,7 +1162,7 @@ function tarifs_regrouper(array $rows, string $rx, string $label, string $suite)
         $c = strtr(mb_strtolower($d[0]), $court);
         return mb_strtoupper(mb_substr($c, 0, 1)).mb_substr($c, 1).' : '.$d[1].' €'.$unite;
     }, array_values($dep));
-    $detail = implode(' · ', $cas).'. Prix annoncé avant de venir'.$suite.'. TVA 20 % incluse ; 10 % pour des travaux dans un logement de plus de 2 ans (attestation à remplir).';
+    $detail = implode(' · ', $cas).'. Prix annoncé avant de venir'.$suite.'. TVA 10 % incluse (logement de plus de 2 ans) ; 20 % pour un logement de moins de 2 ans.';
     $out = [];
     foreach ($rows as $i => $r) {
         if ($i === $pos) $out[] = [$label, $prix, $detail];

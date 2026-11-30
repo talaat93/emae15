@@ -1204,6 +1204,17 @@ if (!file_exists($_mf63)) {
     unset($_me);
 }
 unset($_mf63);
+// Auto-migration v15.64 (30/11/2026, décision du propriétaire) : prix TTC de la grille de base avec
+// la TVA à 10 % (logement de plus de 2 ans) ; mention « attestation à remplir » retirée. Seules les
+// lignes qui ont encore le prix à 20 % changent ; anciennes grilles sauvegardées.
+$_mf64 = __DIR__.'/../storage/.mig_v15_tarifs_tva10';
+if (!file_exists($_mf64)) {
+    @file_put_contents($_mf64, date('c'));
+    try { tarifs_corriger_lignes(tarifs_corrections_v1564()); settings_cache(true); }
+    catch (Throwable $_me) { error_log('Migration v15.64 : '.$_me->getMessage()); }
+    unset($_me);
+}
+unset($_mf64);
 // Textes des pages ville et métier × ville en base (table city_texts) : les pages des textes
 // d'origine absentes de la base y sont créées ; une page modifiée dans l'admin n'est pas touchée.
 if ((int)global_setting('city_texts_seed_v', '0') < CITY_TEXTS_SEED_V) {

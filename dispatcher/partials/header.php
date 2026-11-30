@@ -44,7 +44,7 @@ function disp_vat_fields(array $iv, ?array $client): string
         . '<div class="d-field"><label>TVA</label><select name="vat_rate">'
         . $opt('', 'Automatique (10 % ou 20 %)', $rate).$opt('10', '10 % — rénovation, logement de plus de 2 ans', $rate).$opt('20', '20 %', $rate).$opt('5.5', '5,5 % — rénovation énergétique', $rate).'</select></div>'
         . '<div class="d-field" style="display:flex;align-items:flex-end;"><label style="display:flex;gap:.5rem;align-items:center;font-weight:500;cursor:pointer;margin:0 0 .6rem;">'
-        . '<input type="checkbox" name="housing_over_2y" value="1" style="width:auto;"'.(!empty($iv['housing_over_2y']) ? ' checked' : '').'> Logement de plus de 2 ans (attestation simplifiée)</label></div>'
+        . '<input type="checkbox" name="housing_over_2y" value="1" style="width:auto;"'.(!empty($iv['housing_over_2y']) ? ' checked' : '').'> Logement de plus de 2 ans (certifié par le client sur le devis ou la facture)</label></div>'
         . '</div><div style="font-size:.78rem;color:var(--d-t2);margin:-.4rem 0 .8rem;">Automatique : 10 % pour un particulier dont le logement a plus de 2 ans, sinon 20 %.</div>';
 }
 

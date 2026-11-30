@@ -44,7 +44,7 @@ function price_grid_map(): array
 
 /**
  * Taux de TVA par défaut d'une intervention : 10 % pour un particulier dont le logement
- * a plus de 2 ans (attestation simplifiée), 20 % sinon. Un taux choisi sur la fiche prime.
+ * a plus de 2 ans (certifié sur le devis ou la facture), 20 % sinon. Un taux choisi sur la fiche prime.
  */
 function iv_vat_rate(array $iv, ?array $client = null): float
 {
