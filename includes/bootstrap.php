@@ -1227,6 +1227,14 @@ if (!file_exists($_mf65)) {
     unset($_me, $_ap);
 }
 unset($_mf65);
+// Auto-migration v15.66 — fiches SAV : les 5 fiches « à compléter » remplies (notices trouvées chez
+// des distributeurs). Seules les fiches jamais modifiées par le bureau sont remplacées.
+$_mf66 = __DIR__.'/../storage/.mig_v15_sav_complements';
+if (!file_exists($_mf66)) {
+    try { sav_seed_refresh(); @file_put_contents($_mf66, date('c')); } catch (Throwable $_me) {}
+    unset($_me);
+}
+unset($_mf66);
 // Textes des pages ville et métier × ville en base (table city_texts) : les pages des textes
 // d'origine absentes de la base y sont créées ; une page modifiée dans l'admin n'est pas touchée.
 if ((int)global_setting('city_texts_seed_v', '0') < CITY_TEXTS_SEED_V) {

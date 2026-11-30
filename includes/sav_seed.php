@@ -3,10 +3,10 @@ declare(strict_types=1);
 /**
  * Fiches SAV de départ (livraison 16, 29/11/2026).
  *
- * Chaque valeur a été relevée dans la notice officielle indiquée (lien et page « p »). Rien
- * n'est complété de mémoire : une valeur absente de la notice n'apparaît pas. Les fiches sans
- * notice professionnelle accessible en ligne sont marquées « a_completer » et ne contiennent
- * que le rappel de sécurité. Les fiches sont copiées en base une seule fois (sav_seed_missing()) ;
+ * Chaque valeur a été relevée dans la notice indiquée (lien et page « p »). Rien n'est complété
+ * de mémoire : une valeur absente de la notice n'apparaît pas. Les 5 fiches d'abord « à
+ * compléter » ont été remplies le 30/11/2026 avec des notices trouvées chez des distributeurs
+ * (sav_seed_refresh(), migration v15.66). Les fiches sont copiées en base une seule fois (sav_seed_missing()) ;
  * le bureau les corrige ensuite depuis Dispatcher → SAV.
  *
  * Format d'une ligne : [libellé, valeur, page]. Codes : [code, signification, page].
@@ -369,11 +369,215 @@ function sav_seed_fiches(): array
                 'remarque' => 'Liste complète des codes : Guide de référence installateur, chapitre 14.4 (p201 et suivantes).',
             ],
         ],
-        // Notices professionnelles non accessibles en ligne : fiches à compléter par le bureau.
-        ['slug' => 'frisquet-hydroconfort', 'categorie' => 'Chaudière gaz', 'marque' => 'Frisquet', 'modele' => 'Hydroconfort', 'statut' => 'a_completer', 'source_titre' => '', 'source_url' => '', 'contenu' => ['modeles' => '', 'sections' => [], 'codes' => [], 'entretien' => [], 'remarque' => '']],
-        ['slug' => 'elm-leblanc-megalis-condens', 'categorie' => 'Chaudière gaz', 'marque' => 'ELM Leblanc', 'modele' => 'Mégalis Condens', 'statut' => 'a_completer', 'source_titre' => 'Notice d\'utilisation Mégalis / Égalis Condens, réf. 6720811753 (2022/10) — notice destinée à l\'utilisateur, sans valeurs de réglage', 'source_url' => 'https://www.elmleblanc.fr/ocsmedia/optimized/full/o222794v47_6720811753.pdf', 'contenu' => ['modeles' => 'GVAC21-5M, GVAC24-5M, GVSC24-5M, GVSC14-5M', 'sections' => [], 'codes' => [], 'entretien' => [], 'remarque' => '']],
-        ['slug' => 'chaffoteaux-pigma-ultra', 'categorie' => 'Chaudière gaz', 'marque' => 'Chaffoteaux', 'modele' => 'Pigma Ultra', 'statut' => 'a_completer', 'source_titre' => '', 'source_url' => '', 'contenu' => ['modeles' => '', 'sections' => [], 'codes' => [], 'entretien' => [], 'remarque' => '']],
-        ['slug' => 'de-dietrich-naneo', 'categorie' => 'Chaudière gaz', 'marque' => 'De Dietrich', 'modele' => 'Naneo', 'statut' => 'a_completer', 'source_titre' => '', 'source_url' => '', 'contenu' => ['modeles' => '', 'sections' => [], 'codes' => [], 'entretien' => [], 'remarque' => '']],
-        ['slug' => 'vaillant-ecotec-plus', 'categorie' => 'Chaudière gaz', 'marque' => 'Vaillant', 'modele' => 'ecoTEC plus', 'statut' => 'a_completer', 'source_titre' => 'Notices professionnelles sur l\'espace pro Vaillant (myvaillantpro.fr, compte requis)', 'source_url' => '', 'contenu' => ['modeles' => '', 'sections' => [], 'codes' => [], 'entretien' => [], 'remarque' => '']],
+        // Fiches complétées le 30/11/2026 à partir de notices trouvées chez des distributeurs.
+        [
+            'slug' => 'frisquet-hydroconfort', 'categorie' => 'Chaudière gaz', 'marque' => 'Frisquet', 'modele' => 'Hydroconfort',
+            'statut' => 'complete',
+            'source_titre' => 'Notice d\'installation Hydromotrix – Hydroconfort – Prestige, Cheminée (B1) Evolution 25/30 kW',
+            'source_url' => 'https://files.izi-by-edf-renov.fr/files/catalogue/produits/notice-installation-hydromotrix-evolution-visio-frisquet.pdf',
+            'contenu' => [
+                'modeles' => 'Hydroconfort Evolution 25 kW (cheminée, B1) ; même notice pour Hydromotrix et Prestige Evolution 25/30 kW',
+                'sections' => [
+                    ['titre' => 'Gaz', 'lignes' => [
+                        ['Gaz naturel G20 (Lacq)', '20 mbar', '24'],
+                        ['Gaz naturel G25 (Groningue)', '25 mbar', '24'],
+                        ['Propane G31', '37 mbar', '24'],
+                        ['Livraison', 'Réglée en gaz naturel H ; changement de gaz par simple remplacement de l\'injecteur (ne pas enlever le diffuseur)', '22'],
+                        ['Injecteur 25 kW (G20 / G25 / G31)', '460 / 510 / 365', '22'],
+                    ]],
+                    ['titre' => 'Circuit de chauffage', 'lignes' => [
+                        ['Pression normale de fonctionnement', '1,2 à 1,5 bar', '8'],
+                        ['Pression maximale chauffage (PMS)', '3 bar', '24'],
+                        ['Pression maximale eau chaude (PMW)', '10 bar', '24'],
+                        ['Groupe de sécurité sanitaire', '7 bar (obligatoire)', '6 · 22'],
+                    ]],
+                    ['titre' => 'Combustion', 'lignes' => [
+                        ['Valeur de CO₂ de réglage', 'Non indiquée dans cette notice', ''],
+                    ]],
+                ],
+                'codes' => [],
+                'entretien' => [['Entretien annuel obligatoire (décret 2009-649)', '23']],
+                'remarque' => 'Une chaudière de type « EVO VISIO … kW UPEC » doit impérativement être associée à un UPEC (p3).',
+            ],
+        ],
+        [
+            'slug' => 'elm-leblanc-megalis-condens', 'categorie' => 'Chaudière gaz', 'marque' => 'ELM Leblanc', 'modele' => 'Mégalis Condens',
+            'statut' => 'complete',
+            'source_titre' => 'Notice technique et d\'installation GVAC24-3H, GVSC26-2H, GVSC14-2H, réf. 6 720 644 679 (2010/06)',
+            'source_url' => 'https://www.iso-chauffe.com/Files/27354/NT_megalis_condens3.pdf',
+            'contenu' => [
+                'modeles' => 'Mégalis Condens GVAC24-3H (micro-accumulation) ; Égalis Condens GVSC26-2H, GVSC14-2H. Génération 2010 : vérifier la référence sur la plaque.',
+                'sections' => [
+                    ['titre' => 'Gaz', 'lignes' => [
+                        ['Gaz naturel G20 : pression d\'alimentation', '17 à 25 mbar', '14'],
+                        ['Gaz liquéfié : pression d\'alimentation', '25 à 45 mbar', '14'],
+                        ['Réglage d\'usine', 'Gaz naturel, indice de Wobbe 15 kWh/m³, 20 mbar ; passage G20 ↔ G25 : régler le CO₂ ou l\'O₂', '41'],
+                    ]],
+                    ['titre' => 'Analyse de combustion (rapport air/gaz)', 'lignes' => [
+                        ['G20 — débit maxi', 'CO₂ 8,9 à 9,4 % · O₂ 5 à 4,1 %', '42'],
+                        ['G20 — débit mini', 'CO₂ 8,3 à 8,8 % · O₂ 6,1 à 5,2 %', '42'],
+                        ['G25 — débit maxi', 'CO₂ 9,7 à 10,2 % · O₂ 3,3 à 2,4 %', '42'],
+                        ['G25 — débit mini', 'CO₂ 8,7 à 9,3 % · O₂ 5,1 à 4 %', '42'],
+                        ['Propane — débit maxi', 'CO₂ 10,3 à 10,8 % · O₂ 5,2 à 4,4 %', '42'],
+                        ['Propane — débit mini', 'CO₂ 10 à 10,5 % · O₂ 5,7 à 4,9 %', '42'],
+                        ['Méthode', 'Réglage uniquement avec un appareil de mesure électronique ; noter les valeurs dans le procès-verbal', '41 · 42'],
+                    ]],
+                    ['titre' => 'Circuit de chauffage', 'lignes' => [
+                        ['Soupape de sécurité chauffage', '3 bar', '7 · 10'],
+                        ['Pression de service max. sanitaire (GVAC)', '10 bar', '14'],
+                    ]],
+                ],
+                'codes' => [
+                    ['A8', 'Communication BUS interrompue', '56'],
+                    ['A9', 'Air dans le circuit de chauffage, bouchon du purgeur fermé ou sonde de départ mal montée', '56'],
+                    ['C6', 'Le ventilateur ne fonctionne pas', '57'],
+                    ['CC', 'Sonde de température extérieure non détectée', '57'],
+                    ['d3', 'Aquastat de sécurité TB1 déclenché', '57'],
+                    ['E2', 'Sonde de départ chauffage défectueuse', '57'],
+                    ['E9', 'Limiteur de température du corps de chauffe ou des fumées déclenché (pression, circulateur, purge)', '57'],
+                    ['EA', 'Flamme non détectée (robinet gaz, pression gaz, électrodes, fumées, CO₂/O₂)', '57'],
+                    ['F0', 'Défaut interne (contacts, allumage, rapport air/gaz)', '57'],
+                    ['F1', 'Erreur de données internes', '57'],
+                ],
+                'entretien' => [],
+                'remarque' => 'Notice de 2010 : les Mégalis Condens plus récentes (GVAC 21-5M, 24-5M) ont une autre notice ; comparez la référence de la plaque signalétique.',
+            ],
+        ],
+        [
+            'slug' => 'chaffoteaux-pigma-ultra', 'categorie' => 'Chaudière gaz', 'marque' => 'Chaffoteaux', 'modele' => 'Pigma Ultra',
+            'statut' => 'complete',
+            'source_titre' => 'Instruction technique Pigma Ultra 25 CF EU / 30 CF EU (version polonaise, traduite)',
+            'source_url' => 'https://chaffoteaux.pl/download/pdf/instrukcja-techniczna-pigma-ultra.pdf',
+            'contenu' => [
+                'modeles' => 'Pigma Ultra 25 CF et 30 CF (version cheminée). Notice destinée à la Pologne : seules les colonnes G20 et G31 sont reprises.',
+                'sections' => [
+                    ['titre' => 'Gaz — pression à l\'entrée de la chaudière', 'lignes' => [
+                        ['Gaz naturel G20', '20 mbar', '18'],
+                        ['Propane G31', '37 mbar', '18'],
+                    ]],
+                    ['titre' => 'Gaz — pression en sortie de vanne gaz (25 CF)', 'lignes' => [
+                        ['G20 : maxi eau chaude / maxi chauffage / mini', '11,8 / 11,1 / 2,2 mbar', '18'],
+                        ['G20 : allumage lent', '5,2 mbar', '18'],
+                        ['G31 : maxi eau chaude / maxi chauffage / mini', '35,9 / 32,9 / 6,8 mbar', '18'],
+                        ['Injecteurs : 28 ; diamètre G20 / G31', '0,86 / 0,50 mm', '18'],
+                    ]],
+                    ['titre' => 'Gaz — pression en sortie de vanne gaz (30 CF)', 'lignes' => [
+                        ['G20 : maxi eau chaude / maxi chauffage / mini', '13,9 / 13,9 / 3,0 mbar', '18'],
+                        ['G20 : allumage lent', '3,6 mbar', '18'],
+                        ['G31 : maxi eau chaude / maxi chauffage / mini', '35,8 / 35,8 / 8,0 mbar', '18'],
+                        ['Injecteurs : 28 ; diamètre G20 / G31', '0,86 / 0,52 mm', '18'],
+                    ]],
+                    ['titre' => 'Circuit de chauffage', 'lignes' => [
+                        ['Pression de remplissage', '1 à 1,5 bar', '14 · 24'],
+                        ['Soupape de sécurité', '3 bar', '8'],
+                    ]],
+                ],
+                'codes' => [
+                    ['1 01', 'Surchauffe', '25'],
+                    ['1 05', 'Circulation d\'eau insuffisante dans la chaudière', '25'],
+                    ['1 08', 'Pression d\'eau trop basse (faire l\'appoint)', '25'],
+                    ['1 09', 'Pression d\'eau trop haute (> 3 bar)', '25'],
+                    ['1 10 / 1 12', 'Sonde (CTN) de départ / de retour', '25'],
+                    ['1 14', 'Sonde extérieure défectueuse', '25'],
+                    ['1 16', 'Thermostat de plancher chauffant ouvert', '25'],
+                    ['1 P2', 'Faible circulation d\'eau (avertissement)', '25'],
+                    ['3 04', 'Trop de réarmements', '25'],
+                    ['5 01', 'Absence de flamme', '25'],
+                    ['5 02', 'Flamme détectée sans allumage du gaz', '25'],
+                    ['5 04', 'Blocage après 3 pertes de flamme successives', '25'],
+                    ['6 01', 'Sécurité d\'évacuation des fumées : arrêt temporaire, nouvel essai après 12 minutes', '25'],
+                ],
+                'entretien' => [],
+                'remarque' => 'Traduction du polonais faite par l\'assistant (chiffres repris tels quels). La version française de la notice reste à trouver : vérifiez la plaque signalétique.',
+            ],
+        ],
+        [
+            'slug' => 'de-dietrich-naneo', 'categorie' => 'Chaudière gaz', 'marque' => 'De Dietrich', 'modele' => 'Naneo',
+            'statut' => 'complete',
+            'source_titre' => 'Guide du Service Après-Vente Naneo (EMC-M / PMC-M), mise à jour du 31/12/2018',
+            'source_url' => 'https://files.izi-by-edf-renov.fr/files/catalogue/produits/notice-installation-chaudiere-naneo-emc-de-dietrich.pdf',
+            'contenu' => [
+                'modeles' => 'Naneo EMC-M / PMC-M 24, 24/28 MI, 30/35 MI, 34/39 MI',
+                'sections' => [
+                    ['titre' => 'Gaz', 'lignes' => [
+                        ['Pression d\'alimentation dynamique', 'G20 : 20 · G25 : 25 · propane : 37 mbar ; chute de pression maxi 3 mbar', '33'],
+                    ]],
+                    ['titre' => 'Combustion — réglage par l\'O₂ (* = valeur nominale)', 'lignes' => [
+                        ['Pleine charge (vis A) — gaz H G20', 'O₂ 3,8 à 4,3 % *', '17'],
+                        ['Pleine charge (vis A) — gaz L G25', 'O₂ 3,6 à 4,1 % *', '17'],
+                        ['Pleine charge (vis A) — propane G31', 'O₂ 4,7 à 5,2 % *', '17'],
+                        ['Faible charge (vis B) — gaz H G20', 'O₂ 5,0 * à 5,5 %', '17'],
+                        ['Faible charge (vis B) — gaz L G25', 'O₂ 4,8 * à 5,3 %', '18'],
+                        ['Faible charge (vis B) — propane G31', 'O₂ 5,8 * à 6,3 %', '18'],
+                        ['Sens des vis', 'Vis A : sens horaire = O₂ augmente · Vis B : sens anti-horaire = O₂ augmente', '16 · 17'],
+                        ['Analyseur', 'Précision minimale ± 0,25 %', '16'],
+                    ]],
+                    ['titre' => 'Circuit de chauffage', 'lignes' => [
+                        ['Pression hydraulique', '0,8 bar minimum', '31'],
+                    ]],
+                ],
+                'codes' => [
+                    ['E:00', 'Unité de stockage des paramètres (PSU) non trouvée', '39'],
+                    ['E:01', 'Paramètres de sécurité erronés', '39'],
+                    ['E:02 / E:03', 'Sonde de départ en court-circuit / ouverte', '40'],
+                    ['E:04 / E:05', 'Température de départ trop faible / trop élevée', '40'],
+                    ['E:06 / E:07', 'Sonde de retour en court-circuit / ouverte', '41'],
+                    ['E:08 / E:09', 'Température de retour trop basse / trop haute', '41'],
+                    ['E12, E41', 'Sécurité surchauffe : température maxi de l\'échangeur dépassée', '39'],
+                    ['E14, E16, E36', 'Allumage défaillant : 5 échecs de démarrage ou 5 pertes de flamme, flamme parasite', '39'],
+                    ['E34', 'Erreur ventilateur', '39'],
+                ],
+                'entretien' => [
+                    ['Contrôler la pression hydraulique (0,8 bar minimum)', '31'],
+                    ['Contrôler le vase d\'expansion', '31'],
+                    ['Contrôler le courant d\'ionisation et les électrodes', '31'],
+                    ['Contrôler et nettoyer le siphon (le remplir d\'eau jusqu\'au repère)', '33'],
+                    ['Contrôler la pression d\'alimentation gaz et la combustion (O₂ faible et pleine charge)', '33'],
+                ],
+                'remarque' => 'Il existe deux variantes de bloc gaz sur la gamme (p16).',
+            ],
+        ],
+        [
+            'slug' => 'vaillant-ecotec-plus', 'categorie' => 'Chaudière gaz', 'marque' => 'Vaillant', 'modele' => 'ecoTEC plus',
+            'statut' => 'complete',
+            'source_titre' => 'Notice d\'installation et de maintenance ecoTEC plus VU../VUW.., réf. 0020279448_11 (10.09.2025)',
+            'source_url' => 'https://www.vaillant.fr/api/download/product/fr/_ecotec-plus_1451572.pdf',
+            'contenu' => [
+                'modeles' => 'ecoTEC plus VU 15CS/1-5, 25CS/1-5, 35CS/1-5 ; VUW 26CS/1-5, 32CS/1-5, 36CS/1-5 ; VUW 30CF/1-5, 36CF/1-5 (N-FR)',
+                'sections' => [
+                    ['titre' => 'Gaz — pression dynamique admissible', 'lignes' => [
+                        ['Gaz naturel N (Es, 20 mbar)', '17,0 à 25,0 mbar', '25'],
+                        ['Gaz naturel N (Ei, 25 mbar)', '20,0 à 30,0 mbar', '25'],
+                        ['Gaz de pétrole liquéfié P', '25,0 à 45,0 mbar', '25'],
+                        ['Hors plage', 'Ne faire aucun réglage, ne pas mettre en fonctionnement, prévenir le fournisseur de gaz', '26'],
+                    ]],
+                    ['titre' => 'Analyse de combustion', 'lignes' => [
+                        ['Méthode', 'Mode Ramonage, panneau avant monté ; comparer CO₂ et O₂ aux courbes selon le débit calorifique', '26 · 27'],
+                        ['Valeurs', 'Données sous forme de courbes par modèle : voir la notice', '27 · 28'],
+                    ]],
+                    ['titre' => 'Circuit de chauffage', 'lignes' => [
+                        ['Pression de remplissage (de service) admissible', '1,0 à 2,0 bar', '23'],
+                    ]],
+                ],
+                'codes' => [
+                    ['F.000 à F.013', 'Erreur de raccordement d\'une sonde (vérifier le faisceau électrique)', '61'],
+                    ['F.020 / F.022', 'Quantité d\'eau insuffisante ou nulle', '61 · 62'],
+                    ['F.023 / F.024', 'Présence d\'air dans le produit (purger)', '62'],
+                    ['F.027', 'Fuite de l\'électrovanne gaz', '63'],
+                    ['F.028', 'Problèmes d\'allumage (ou condensats dans la chambre)', '63 · 64'],
+                    ['F.029', 'Alimentation gaz coupée', '64'],
+                    ['F.032', 'Erreur de raccordement (ventilateur)', '64'],
+                    ['F.035', 'Tube d\'entrée d\'air bloqué ou condensats dans la chambre', '64 · 65'],
+                    ['F.040 / F.044', 'Anomalie dans le circuit des gaz de combustion', '65 · 66'],
+                    ['F.049', 'Court-circuit du raccordement eBUS', '66'],
+                    ['F.062', 'Mécanisme gaz défectueux', '67'],
+                    ['F.063', 'Circuit imprimé défectueux', '67'],
+                    ['F.067', 'Signal de flamme non plausible', '67'],
+                    ['F.070', 'Référence de l\'appareil incorrecte', '67'],
+                ],
+                'entretien' => [],
+                'remarque' => 'Notice officielle Vaillant France (site vaillant.fr).',
+            ],
+        ],
     ];
 }

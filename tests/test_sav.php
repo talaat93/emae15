@@ -67,7 +67,7 @@ foreach ($seed as $f) {
 }
 check('toute valeur a une page (sauf « non indiqué »)', $sansPage, []);
 check('liens de notice en https', $urls, true);
-check('8 fiches remplies', $completes, 8);
+check('13 fiches remplies', $completes, 13);
 
 echo "\n".($fail === 0 ? "TOUTES LES $pass ASSERTIONS PASSENT" : "$fail ÉCHEC(S) sur ".($pass + $fail))."\n";
 exit($fail === 0 ? 0 : 1);
