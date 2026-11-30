@@ -51,6 +51,29 @@ function sav_seed_missing(): int
     return $n;
 }
 
+/**
+ * Remplace par la version de départ les fiches encore « à compléter » et jamais modifiées par le
+ * bureau (updated_by = « Fiches de départ »), quand la version de départ est désormais remplie.
+ */
+function sav_seed_refresh(): int
+{
+    sav_table();
+    $n = 0;
+    foreach (sav_seed_fiches() as $f) {
+        if ($f['statut'] !== 'complete') continue;
+        try {
+            $cur = db_fetch('SELECT statut, updated_by FROM sav_fiches WHERE slug = ?', [$f['slug']]);
+            if (!$cur || $cur['statut'] !== 'a_completer' || ($cur['updated_by'] ?? '') !== 'Fiches de départ') continue;
+            db_execute('UPDATE sav_fiches SET categorie = ?, marque = ?, modele = ?, statut = ?, source_titre = ?, source_url = ?, contenu = ? WHERE slug = ?', [
+                $f['categorie'], $f['marque'], $f['modele'], $f['statut'], $f['source_titre'], $f['source_url'],
+                json_encode($f['contenu'], JSON_UNESCAPED_UNICODE), $f['slug'],
+            ]);
+            $n++;
+        } catch (Throwable $e) {}
+    }
+    return $n;
+}
+
 /** Contenu d'une fiche, toujours avec toutes ses rubriques. */
 function sav_contenu(array $row): array
 {

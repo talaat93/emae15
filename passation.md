@@ -988,9 +988,11 @@ métiers, textes des pages métier rendus modifiables un par un.
   repères communs + 12 appareils. Valeurs relevées le 29/11/2026 dans les notices
   officielles téléchargées (page citée pour chaque valeur ; rien de mémoire). Remplies :
   ThemaPlus Condens, Isotwin Condens, Frisquet Prestige, Vitodens 100-W, Naema 2,
-  Alféa Excellia M, Daikin Altherma 3 R. À compléter (notice pro non accessible en ligne) :
-  Frisquet Hydroconfort, ELM Leblanc Mégalis Condens, Chaffoteaux Pigma Ultra,
-  De Dietrich Naneo, Vaillant ecoTEC plus.
+  Alféa Excellia M, Daikin Altherma 3 R. Complétées le 30/11/2026 (migration v15.66,
+  `sav_seed_refresh()` : remplace seulement les fiches « à compléter » jamais modifiées par
+  le bureau) : Frisquet Hydroconfort Evolution, ELM Leblanc Mégalis Condens (notice 2010),
+  Chaffoteaux Pigma Ultra CF (notice polonaise traduite, colonnes G20/G31), De Dietrich
+  Naneo (guide SAV), Vaillant ecoTEC plus (notice officielle 2025).
 - Technicien : onglet « SAV » (`tech/sav.php`, 4e bouton de la barre du bas), recherche,
   fiche avec rappel de sécurité ; bouton « Fiche SAV » sur la fiche d'intervention
   (`sav_match()` sur `installation_type` : marque + modèle, sinon fiches de la marque ;
