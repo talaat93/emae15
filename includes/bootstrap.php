@@ -1215,6 +1215,18 @@ if (!file_exists($_mf64)) {
     unset($_me);
 }
 unset($_mf64);
+// Auto-migration v15.65 (30/11/2026, décision du propriétaire) : tarifs de l'agent mail alignés sur
+// la page Tarifs (diagnostic 76 € HT, main-d'œuvre urgence 69 €/h HT, TVA 10 %).
+$_mf65 = __DIR__.'/../storage/.mig_v15_agent_prix';
+if (!file_exists($_mf65)) {
+    @file_put_contents($_mf65, date('c'));
+    try {
+        $_ap = integration_setting('agent_prices', '');
+        if (trim($_ap) !== '' && agent_prices_corriger($_ap) !== $_ap) integration_settings_put('agent_prices', agent_prices_corriger($_ap), false);
+    } catch (Throwable $_me) { error_log('Migration v15.65 : '.$_me->getMessage()); }
+    unset($_me, $_ap);
+}
+unset($_mf65);
 // Textes des pages ville et métier × ville en base (table city_texts) : les pages des textes
 // d'origine absentes de la base y sont créées ; une page modifiée dans l'admin n'est pas touchée.
 if ((int)global_setting('city_texts_seed_v', '0') < CITY_TEXTS_SEED_V) {

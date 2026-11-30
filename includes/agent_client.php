@@ -40,11 +40,12 @@ function agent_defaults(): array
         'agent_mode'         => 'live',      // live : bouton Envoyer actif (choix du propriétaire, 10/11/2026) ; test : rien ne part
         // Ce que l'agent a le droit d'annoncer. Repris des « tarifs habituels EMAE » de l'outil Pennylane : à vérifier dans l'écran.
         'agent_prices'       => "Tarifs HT (TVA 10 % en plus pour des travaux dans un logement de plus de 2 ans, 20 % sinon) :\n"
-                              ."- Intervention programmée, du lundi au samedi : déplacement 44 €, diagnostic 64 €, main-d'œuvre 59 €/h\n"
-                              ."- Urgence, du lundi au samedi : déplacement 64 €, diagnostic 64 €, main-d'œuvre 74 €/h\n"
-                              ."- Dimanche ou jour férié, programmé : déplacement 64 €, diagnostic 64 €, main-d'œuvre 74 €/h\n"
-                              ."- Dimanche ou jour férié, urgence : déplacement 84 €, diagnostic 64 €, main-d'œuvre 89 €/h\n"
-                              ."- Nuit (22 h - 8 h), urgence : déplacement 104 €, diagnostic 64 €, main-d'œuvre 109 €/h\n"
+                              ."- Intervention programmée, du lundi au samedi : déplacement 44 €, diagnostic 76 €, main-d'œuvre 59 €/h\n"
+                              ."- Urgence, du lundi au samedi : déplacement 64 €, diagnostic 76 €, main-d'œuvre 69 €/h\n"
+                              ."- Dimanche ou jour férié, programmé : déplacement 64 €, diagnostic 76 €, main-d'œuvre 69 €/h\n"
+                              ."- Dimanche ou jour férié, urgence : déplacement 84 €, diagnostic 76 €, main-d'œuvre 89 €/h\n"
+                              ."- Nuit (22 h - 8 h), urgence : déplacement 104 €, diagnostic 76 €, main-d'œuvre 109 €/h\n"
+                              ."- ".AGENT_PRIX_DIAG."\n"
                               ."- Pièces et travaux : sur devis gratuit",
         'agent_delays'       => "Rappel du client : sous 5 minutes.\nUrgences : 24 h/24 et 7 j/7.",
         'agent_history_days' => '0',         // lire aussi les mails reçus jusqu'à N jours avant la mise en marche
@@ -76,6 +77,27 @@ function agent_defaults(): array
         'agent_gmail_smtp_port'   => '465',
         'agent_gmail_verify'      => '1',
     ];
+}
+
+const AGENT_PRIX_DIAG = "Le diagnostic comprend 30 minutes de main-d'œuvre ; la main-d'œuvre est comptée au-delà, par demi-heure";
+
+/**
+ * Tarifs de l'agent alignés sur la page Tarifs (30/11/2026, décision du propriétaire) : diagnostic
+ * 76 € HT avec 30 min de main-d'œuvre incluses, main-d'œuvre 69 €/h HT au lieu de 74, TVA 10 % pour
+ * un logement de plus de 2 ans. Seuls les anciens montants sont remplacés : le reste du texte saisi
+ * dans l'écran ne bouge pas.
+ */
+function agent_prices_corriger(string $t): string
+{
+    $t = str_replace('TVA 20 % en plus, 10 % pour des travaux dans un logement de plus de 2 ans', 'TVA 10 % en plus pour des travaux dans un logement de plus de 2 ans, 20 % sinon', $t);
+    $t = (string)preg_replace('/diagnostic 64\s?€/u', 'diagnostic 76 €', $t);
+    $t = (string)preg_replace('/main-d[\'’]\s?(?:œ|oe)uvre 74\s?€\/h/u', "main-d'œuvre 69 €/h", $t);
+    if (str_contains($t, 'diagnostic 76 €') && !str_contains($t, '30 minutes')) {
+        $t = preg_match('/^- Pièces et travaux/mu', $t)
+            ? (string)preg_replace('/^- Pièces et travaux/mu', '- '.AGENT_PRIX_DIAG."\n- Pièces et travaux", $t, 1)
+            : rtrim($t)."\n- ".AGENT_PRIX_DIAG;
+    }
+    return $t;
 }
 
 function agent_get(string $k): string { return integration_setting($k, agent_defaults()[$k] ?? ''); }

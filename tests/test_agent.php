@@ -166,6 +166,16 @@ check('les catégories du tri IA sont celles des dossiers', agent_triage_schema(
 check('consignes de tri assez longues pour le cache (≥ 512 jetons, environ 2 000 caractères)', mb_strlen(agent_triage_system()) > 2000, true);
 check('consignes de rédaction : la liste de prix du propriétaire est fournie', str_contains(agent_writer_system(), 'déplacement 44 €'), true);
 check('consignes de rédaction : aucun autre prix autorisé', str_contains(agent_writer_system(), 'N\'annonce aucun autre prix'), true);
+check('agent : diagnostic 76 € par défaut, plus de 64 €', str_contains(agent_defaults()['agent_prices'], 'diagnostic 76 €') && !str_contains(agent_defaults()['agent_prices'], 'diagnostic 64'), true);
+check('agent : main-d\'œuvre urgence 69 €/h', str_contains(agent_defaults()['agent_prices'], "Urgence, du lundi au samedi : déplacement 64 €, diagnostic 76 €, main-d'œuvre 69 €/h"), true);
+$_vieux = "Tarifs HT (TVA 20 % en plus, 10 % pour des travaux dans un logement de plus de 2 ans) :\n- Urgence : déplacement 64 €, diagnostic 64 €, main-d'œuvre 74 €/h\n- Pièces et travaux : sur devis gratuit\nMa note perso";
+$_neuf = agent_prices_corriger($_vieux);
+check('correction : nouveaux montants', str_contains($_neuf, "diagnostic 76 €, main-d'œuvre 69 €/h") && !str_contains($_neuf, '74 €'), true);
+check('correction : TVA 10 % en tête', str_starts_with($_neuf, 'Tarifs HT (TVA 10 % en plus'), true);
+check('correction : 30 min incluses, avant les pièces', str_contains($_neuf, "par demi-heure\n- Pièces et travaux"), true);
+check('correction : texte perso gardé', str_contains($_neuf, 'Ma note perso'), true);
+check('correction : relancée, rien ne change', agent_prices_corriger($_neuf), $_neuf);
+check('correction : défaut déjà à jour', agent_prices_corriger(agent_defaults()['agent_prices']), agent_defaults()['agent_prices']);
 iset('agent_prices', 'Déplacement : 50 € HT');
 check('prix modifiés dans l\'écran : repris par l\'agent', str_contains(agent_writer_system(), 'Déplacement : 50 € HT'), true);
 check('mode par défaut : envoi activé (bouton Envoyer)', agent_defaults()['agent_mode'], 'live');
