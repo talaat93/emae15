@@ -86,6 +86,9 @@ check('hero : ville et première voisine', city_trade_hero_lead(['nom' => 'Dole'
 check('H1 : chauffagiste d’urgence', city_trade_h1_pro('Chauffagiste'), 'Chauffagiste d’urgence');
 check('H1 : climatisation en urgence', city_trade_h1_pro('Climatisation'), 'Climatisation en urgence');
 check('H1 : fin du titre', str_contains((string)file_get_contents($R.'/includes/city_trade_pages.php'), '</em>&nbsp;: intervention &amp; dépannage rapide</h1>'), true);
+check('pannes chauffage : plus d\'eau chaude ajoutée', city_trade_pannes_ajoutees('chauffage', ['Chaudière en sécurité']), ['Chaudière en sécurité', "Plus d'eau chaude"]);
+check('pannes chauffage : pas de doublon', city_trade_pannes_ajoutees('chauffage', ["Plus d'eau chaude avec une chaudière mixte"]), ["Plus d'eau chaude avec une chaudière mixte"]);
+check('pannes : autres métiers inchangés', city_trade_pannes_ajoutees('electricite', ['Panne de courant']), ['Panne de courant']);
 check('hero : sans voisine', city_trade_hero_lead(['nom' => 'Dole', 'voisines' => []]), 'Sur place en moins de 2h autour de Dole, prix confirmé avant déplacement.');
 
 echo "\n".($fail === 0 ? "$pass assertions PASSENT" : "$fail ÉCHECS sur ".($pass + $fail))."\n";

@@ -220,6 +220,20 @@ function city_trade_price_lines(): array
 }
 
 /**
+ * Pannes ajoutées à toutes les pages d'un métier, même quand le texte de la page (en base, modifiable
+ * dans l'admin) ne les cite pas (30/11/2026, demande du gérant). Pas de doublon : une panne déjà
+ * citée avec ses mots-clés n'est pas répétée.
+ */
+function city_trade_pannes_ajoutees(string $trade, array $pannes): array
+{
+    $ajouts = ['chauffage' => [['/eau chaude/iu', "Plus d'eau chaude"]]];
+    foreach ($ajouts[$trade] ?? [] as [$rx, $panne]) {
+        if (!array_filter($pannes, static fn($p) => preg_match($rx, (string)$p))) $pannes[] = $panne;
+    }
+    return $pannes;
+}
+
+/**
  * Début du H1 (30/11/2026, texte du gérant) : « Chauffagiste d’urgence à Dole : intervention &
  * dépannage rapide ». La climatisation n'est pas un métier : « Climatisation en urgence ».
  */
@@ -307,6 +321,7 @@ function render_city_trade_page(array $c, string $tslug): void
     // Pannes urgentes d'abord ; entretien, remplacement et installation à part, juste en dessous (29/11/2026).
     $projets = array_values(array_filter($pannes, 'city_trade_is_projet'));
     $pannes  = array_values(array_filter($pannes, static fn($p) => !city_trade_is_projet((string)$p)));
+    $pannes  = city_trade_pannes_ajoutees($trade, $pannes);
     $local  = array_values(array_filter((array)($txt['local'] ?? []), static fn($l) => !claim_unsupported(implode(' ', (array)$l))));
     $steps = [1 => ['Diagnostic sur place', 'Le technicien recherche la cause de la panne et vous l\'explique simplement.'],
               2 => ['Devis clair avant travaux', 'Vous connaissez le prix avant toute réparation et vous décidez : rien n\'est fait sans votre accord.'],
