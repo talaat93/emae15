@@ -129,7 +129,7 @@ Au premier chargement d'une page après une mise en ligne,
 migration ne s'exécute qu'une fois, grâce à un fichier témoin
 `storage/.mig_v15_xxx`, jamais déployé. Elles n'effacent jamais de données ;
 les rejouer est sans effet. Les plus récentes : v15.21 (grille tarifaire) à
-v15.60 (travaux confiés au PC du propriétaire : table `pc_jobs`).
+v15.63 (section SAV : table `sav_fiches`, fiches de départ).
 
 ### Vérifications manuelles disponibles
 
