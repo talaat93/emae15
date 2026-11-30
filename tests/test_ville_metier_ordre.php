@@ -83,6 +83,9 @@ $GLOBALS['reals'] = [['title' => 'A', 'city' => 'Dijon', 'service_type' => 'PAC'
 check('un chantier lointain est montré', count(city_trade_reals_shown($c, 'chauffage')), 1);
 check('mais ne suffit pas à ouvrir la page à Google (local seulement)', city_trade_reals($c, 'chauffage'), []);
 check('hero : ville et première voisine', city_trade_hero_lead(['nom' => 'Dole', 'voisines' => ['Tavaux', 'Damparis']]), 'Sur place en moins de 2h autour de Dole et Tavaux, prix confirmé avant déplacement.');
+check('H1 : chauffagiste d’urgence', city_trade_h1_pro('Chauffagiste'), 'Chauffagiste d’urgence');
+check('H1 : climatisation en urgence', city_trade_h1_pro('Climatisation'), 'Climatisation en urgence');
+check('H1 : fin du titre', str_contains((string)file_get_contents($R.'/includes/city_trade_pages.php'), '</em>&nbsp;: intervention &amp; dépannage rapide</h1>'), true);
 check('hero : sans voisine', city_trade_hero_lead(['nom' => 'Dole', 'voisines' => []]), 'Sur place en moins de 2h autour de Dole, prix confirmé avant déplacement.');
 
 echo "\n".($fail === 0 ? "$pass assertions PASSENT" : "$fail ÉCHECS sur ".($pass + $fail))."\n";

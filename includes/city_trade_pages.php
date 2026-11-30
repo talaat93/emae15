@@ -220,6 +220,15 @@ function city_trade_price_lines(): array
 }
 
 /**
+ * Début du H1 (30/11/2026, texte du gérant) : « Chauffagiste d’urgence à Dole : intervention &
+ * dépannage rapide ». La climatisation n'est pas un métier : « Climatisation en urgence ».
+ */
+function city_trade_h1_pro(string $pro): string
+{
+    return $pro === 'Climatisation' ? 'Climatisation en urgence' : $pro.' d’urgence';
+}
+
+/**
  * Phrase sous la question du hero (30/11/2026, texte du gérant) : la ville et sa première commune
  * voisine, par exemple « autour de Dole et Tavaux ».
  */
@@ -310,7 +319,7 @@ function render_city_trade_page(array $c, string $tslug): void
   <div class="svc-hero-content">
     <?php /* Haut de page (29/11/2026, demande du gérant) : surtitre, titre et accroche identiques pour chaque ville */ ?>
     <div class="ph-eyebrow">Dépannage <?= e(city_trade_hero_label($trade)) ?> – <?= e($nom) ?> (<?= e($c['dep_code']) ?>) et environs</div>
-    <h1 class="ph-h1"><?= e($pro) ?> <em><?= e($c['a']) ?></em>&nbsp;: dépannage rapide &amp; installation</h1>
+    <h1 class="ph-h1"><?= e(city_trade_h1_pro($pro)) ?> <em><?= e($c['a']) ?></em>&nbsp;: intervention &amp; dépannage rapide</h1>
     <p class="ph-lead"><strong style="color:#fff;font-weight:700;"><?= e(city_trade_hero_question($trade)) ?></strong><br><?= e(city_trade_hero_lead($c)) ?></p>
     <div class="ph-badges ph-badges--line">
       <?php foreach (city_trade_hero_badges($trade) as $b): ?><span class="ph-badge hl"><?= e($b) ?></span><?php endforeach; ?>
