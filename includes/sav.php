@@ -52,10 +52,11 @@ function sav_seed_missing(): int
 }
 
 /**
- * Remplace par la version de départ les fiches encore « à compléter » et jamais modifiées par le
- * bureau (updated_by = « Fiches de départ »), quand la version de départ est désormais remplie.
+ * Remplace par la version de départ les fiches jamais modifiées par le bureau (updated_by =
+ * « Fiches de départ ») : seulement celles encore « à compléter », ou toutes ($aussiCompletes,
+ * utilisé pour ajouter les notices d'entretien).
  */
-function sav_seed_refresh(): int
+function sav_seed_refresh(bool $aussiCompletes = false): int
 {
     sav_table();
     $n = 0;
@@ -63,7 +64,7 @@ function sav_seed_refresh(): int
         if ($f['statut'] !== 'complete') continue;
         try {
             $cur = db_fetch('SELECT statut, updated_by FROM sav_fiches WHERE slug = ?', [$f['slug']]);
-            if (!$cur || $cur['statut'] !== 'a_completer' || ($cur['updated_by'] ?? '') !== 'Fiches de départ') continue;
+            if (!$cur || ($cur['updated_by'] ?? '') !== 'Fiches de départ' || (!$aussiCompletes && $cur['statut'] !== 'a_completer')) continue;
             db_execute('UPDATE sav_fiches SET categorie = ?, marque = ?, modele = ?, statut = ?, source_titre = ?, source_url = ?, contenu = ? WHERE slug = ?', [
                 $f['categorie'], $f['marque'], $f['modele'], $f['statut'], $f['source_titre'], $f['source_url'],
                 json_encode($f['contenu'], JSON_UNESCAPED_UNICODE), $f['slug'],
@@ -85,6 +86,8 @@ function sav_contenu(array $row): array
         'codes'     => array_values(array_filter((array)($c['codes'] ?? []), 'is_array')),
         'entretien' => array_values(array_filter((array)($c['entretien'] ?? []), 'is_array')),
         'remarque'  => (string)($c['remarque'] ?? ''),
+        'entretien_page'     => max(0, (int)($c['entretien_page'] ?? 0)),
+        'entretien_securite' => (string)($c['entretien_securite'] ?? ''),
     ];
 }
 
@@ -199,6 +202,8 @@ function sav_save(string $slug, array $in, string $by): ?string
         'sections'  => sav_sections_parse((string)($in['sections'] ?? '')),
         'codes'     => sav_rows_parse((string)($in['codes'] ?? ''), 3),
         'entretien' => sav_rows_parse((string)($in['entretien'] ?? ''), 2),
+        'entretien_page'     => max(0, min(2000, (int)($in['entretien_page'] ?? 0))),
+        'entretien_securite' => mb_substr(trim((string)($in['entretien_securite'] ?? '')), 0, 600),
         'remarque'  => mb_substr(trim((string)($in['remarque'] ?? '')), 0, 1000),
     ];
     $statut = ($in['statut'] ?? '') === 'a_completer' ? 'a_completer' : 'complete';
@@ -219,6 +224,15 @@ function sav_save(string $slug, array $in, string $by): ?string
 function sav_nom(array $f): string
 {
     return ($f['marque'] ?? '') === 'Toutes marques' ? (string)$f['modele'] : trim($f['marque'].' '.$f['modele']);
+}
+
+/** Lien vers la notice ouverte à la page de l'entretien (#page=N, compris par les lecteurs PDF). */
+function sav_lien_entretien(array $fiche): string
+{
+    $url = (string)($fiche['source_url'] ?? '');
+    $p = sav_contenu($fiche)['entretien_page'];
+    if ($url === '' || !preg_match('#^https?://#i', $url)) return '';
+    return $p > 0 ? preg_replace('/#.*$/', '', $url).'#page='.$p : $url;
 }
 
 /** Rappel de sécurité affiché en tête de chaque fiche. */

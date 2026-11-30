@@ -999,3 +999,9 @@ métiers, textes des pages métier rendus modifiables un par un.
   affiché pour une marque connue ou les métiers chauffage / climatisation).
 - Dispatcher : menu « Fiches SAV » (`dispatcher/sav.php`) : liste, correction, ajout ;
   saisie en texte simple (`## Bloc`, puis `libellé | valeur | page`).
+- **Notices d'entretien (livraison 18)** : `sav_seed_entretien()` donne, par appareil,
+  l'entretien pas à pas dans l'ordre de la notice (étape + fréquence + page), la page du
+  chapitre entretien (`entretien_page` : le bouton ouvre le PDF à `#page=N`,
+  `sav_lien_entretien()`) et la consigne de sécurité (`entretien_securite`). Migration v15.67 :
+  `sav_seed_refresh(true)` remplace les fiches jamais modifiées par le bureau. Frisquet : les
+  notices ne détaillent pas les étapes (décret, historique, « aucun réglage gaz »).
