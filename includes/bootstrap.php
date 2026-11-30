@@ -1235,6 +1235,14 @@ if (!file_exists($_mf66)) {
     unset($_me);
 }
 unset($_mf66);
+// Auto-migration v15.67 — fiches SAV : une notice d'entretien pas à pas par appareil. Seules les
+// fiches jamais modifiées par le bureau sont remplacées.
+$_mf67 = __DIR__.'/../storage/.mig_v15_sav_entretien';
+if (!file_exists($_mf67)) {
+    try { sav_seed_refresh(true); @file_put_contents($_mf67, date('c')); } catch (Throwable $_me) {}
+    unset($_me);
+}
+unset($_mf67);
 // Textes des pages ville et métier × ville en base (table city_texts) : les pages des textes
 // d'origine absentes de la base y sont créées ; une page modifiée dans l'admin n'est pas touchée.
 if ((int)global_setting('city_texts_seed_v', '0') < CITY_TEXTS_SEED_V) {

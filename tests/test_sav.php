@@ -67,6 +67,17 @@ foreach ($seed as $f) {
 }
 check('toute valeur a une page (sauf « non indiqué »)', $sansPage, []);
 check('liens de notice en https', $urls, true);
+$entSansPage = [];
+foreach ($seed as $f) {
+    if ($f['slug'] === 'reperes-communs') continue;
+    if (!$f['contenu']['entretien']) $entSansPage[] = $f['slug'].' : aucune étape';
+    foreach ($f['contenu']['entretien'] as $k) if (trim((string)$k[1]) === '' && !str_contains((string)$k[0], 'ne détaille pas')) $entSansPage[] = $f['slug'].' : '.$k[0];
+    if (($f['contenu']['entretien_page'] ?? 0) <= 0) $entSansPage[] = $f['slug'].' : page du chapitre';
+}
+check('notice d\'entretien pour les 12 appareils, chaque étape avec sa page', $entSansPage, []);
+check('lien PDF à la page de l\'entretien', sav_lien_entretien(['source_url' => 'https://ex.fr/n.pdf', 'contenu' => json_encode(['entretien_page' => 29])]), 'https://ex.fr/n.pdf#page=29');
+check('sans page : lien simple', sav_lien_entretien(['source_url' => 'https://ex.fr/n.pdf', 'contenu' => '{}']), 'https://ex.fr/n.pdf');
+check('lien non web refusé', sav_lien_entretien(['source_url' => 'javascript:alert(1)', 'contenu' => '{}']), '');
 check('13 fiches remplies', $completes, 13);
 
 echo "\n".($fail === 0 ? "TOUTES LES $pass ASSERTIONS PASSENT" : "$fail ÉCHEC(S) sur ".($pass + $fail))."\n";

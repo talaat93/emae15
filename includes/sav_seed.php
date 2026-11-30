@@ -13,7 +13,7 @@ declare(strict_types=1);
  */
 function sav_seed_fiches(): array
 {
-    return [
+    return sav_seed_avec_entretien([
         [
             'slug' => 'reperes-communs', 'categorie' => 'Repères communs', 'marque' => 'Toutes marques', 'modele' => 'Repères communs',
             'statut' => 'complete',
@@ -579,5 +579,211 @@ function sav_seed_fiches(): array
                 'remarque' => 'Notice officielle Vaillant France (site vaillant.fr).',
             ],
         ],
+    ]);
+}
+
+/** Ajoute à chaque fiche sa notice d'entretien (sav_seed_entretien()). */
+function sav_seed_avec_entretien(array $fiches): array
+{
+    $ent = sav_seed_entretien();
+    foreach ($fiches as &$f) {
+        if (!isset($ent[$f['slug']])) continue;
+        $f['contenu']['entretien'] = $ent[$f['slug']]['etapes'];
+        $f['contenu']['entretien_page'] = (int)$ent[$f['slug']]['page'];
+        $f['contenu']['entretien_securite'] = (string)$ent[$f['slug']]['securite'];
+    }
+    unset($f);
+    return $fiches;
+}
+
+/**
+ * Notices d'entretien (livraison 18, 30/11/2026) : l'entretien pas à pas, dans l'ordre de la
+ * notice du fabricant, avec la fréquence et la page. « page » = première page du chapitre
+ * entretien (le bouton ouvre le PDF à cette page). « source » remplace la notice de la fiche
+ * quand l'entretien vient d'un autre document.
+ */
+function sav_seed_entretien(): array
+{
+    $an = ' (tous les ans)';
+    $deux = ' (si nécessaire, au moins tous les 2 ans)';
+    return [
+        'saunier-duval-themaplus-condens' => ['page' => 22, 'securite' => 'Procédez aux opérations préalables et de finalisation pour chaque travail d\'inspection et d\'entretien (notice p29).', 'etapes' => [
+            ['Vérifier que le conduit ventouse est étanche, non endommagé, bien fixé et monté'.$an, '29'],
+            ['Retirer les salissures du produit et de la chambre de combustion'.$an, '29'],
+            ['Examiner la cellule thermique (état, corrosion, rouille, dommages), la remplacer si nécessaire'.$an, '29'],
+            ['Contrôler la pression de raccordement du gaz à la charge de chauffage maximale'.$an, '29'],
+            ['Contrôler la teneur en CO₂'.$an, '20 · 29'],
+            ['Consigner la teneur en CO₂ (ratio d\'air)'.$an, '29'],
+            ['Contrôler les connexions électriques, produit hors tension'.$an, '29'],
+            ['Vérifier le robinet d\'arrêt du gaz et les robinets de maintenance'.$an, '29'],
+            ['Contrôler l\'encrassement et nettoyer le siphon des condensats'.$an, '27 · 29'],
+            ['Contrôler la pression initiale du vase d\'expansion'.$deux, '24 · 29'],
+            ['Contrôler les isolants thermiques de la zone de combustion, remplacer ceux qui sont abîmés'.$deux, '29'],
+            ['Nettoyer l\'échangeur de chaleur'.$deux, '26 · 29'],
+            ['Examiner le brûleur (dommages)'.$deux, '29'],
+            ['Si l\'eau chaude manque de débit ou de température : contrôler l\'échangeur secondaire'.$deux, '29'],
+            ['Remplir l\'installation de chauffage'.$deux, '18 · 29'],
+            ['Tester le produit, le chauffage et l\'eau chaude ; purger si nécessaire'.$an, '29'],
+            ['Contrôler visuellement l\'allumage et la combustion'.$an, '29'],
+            ['Vérifier à nouveau la teneur en CO₂'.$deux, '29'],
+            ['Rechercher les fuites de gaz, de fumées ou d\'eau'.$an, '29'],
+            ['Finaliser les travaux d\'inspection et de maintenance'.$an, '27 · 29'],
+        ]],
+        'saunier-duval-isotwin-condens' => ['page' => 21, 'securite' => 'Inspection tous les ans ; maintenance (étapes marquées « maintenance ») au moins tous les 2 ans (notice p27).', 'etapes' => [
+            ['Vérifier l\'étanchéité, la fixation et l\'état de la ventouse (non bouchée, montée selon sa notice) — inspection et maintenance', '27'],
+            ['Vérifier l\'état général ; retirer les salissures du produit et de la chambre de combustion — inspection et maintenance', '27'],
+            ['Contrôle visuel de la cellule thermique (corrosion, rouille, dommages) — inspection et maintenance', '27'],
+            ['Vérifier la pression de raccordement du gaz à charge maximale — inspection et maintenance', '27'],
+            ['Vérifier et ajuster la teneur en CO₂, consigner dans un procès-verbal — inspection et maintenance', '27'],
+            ['Débrancher le produit ; vérifier connecteurs et raccordements électriques — inspection et maintenance', '27'],
+            ['Fermer le robinet de gaz et les robinets de maintenance — maintenance', '27'],
+            ['Vidanger côté eau ; vérifier le vase d\'expansion (env. 0,3 bar de moins que la pression de remplissage) — maintenance', '27'],
+            ['Démonter la liaison air/gaz — maintenance', '27'],
+            ['Contrôler les joints de la zone de combustion ; changer le joint du brûleur à chaque ouverture — maintenance', '27'],
+            ['Nettoyer l\'échangeur de chaleur — maintenance', '27'],
+            ['Vérifier le brûleur, le remplacer si nécessaire — maintenance', '27'],
+            ['Vérifier, nettoyer et remplir le siphon des condensats — inspection et maintenance', '27'],
+            ['Remonter la liaison air/gaz avec des joints neufs — maintenance', '27'],
+            ['Si l\'eau chaude manque : remplacer l\'échangeur secondaire le cas échéant — maintenance', '27'],
+            ['Rouvrir le gaz, rebrancher, mettre sous tension — inspection et maintenance', '27'],
+            ['Remplir à 1,0 – 1,5 bar (selon la hauteur) et lancer la purge P.07 — maintenance', '27'],
+            ['Tester le produit, le chauffage et l\'eau chaude ; purger à nouveau si nécessaire — inspection et maintenance', '27'],
+            ['Contrôle visuel de l\'allumage et de la combustion — inspection et maintenance', '27'],
+            ['Vérifier une nouvelle fois la teneur en CO₂ — maintenance', '27'],
+            ['Vérifier l\'absence de fuite de gaz, fumées, eau ou condensats — inspection et maintenance', '27'],
+            ['Établir le procès-verbal d\'inspection / de maintenance — inspection et maintenance', '27'],
+        ]],
+        'frisquet-prestige-condensation' => ['page' => 26, 'securite' => '', 'etapes' => [
+            ['Entretien annuel obligatoire par un professionnel qualifié, à l\'initiative de l\'occupant (décret 2009-649)', '26'],
+            ['Chaudière condensation Frisquet : aucun réglage sur la partie gaz à effectuer lors de l\'entretien (notice Condensation 20 kW, p11)', 'autre notice p11'],
+            ['Lire l\'historique : Fonctions avancées / SAV → Historique anomalies (15 dernières) et Historique pression (15 derniers jours)', '25'],
+            ['Après l\'entretien, programmer la date du prochain entretien dans le menu « Date d\'entretien »', 'autre notice p19'],
+            ['La notice Frisquet ne détaille pas les étapes de nettoyage.', ''],
+        ]],
+        'viessmann-vitodens-100-w' => ['page' => 34, 'securite' => 'Liste des travaux « entretien » de la notice (p34) ; chaque étape renvoie à sa page.', 'etapes' => [
+            ['Remplir l\'installation de chauffage', '39'],
+            ['Contrôler l\'étanchéité de tous les raccords côté primaire et côté eau chaude', '41'],
+            ['Retirer la tôle avant', '43'],
+            ['Mesurer la pression au repos et la pression d\'alimentation gaz', '44'],
+            ['Démonter le brûleur', '52'],
+            ['Contrôler le joint et la grille de brûleur', '53'],
+            ['Contrôler et régler les électrodes d\'allumage et d\'ionisation', '57'],
+            ['Contrôler les clapets anti-retour', '57'],
+            ['Nettoyer les surfaces d\'échange', '58'],
+            ['Contrôler l\'évacuation des condensats et nettoyer le siphon', '59'],
+            ['Remettre le brûleur en place', '61'],
+            ['Contrôler l\'équipement de neutralisation (si existant)', '34'],
+            ['Contrôler le limiteur de débit (double service uniquement)', '62'],
+            ['Contrôler le vase d\'expansion et la pression de l\'installation', '62'],
+            ['Contrôler le fonctionnement des soupapes de sécurité', '34'],
+            ['Contrôler le serrage des raccordements électriques', '63'],
+            ['Contrôler l\'étanchéité des parcours de gaz à la pression de service', '63'],
+            ['Monter la tôle avant', '64'],
+            ['Contrôler la qualité de combustion (CO < 100 ppm, CO₂ ou O₂ dans la plage)', '64'],
+            ['Contrôler l\'absence d\'obstruction et l\'étanchéité de l\'évacuation des fumées', '34'],
+            ['Contrôler la vanne de sécurité externe pour propane (si existante)', '34'],
+        ]],
+        'atlantic-naema-2' => ['page' => 44, 'securite' => 'Couper l\'alimentation électrique et attendre 1 minute ; ne jamais nettoyer avec un produit inflammable. Condensats acides : gants et lunettes (p44-45).', 'etapes' => [
+            ['Fréquence : une ou deux fois par an selon les conditions de fonctionnement', '44'],
+            ['Vérifier le disconnecteur (chaque année)', '44'],
+            ['Vérifier la vanne directionnelle (chaque année)', '44'],
+            ['Contrôler la soupape de sûreté (chaque année)', '44'],
+            ['Contrôler la pression du vase à vide : fermer les robinets du chauffage, vidanger la chaudière, mesurer, remettre en eau en purgeant l\'échangeur (chaque année)', '44'],
+            ['Si remplissages fréquents : rechercher une fuite ; eau de chauffage à pH neutre (7 à 9)', '44'],
+            ['Vérifier et nettoyer le conduit ventouse ou la cheminée (1 fois par an), vérifier l\'étanchéité des raccords', '44'],
+            ['Contrôler et resserrer les connexions électriques, l\'état des câblages et les passe-câbles', '44'],
+            ['Échangeur : couper l\'électricité et le gaz, déposer la façade, démonter la porte foyer (attention au joint et au diaphragme gaz)', '45'],
+            ['Nettoyer le faisceau tubulaire et la chambre de combustion avec une brosse NYLON uniquement (jamais métallique) ; si très encrassé : vinaigre blanc 3 à 5 min', '46'],
+            ['Enlever les résidus, rincer à l\'eau claire sans mouiller l\'isolant déflecteur', '46'],
+            ['Siphon : vérifier l\'évacuation, nettoyer l\'entrée haute et le bouchon, joint de siphon neuf, remplir en versant de l\'eau dans l\'échangeur', '45 · 46'],
+        ]],
+        'atlantic-alfea-excellia' => ['page' => 38, 'securite' => 'Couper toutes les alimentations électriques et attendre 10 minutes ; hors tension, la protection hors gel n\'est plus assurée (p38).', 'etapes' => [
+            ['Unité extérieure : dégagement, support et fixation, évacuation des condensats, absence de corrosion', '38'],
+            ['Ailettes (redresser si écrasées), retrait des corps étrangers, nettoyage de la batterie', '38'],
+            ['Ventilateur : fixation et rotation libre', '38'],
+            ['Électrique : protections, serrage des connexions, terre, test du différentiel, câbles dans les passe-fils', '38'],
+            ['Frigorifique : étanchéité apparente (traces d\'huile), contrôle au détecteur de fuite selon la réglementation, calorifuge', '38'],
+            ['Hydraulique : disconnecteur, calorifuge, étanchéité des raccords, purgeurs, groupe(s) de sécurité', '38'],
+            ['Nettoyer le filtre et le pot à boues ; mesurer le pH de l\'eau de chauffage (neutre)', '38'],
+            ['Qualité d\'eau chauffage et eau chaude (boue, tartre) ; pression du vase d\'expansion (mesurée vide d\'eau)', '38'],
+            ['Protections antigel et glycol (si équipé), mitigeur thermostatique (si équipé)', '38'],
+            ['Ballon : entretien si eau dure, tension de l\'anode ACI', '38'],
+            ['Contrôler et ajuster la pression du réseau de chauffage', '38'],
+        ]],
+        'daikin-altherma-3-r' => ['page' => 185, 'securite' => 'Couper le disjoncteur, retirer les fusibles, ne pas toucher les parties sous tension pendant 10 minutes ; ne pas rincer l\'unité (Guide p186).', 'etapes' => [
+            ['Unité extérieure (au moins une fois par an) : nettoyer l\'échangeur de chaleur (poussière, feuilles)', 'Guide p186'],
+            ['Unité intérieure : maintenir la pression d\'eau au-dessus de 1 bar', 'Guide p186'],
+            ['Filtre magnétique / pot de décantation : vérifier le serrage, ôter le manchon magnétique, dévisser le capuchon, raccorder un flexible, ouvrir la vanne de purge quelques secondes', 'Guide p187'],
+            ['Soupape de décharge de pression de l\'eau et son flexible', 'Guide p186'],
+            ['Soupape de décharge du ballon d\'eau chaude sanitaire', 'Guide p186'],
+            ['Coffret électrique', 'Guide p186'],
+            ['Détartrage et désinfection chimique', 'Guide p186'],
+        ]],
+        'frisquet-hydroconfort' => ['page' => 23, 'securite' => '', 'etapes' => [
+            ['Entretien annuel obligatoire par un professionnel qualifié, à l\'initiative de l\'occupant (décret 2009-649)', '23'],
+            ['La notice Frisquet ne détaille pas les étapes de nettoyage.', ''],
+        ]],
+        'elm-leblanc-megalis-condens' => ['page' => 46, 'securite' => 'Fermer le gaz avant tout travail sur les composants gaz et contrôler leur étanchéité ; contrôler l\'étanchéité après travaux sur les fumées ; jamais sous tension ; joints démontés remplacés par des neufs (p46).', 'etapes' => [
+            ['Afficher le dernier défaut enregistré (fonction de service 6.A)', '47 · 52'],
+            ['GVAC : contrôler le filtre de l\'arrivée d\'eau froide', '47 · 52'],
+            ['Contrôler visuellement les conduits d\'air de combustion et des fumées', '52'],
+            ['Contrôler la pression de raccordement du gaz (manomètre 0 – 30 mbar)', '43 · 52'],
+            ['Contrôler le rapport air/gaz (CO₂ ou O₂) au mini et au maxi', '41 · 52'],
+            ['Contrôle d\'étanchéité du gaz et de l\'eau', '23 · 52'],
+            ['Contrôler le corps de chauffe, le brûleur et les électrodes', '47 · 52'],
+            ['Contrôler la membrane du mélangeur', '50 · 52'],
+            ['Nettoyer le siphon des condensats', '50 · 52'],
+            ['Contrôler la pression du vase d\'expansion selon la hauteur de l\'installation', '20 · 52'],
+            ['Pression de remplissage : 1 à 2 bar à froid (1 bar minimum, 3 bar maximum)', '51 · 52'],
+            ['Contrôler le câblage électrique (dommages)', '51 · 52'],
+            ['Contrôler les réglages de la régulation et les fonctions de service', '52'],
+            ['Après : resserrer les assemblages, remettre en service, contrôler l\'étanchéité, vérifier le CO₂/O₂', '46'],
+        ]],
+        'chaffoteaux-pigma-ultra' => ['page' => 26, 'securite' => 'Couper l\'électricité (interrupteur bipolaire), fermer le gaz et les vannes d\'eau ; remettre les réglages d\'origine à la fin (p26, traduit du polonais).', 'etapes' => [
+            ['Au moins une fois par an (traduit du polonais) :', '26'],
+            ['Étanchéité du circuit d\'eau, joints remplacés si besoin', '26'],
+            ['Étanchéité du circuit de gaz, joints remplacés si besoin', '26'],
+            ['Contrôle visuel de l\'état général de l\'appareil', '26'],
+            ['Contrôle visuel de la combustion ; démontage et nettoyage du brûleur si nécessaire', '26'],
+            ['Démontage et nettoyage de la chambre de combustion si nécessaire', '26'],
+            ['Nettoyage du brûleur et de l\'injecteur si nécessaire', '26'],
+            ['Nettoyage de l\'échangeur principal', '26'],
+            ['Sécurités du chauffage : limite de température', '26'],
+            ['Sécurités gaz : manque de gaz ou de flamme (sonde d\'ionisation)', '26'],
+            ['Eau chaude : vérifier débit et température', '26'],
+            ['Contrôle général du fonctionnement', '26'],
+        ]],
+        'de-dietrich-naneo' => ['page' => 31, 'securite' => 'Couper l\'alimentation électrique avant toute intervention ; toujours remplacer les joints des pièces démontées (p31).', 'etapes' => [
+            ['Contrôler la pression hydraulique : 0,8 bar minimum', '31'],
+            ['Contrôler le vase d\'expansion, le remplacer si nécessaire', '31'],
+            ['Contrôler le courant d\'ionisation à faible et pleine charge : remplacer l\'électrode sous 3 µA ; écartement des électrodes 3,5 à 4 mm', '31 · 32'],
+            ['Contrôler les raccordements de buse de fumées et d\'arrivée d\'air (état, étanchéité)', '32'],
+            ['Contrôler le purgeur automatique (le remplacer s\'il fuit)', '32'],
+            ['Contrôler la capacité de puisage d\'eau chaude ; si trop faible, nettoyer l\'échangeur à plaques et la cartouche filtre', '32 · 33'],
+            ['Contrôler et nettoyer le siphon, le remplir d\'eau jusqu\'au repère', '33'],
+            ['Contrôler la pression d\'alimentation gaz (chute maxi 3 mbar)', '33'],
+            ['Contrôler la combustion (O₂ à faible et pleine charge)', '16 · 33'],
+            ['Nettoyer le brûleur et l\'échangeur thermique', '33'],
+        ]],
+        'vaillant-ecotec-plus' => ['page' => 91, 'securite' => 'Si le CO dépasse 650 ppm : vérifier la ventouse, remplacer l\'électrode de régulation, puis contrôler la chambre de combustion (p91).', 'etapes' => [
+            ['Vérifier que le conduit ventouse est étanche, non endommagé, bien fixé et monté'.$an, '91'],
+            ['Retirer les salissures du produit et de la chambre de combustion'.$an, '91'],
+            ['Contrôle visuel de la cellule thermique (état, corrosion, rouille, dommages)'.$an, '91'],
+            ['Contrôler la pression de raccordement du gaz à charge maximale'.$an, '91'],
+            ['Contrôler l\'électrode de régulation en fonction de la teneur en CO₂'.$an, '91'],
+            ['Consigner la teneur en CO₂'.$an, '91'],
+            ['Contrôler les connexions électriques, produit hors tension'.$an, '91'],
+            ['Vérifier le robinet d\'arrêt du gaz et les robinets de maintenance'.$an, '91'],
+            ['Contrôler et nettoyer le siphon des condensats'.$an, '91'],
+            ['Contrôler la pression initiale du vase d\'expansion'.$deux, '37 · 91'],
+            ['Contrôler les isolants de la zone de combustion, remplacer ceux qui sont abîmés'.$deux, '91'],
+            ['Examiner le brûleur'.$deux, '91'],
+            ['Remplacer l\'électrode de régulation (si nécessaire, au moins tous les 5 ans ou 20 000 h)', '46 · 92'],
+            ['Nettoyer l\'échangeur de chaleur'.$deux, '37 · 92'],
+            ['Conduits multiples à surpression ou cascade : tester le clapet des fumées (tous les 2 ans), remplacer le tube d\'entrée d\'air au plus tard à 15 ans', '92'],
+            ['Vérifier la pression de l\'installation'.$deux, '23 · 92'],
+            ['Tester le produit, le chauffage et l\'eau chaude ; purger si nécessaire'.$an, '92'],
+            ['Finaliser les travaux d\'inspection et de maintenance'.$an, '38 · 92'],
+        ]],
     ];
 }
