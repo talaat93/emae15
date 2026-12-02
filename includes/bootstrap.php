@@ -1243,6 +1243,21 @@ if (!file_exists($_mf67)) {
     unset($_me);
 }
 unset($_mf67);
+// Auto-migration v15.68 (02/12/2026, demande du propriétaire) : identifiant Google Analytics 4
+// (flux web emaee.fr) enregistré s'il n'y en a pas encore. Il reste modifiable dans l'admin (SEO),
+// et Analytics ne se charge qu'après l'accord « Mesure d'audience » du bandeau cookies.
+$_mf68 = __DIR__.'/../storage/.mig_v15_ga4';
+if (!file_exists($_mf68)) {
+    try {
+        db_execute("INSERT INTO settings (setting_key, setting_value) VALUES ('google_analytics_id', 'G-W051XEZZBZ')
+                    ON DUPLICATE KEY UPDATE setting_value = IF(TRIM(COALESCE(setting_value, '')) = '', VALUES(setting_value), setting_value)");
+        settings_cache(true);
+        @file_put_contents($_mf68, date('c'));
+    }
+    catch (Throwable $_me) { error_log('Migration v15.68 : '.$_me->getMessage()); }
+    unset($_me);
+}
+unset($_mf68);
 // Textes des pages ville et métier × ville en base (table city_texts) : les pages des textes
 // d'origine absentes de la base y sont créées ; une page modifiée dans l'admin n'est pas touchée.
 if ((int)global_setting('city_texts_seed_v', '0') < CITY_TEXTS_SEED_V) {
