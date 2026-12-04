@@ -1643,6 +1643,7 @@ h3.step-h{margin:0;font-size:inherit;}
 @keyframes zmap-pulse{0%,100%{opacity:.9;transform:scale(1);}50%{opacity:.35;transform:scale(1.35);}}
 @media (prefers-reduced-motion:reduce){.zmap-city.is-focus .zmap-halo{animation:none;}}
 .zmap-clab{font:600 calc(11px * var(--k,1)) var(--font-b);fill:#fff;paint-order:stroke;stroke:#16243F;stroke-width:calc(3px * var(--k,1));stroke-linejoin:round;}
+.zmap-clab--s{font-size:calc(9px * var(--k,1));}
 .zmap-city.is-focus .zmap-clab{font-weight:800;font-size:calc(13px * var(--k,1));fill:#F7A35F;}
 .zmap-city:hover .zmap-clab{fill:#F7A35F;}
 .zmap figcaption{margin-top:.5rem;text-align:center;font-size:.8rem;color:#b9c3dc;}

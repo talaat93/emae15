@@ -32,8 +32,10 @@ check('aller-retour GPS → carte → GPS', [round($la, 2), round($lo, 2)], [47.
 echo "\n2. Ville repère la plus proche\n";
 $n = zone_map_nearest_city(47.0920, 5.4900);   // Dole
 check('Dole', $n['slug'] ?? null, 'dole');
-$n = zone_map_nearest_city(47.25, 6.10);       // un peu à l'est de Besançon
+$n = zone_map_nearest_city(47.25, 6.05);       // un peu à l'est de Besançon (avant Saône, ajoutée le 04/12/2026)
 check('à l\'est de Besançon : Besançon, quelques km', [$n['slug'] ?? null, ($n['km'] ?? 99) <= 10], ['besancon', true]);
+$n = zone_map_nearest_city(47.21, 6.115);      // Saône
+check('Saône : sa propre ville repère', $n['slug'] ?? null, 'saone');
 
 echo "\n3. Affichage\n";
 $h = render_tech_zone_map(47.0920, 5.4900, '1 rue de Dole');

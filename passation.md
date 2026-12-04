@@ -1005,3 +1005,16 @@ métiers, textes des pages métier rendus modifiables un par un.
   `sav_lien_entretien()`) et la consigne de sécurité (`entretien_securite`). Migration v15.67 :
   `sav_seed_refresh(true)` remplace les fiches jamais modifiées par le bureau. Frisquet : les
   notices ne détaillent pas les étapes (décret, historique, « aucun réglage gaz »).
+
+## Pages ville : 11 villes ajoutées sans plomberie (04/12/2026)
+- Chenôve, Fontaine-lès-Dijon, Is-sur-Tille, Nuits-Saint-Georges (21) ; Arbois, Poligny,
+  Champagnole, Clairvaux-les-Lacs, Saint-Claude (39) ; Saône, Morteau (25). Choisies sur les
+  données Google Ads (affichages, conversions, villes tapées) : demande réelle, concurrence faible.
+- Décision du propriétaire : **pas de plomberie** pour ces villes. `city_sans_plomberie()` et
+  `city_trades_for($ville)` (includes/city_trade_pages.php) : pas de page `/plombier` (adresse
+  inconnue), pas de carte « Plomberie », sitemap et maillage « Aussi / ailleurs » filtrés.
+- Textes : `includes/city_trade_content_2.php` (fusionné dans `city_texts_seed()`), copiés en
+  base par `CITY_TEXTS_SEED_V = 4`. Temps de trajet dans `city_travel_minutes()`.
+- Carte : positions calculées par `zone_map_project()` (centre officiel de la commune) ;
+  Fontaine-lès-Dijon et Chenôve en petit (`zone_map_label_small()`, `.zmap-clab--s`) ; libellés
+  Côte-d'Or et Jura déplacés pour ne plus couvrir Is-sur-Tille et Saint-Claude.

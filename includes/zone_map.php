@@ -33,6 +33,19 @@ function zone_map_data(): array
         'saint-vit' => [233.3, 166.8],
         'pontarlier' => [303.4, 217.2],
         'montbeliard' => [354.6, 105.7],
+        // Ajoutées le 04/12/2026 : zone_map_project() sur le centre de la commune (geo.api.gouv.fr).
+        // Fontaine-lès-Dijon est décalée d'environ 3 unités vers le nord-ouest pour ne pas recouvrir Dijon.
+        'chenove' => [129.2, 146.7],
+        'fontaine-les-dijon' => [130.8, 133.2],
+        'is-sur-tille' => [143.5, 102.8],
+        'nuits-saint-georges' => [121.8, 172.8],
+        'saint-claude' => [240.5, 311.8],
+        'clairvaux-les-lacs' => [224.8, 283.1],
+        'champagnole' => [242.2, 249.5],
+        'arbois' => [226.9, 222.3],
+        'poligny' => [220.8, 234.8],
+        'morteau' => [330.1, 189.2],
+        'saone' => [269.9, 161.3],
     ],
     ];
 }
@@ -41,8 +54,8 @@ function zone_map_data(): array
 function zone_map_departements(): array
 {
     return [
-        '21' => ['Côte-d\'Or', 70, 105],
-        '39' => ['Jura', 222, 305],
+        '21' => ['Côte-d\'Or', 38, 62],      // déplacé le 04/12/2026 : Is-sur-Tille est sous l'ancien emplacement
+        '39' => ['Jura', 176, 330],           // déplacé le 04/12/2026 : Clairvaux et Saint-Claude occupent l'ancien
         '25' => ['Doubs', 322, 158],
     ];
 }
@@ -68,7 +81,20 @@ function zone_map_label_pos(string $slug): array
         'tavaux'      => [0, 14, 'middle'],
         'saint-vit'   => [0, 14, 'middle'],
         'montbeliard' => [-7, 4, 'end'],
+        'besancon'    => [-7, 2, 'end'],          // à gauche : Saône est juste à droite
+        'saone'       => [7, 6, 'start'],
+        'chenove'     => [-6, 9, 'end'],          // sous le nom de Dijon
+        'fontaine-les-dijon' => [-6, -5, 'end'],  // au-dessus du nom de Dijon
+        'champagnole' => [7, 0, 'start'],         // un peu plus haut : le nom de Lons-le-Saunier est juste dessous
+        'nuits-saint-georges' => [-7, 4, 'end'],  // à gauche : le nom d'Auxonne est à droite
+        'poligny'     => [-7, 4, 'end'],
     ][$slug] ?? [7, 4, 'start'];
+}
+
+/** Villes collées à une plus grande (Dijon) : nom écrit plus petit pour rester lisible. */
+function zone_map_label_small(string $slug): bool
+{
+    return in_array($slug, ['chenove', 'fontaine-les-dijon'], true);
 }
 
 /** Rectangle englobant d'un tracé SVG (commandes M/L absolues de zone_map_data). */
@@ -129,7 +155,7 @@ function render_zone_map(array $opt = []): string
         $o .= '<a href="'.e($c['url']).'" class="zmap-city'.($on ? ' is-focus' : '').'"'.($on ? ' aria-current="page"' : '').'><title>'.e($c['nom'].' ('.$c['cp'].')').'</title>'
             . ($on ? '<circle class="zmap-halo" cx="'.$x.'" cy="'.$y.'" r="'.round(13 * $k, 2).'"/>' : '')
             . '<circle cx="'.$x.'" cy="'.$y.'" r="'.round(($on ? 6.5 : ($slug === 'dole' ? 5 : 4.2)) * $k, 2).'"/>'
-            . '<text x="'.round($x + $dx * $k, 2).'" y="'.round($y + $dy * $k, 2).'"'.($anc !== 'start' ? ' text-anchor="'.$anc.'"' : '').' class="zmap-clab">'.e($c['nom']).'</text></a>';
+            . '<text x="'.round($x + $dx * $k, 2).'" y="'.round($y + $dy * $k, 2).'"'.($anc !== 'start' ? ' text-anchor="'.$anc.'"' : '').' class="zmap-clab'.(zone_map_label_small($slug) && !$on ? ' zmap-clab--s' : '').'">'.e($c['nom']).'</text></a>';
     }
     $o .= '</svg>';
     $cap = $opt['caption'] ?? null;

@@ -12,23 +12,36 @@ declare(strict_types=1);
  * l'entité #entreprise, pas de fausse agence par ville).
  *
  * Ajouter une ville : une ligne dans city_pages() (et sa position dans zone_map_data() pour
- * la carte de l'accueil). Rester autour d'une douzaine : des pages presque identiques en grand
- * nombre sont mal vues par Google.
+ * la carte de l'accueil, son temps de trajet dans city_travel_minutes() et ses textes dans
+ * city_trade_content.php). Chaque page doit garder un contenu propre : des pages presque
+ * identiques en grand nombre sont mal vues par Google. 23 villes depuis le 04/12/2026, dont
+ * 11 sans page plombier (city_sans_plomberie()).
  */
 function city_pages(): array
 {
     return [
         'dijon'           => ['Dijon', '21000', '21', ['Chenôve', 'Talant', 'Fontaine-lès-Dijon', 'Longvic', 'Quetigny', 'Chevigny-Saint-Sauveur', 'Saint-Apollinaire', 'Marsannay-la-Côte']],
+        'chenove'         => ['Chenôve', '21300', '21', ['Dijon', 'Marsannay-la-Côte', 'Longvic', 'Perrigny-lès-Dijon', 'Fénay', 'Corcelles-les-Monts', 'Flavignerot', 'Ouges']],
+        'fontaine-les-dijon' => ['Fontaine-lès-Dijon', '21121', '21', ['Dijon', 'Talant', 'Daix', 'Hauteville-lès-Dijon', 'Ahuy', 'Messigny-et-Vantoux', 'Asnières-lès-Dijon', 'Plombières-lès-Dijon']],
         'quetigny'        => ['Quetigny', '21800', '21', ['Dijon', 'Chevigny-Saint-Sauveur', 'Saint-Apollinaire', 'Sennecey-lès-Dijon', 'Couternon', 'Varois-et-Chaignot', 'Crimolois', 'Bressey-sur-Tille']],
         'genlis'          => ['Genlis', '21110', '21', ['Izeure', 'Longeault-Pluvault', 'Varanges', 'Tart', 'Aiserey', 'Fauverney', 'Collonges-lès-Premières', 'Champdôtre']],
+        'is-sur-tille'    => ['Is-sur-Tille', '21120', '21', ['Marcilly-sur-Tille', 'Til-Châtel', 'Gemeaux', 'Diénay', 'Villecomte', 'Spoy', 'Échevannes', 'Courtivron']],
         'beaune'          => ['Beaune', '21200', '21', ['Savigny-lès-Beaune', 'Chorey-les-Beaune', 'Pommard', 'Meursault', 'Ladoix-Serrigny', 'Bligny-lès-Beaune', 'Levernois', 'Nuits-Saint-Georges']],
+        'nuits-saint-georges' => ['Nuits-Saint-Georges', '21700', '21', ['Premeaux-Prissey', 'Vosne-Romanée', 'Quincey', 'Agencourt', 'Boncourt-le-Bois', 'Comblanchien', 'Villars-Fontaine', 'Chaux']],
         'auxonne'         => ['Auxonne', '21130', '21', ['Villers-les-Pots', 'Athée', 'Tillenay', 'Les Maillys', 'Flammerans', 'Poncey-lès-Athée', 'Labergement-lès-Auxonne', 'Champvans']],
         'dole'            => ['Dole', '39100', '39', ['Tavaux', 'Damparis', 'Foucherans', 'Choisey', 'Authume', 'Brevans', 'Crissey', 'Sampans']],
         'lons-le-saunier' => ['Lons-le-Saunier', '39000', '39', ['Montmorot', 'Perrigny', 'Courlaoux', 'Messia-sur-Sorne', 'Conliège', 'Macornay', 'Chilly-le-Vignoble', 'Revigny']],
         'tavaux'          => ['Tavaux', '39500', '39', ['Damparis', 'Abergement-la-Ronce', 'Saint-Aubin', 'Choisey', 'Gevry', 'Molay', 'Aumur', 'Champdivers']],
+        'arbois'          => ['Arbois', '39600', '39', ['Mesnay', 'Pupillin', 'Montigny-lès-Arsures', 'Villette-lès-Arbois', 'Les Planches-près-Arbois', 'Vadans', 'Mathenay', 'Saint-Cyr-Montmalin']],
+        'poligny'         => ['Poligny', '39800', '39', ['Barretaine', 'Chamole', 'Tourmont', 'Grozon', 'Miéry', 'Saint-Lothain', 'Plasne', 'Buvilly']],
+        'champagnole'     => ['Champagnole', '39300', '39', ['Équevillon', 'Ney', 'Sirod', 'Cize', 'Le Pasquier', 'Vannoz', 'Syam', 'Crotenay']],
+        'clairvaux-les-lacs' => ['Clairvaux-les-Lacs', '39130', '39', ['Cogna', 'Charézier', 'Vertamboz', 'Soucia', 'Pont-de-Poitte', 'Saugeot', 'Bonlieu', 'Patornay']],
+        'saint-claude'    => ['Saint-Claude', '39200', '39', ['Villard-Saint-Sauveur', 'Avignon-lès-Saint-Claude', 'Lavans-lès-Saint-Claude', 'Chassal-Molinges', 'Septmoncel les Molunes', 'Coteaux du Lizon', 'Ravilloles', 'La Rixouse']],
         'besancon'        => ['Besançon', '25000', '25', ['École-Valentin', 'Châtillon-le-Duc', 'Miserey-Salines', 'Thise', 'Chalezeule', 'Beure', 'Franois', 'Serre-les-Sapins']],
+        'saone'           => ['Saône', '25660', '25', ['Mamirolle', 'La Vèze', 'Morre', 'Gennes', 'Montfaucon', 'Nancray', 'Fontain', 'Naisey-les-Granges']],
         'saint-vit'       => ['Saint-Vit', '25410', '25', ['Byans-sur-Doubs', 'Osselle-Routelle', 'Roset-Fluans', 'Villars-Saint-Georges', 'Dannemarie-sur-Crète', 'Boussières', 'Torpes', 'Velesmes-Essarts']],
         'pontarlier'      => ['Pontarlier', '25300', '25', ['Arçon', 'Houtaud', 'Dommartin', 'Vuillecin', 'Granges-Narboz', 'Sainte-Colombe', 'La Cluse-et-Mijoux', 'Les Verrières-de-Joux']],
+        'morteau'         => ['Morteau', '25500', '25', ['Les Fins', 'Montlebon', 'Villers-le-Lac', 'Grand\'Combe-Châteleu', 'Les Combes', 'Les Gras', 'Noël-Cerneux', 'Le Bélieu']],
         'montbeliard'     => ['Montbéliard', '25200', '25', ['Audincourt', 'Valentigney', 'Bethoncourt', 'Grand-Charmont', 'Sochaux', 'Exincourt', 'Courcelles-lès-Montbéliard', 'Hérimoncourt']],
     ];
 }
@@ -85,13 +98,14 @@ function render_city_page(array $c): void
     ];
     $local = array_values(array_filter((array)($txt['local'] ?? []), static fn($l) => !claim_unsupported(implode(' ', (array)$l))));
     $trajet = city_travel_label($c['slug']);
+    $plomb  = isset(city_trades_for($c['slug'])['plombier']);   // ville sans page plombier : rien sur la plomberie
     render_head($meta);
     // Données structurées : un Service de l'entreprise unique (#entreprise) pour cette ville.
     $origin = rtrim(absolute_url('/'), '/');
     echo '<script type="application/ld+json">'.json_encode([
         '@context' => 'https://schema.org', '@type' => 'Service',
-        'name' => 'Dépannage et installation en électricité, plomberie et chauffage '.$c['a'],
-        'serviceType' => ['Électricien', 'Plombier', 'Chauffagiste'],
+        'name' => 'Dépannage et installation en '.($plomb ? 'électricité, plomberie et chauffage ' : 'électricité, chauffage et climatisation ').$c['a'],
+        'serviceType' => $plomb ? ['Électricien', 'Plombier', 'Chauffagiste'] : ['Électricien', 'Chauffagiste', 'Climatisation'],
         'provider' => ['@id' => $origin.'/#entreprise'],
         'areaServed' => array_merge([['@type' => 'City', 'name' => $nom, 'postalCode' => $c['cp']]],
                                     array_map(static fn(string $v): array => ['@type' => 'City', 'name' => $v], $c['voisines'])),
@@ -104,6 +118,7 @@ function render_city_page(array $c): void
         ['electricite', 'eclair.png',  'Électricité', ['Panne de courant, disjoncteur qui saute', 'Tableau électrique et mise aux normes', 'Court-circuit, prise qui chauffe']],
         ['chauffage',   'flamme.png',  'Chauffage',   ['Dépannage de chaudière gaz ou fioul', 'Entretien annuel', 'Pompe à chaleur et radiateurs']],
     ];
+    if (!$plomb) $metiers = array_slice($metiers, 1);
     $faq = [];
     foreach ((array)($txt['faq'] ?? []) as [$q, $a]) if (!claim_unsupported($q.' '.$a)) $faq[] = [(string)$q, (string)$a];
     $faq = array_merge($faq, [
@@ -122,7 +137,7 @@ function render_city_page(array $c): void
     <?php else: ?>
     <h1 class="ph-h1">Dépannage urgence plomberie, électricité, chauffage <em><?= e($c['a']) ?> (<?= e($c['dep_code']) ?>)</em></h1>
     <?php endif; ?>
-    <p class="ph-lead">Panne de courant, fuite d'eau, chaudière en panne : nous intervenons <?= e($c['a']) ?> (<?= e($c['cp']) ?>) et dans les communes voisines. Prix annoncé avant déplacement, devis gratuit.</p>
+    <p class="ph-lead"><?= $plomb ? 'Panne de courant, fuite d\'eau, chaudière en panne' : 'Panne de courant, chaudière ou pompe à chaleur en panne' ?> : nous intervenons <?= e($c['a']) ?> (<?= e($c['cp']) ?>) et dans les communes voisines. Prix annoncé avant déplacement, devis gratuit.</p>
     <div class="btn-row" style="margin-top:1.5rem;">
       <a class="btn btn-p btn-lg" href="<?= e(company_phone_link()) ?>">📞 <?= e(company_phone()) ?></a>
       <a class="btn btn-outline btn-lg" href="#etre-rappele">Être rappelé</a>

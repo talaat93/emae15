@@ -20,6 +20,25 @@ function city_trades(): array
     ];
 }
 
+/**
+ * Villes sans page plombier (décision du propriétaire, 04/12/2026) : villes ajoutées pour le
+ * chauffage, l'électricité et la climatisation. Pas de page /intervention/{ville}/plombier,
+ * pas de carte « Plomberie » ni de lien vers ce métier sur leurs pages.
+ */
+function city_sans_plomberie(): array
+{
+    return ['chenove', 'fontaine-les-dijon', 'is-sur-tille', 'nuits-saint-georges', 'saint-claude', 'clairvaux-les-lacs',
+            'champagnole', 'arbois', 'poligny', 'morteau', 'saone'];
+}
+
+/** Métiers déclinés pour une ville (city_trades() sans la plomberie pour les villes concernées). */
+function city_trades_for(string $slug): array
+{
+    $t = city_trades();
+    if (in_array($slug, city_sans_plomberie(), true)) unset($t['plombier']);
+    return $t;
+}
+
 /** Slug d'adresse d'un métier du site (« electricite » → « electricien »), ou ''. */
 function city_trade_slug(string $trade): string
 {
@@ -511,9 +530,9 @@ function render_city_trade_page(array $c, string $tslug): void
   </div>
   <?php endif; unset($_pn_list, $_pn); ?>
   <p style="margin-top:1.25rem;font-size:.9rem;color:var(--t2);line-height:1.8;">
-    Aussi <?= e($c['a']) ?> : <?php $l = []; foreach (city_trades() as $ts => [, $pp]) if ($ts !== $tslug) $l[] = '<a href="'.e(url_for('intervention/'.$c['slug'].'/'.$ts)).'">'.e($pp).'</a>'; echo implode(' · ', $l); ?>
+    Aussi <?= e($c['a']) ?> : <?php $l = []; foreach (city_trades_for($c['slug']) as $ts => [, $pp]) if ($ts !== $tslug) $l[] = '<a href="'.e(url_for('intervention/'.$c['slug'].'/'.$ts)).'">'.e($pp).'</a>'; echo implode(' · ', $l); ?>
     — <a href="<?= e($c['url']) ?>">tous nos métiers <?= e($c['a']) ?></a><br>
-    <?= e($pro) ?> ailleurs : <?php $l = []; foreach (array_keys(city_pages()) as $s) if ($s !== $c['slug']) { $x = city_page($s); $l[] = '<a href="'.e(url_for('intervention/'.$s.'/'.$tslug)).'">'.e($x['nom']).'</a>'; } echo implode(' · ', $l); ?>
+    <?= e($pro) ?> ailleurs : <?php $l = []; foreach (array_keys(city_pages()) as $s) if ($s !== $c['slug'] && isset(city_trades_for($s)[$tslug])) { $x = city_page($s); $l[] = '<a href="'.e(url_for('intervention/'.$s.'/'.$tslug)).'">'.e($x['nom']).'</a>'; } echo implode(' · ', $l); ?>
   </p>
 </div></section>
 <?php

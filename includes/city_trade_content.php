@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/city_trade_content_2.php';   // 11 villes ajoutées le 04/12/2026
+
 /* ═══════════════════════════════════════════════════
    TEXTES D'ORIGINE DES PAGES VILLE ET MÉTIER × VILLE
    Recopiés en base (table city_texts, voir includes/city_texts.php) pour les pages qui n'y
@@ -19,7 +21,7 @@ declare(strict_types=1);
 function city_texts_seed(): array
 {
     static $c = null;
-    return $c ??= [
+    return $c ??= array_merge([
         'beaune' => [
             'ville' => [
                 'title' => 'Électricien, plombier, chauffagiste à Beaune (21) | EMAE',
@@ -852,7 +854,7 @@ function city_texts_seed(): array
                 ],
             ],
         ],
-    ];
+    ], city_texts_seed_dec2026());
 }
 
 /** Pannes courantes par métier, quand la page n'a pas sa propre liste. */

@@ -11,7 +11,7 @@ declare(strict_types=1);
 ═══════════════════════════════════════════════════ */
 
 /** Version des textes d'origine : à augmenter quand on en ajoute (les pages absentes sont alors créées). */
-const CITY_TEXTS_SEED_V = 3;
+const CITY_TEXTS_SEED_V = 4;   // 4 : 11 villes ajoutées le 04/12/2026
 
 function city_texts_table(): void
 {
@@ -113,6 +113,10 @@ function city_travel_minutes(string $slug): ?int
         'dole' => 5, 'tavaux' => 10, 'auxonne' => 20, 'saint-vit' => 25, 'genlis' => 30,
         'dijon' => 45, 'quetigny' => 45, 'besancon' => 45, 'beaune' => 50, 'lons-le-saunier' => 50,
         'montbeliard' => 75, 'pontarlier' => 80,
+        // Ajoutées le 04/12/2026 (estimation par la route depuis Dole, hors circulation).
+        'arbois' => 40, 'poligny' => 45, 'chenove' => 45, 'nuits-saint-georges' => 50, 'fontaine-les-dijon' => 50,
+        'saone' => 55, 'champagnole' => 60, 'is-sur-tille' => 70, 'clairvaux-les-lacs' => 75,
+        'saint-claude' => 100, 'morteau' => 100,
     ][$slug] ?? null;
 }
 

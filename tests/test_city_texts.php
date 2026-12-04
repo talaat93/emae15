@@ -62,8 +62,8 @@ foreach (['tavaux' => '39', 'besancon' => '25', 'beaune' => '21'] as $v => $dep)
 }
 check('Tavaux chauffagiste rédigée (indexable)', city_trade_indexable(city_page('tavaux'), 'chauffagiste'), true);
 $_manque = [];
-foreach (array_keys(city_pages()) as $_v) { if (city_text($_v) === null) $_manque[] = $_v; foreach (array_keys(city_trades()) as $_m) if (city_text($_v, $_m) === null) $_manque[] = "$_v/$_m"; }
-check('les 60 pages sont rédigées', $_manque, []);
+foreach (array_keys(city_pages()) as $_v) { if (city_text($_v) === null) $_manque[] = $_v; foreach (array_keys(city_trades_for($_v)) as $_m) if (city_text($_v, $_m) === null) $_manque[] = "$_v/$_m"; }
+check('toutes les pages sont rédigées (sans plombier pour les 11 villes du 04/12)', $_manque, []);
 
 echo "\n3. Temps de trajet estimé depuis Dole\n";
 check('Tavaux : moins de 30 min', city_travel_label('tavaux'), 'moins de 30 min');

@@ -25,7 +25,7 @@ if ($_zs0 !== '' && !in_array($_zs0, ['admin','tech','dispatcher','api','assets'
 if ($_zs0 === 'intervention' && $currentZone === null && count($_zsegs) <= 3) {
     $_cslug = $_zsegs[1] ?? '';
     $_tslug = $_zsegs[2] ?? '';
-    if (($_cslug === '' || city_page($_cslug) !== null) && ($_tslug === '' || isset(city_trades()[$_tslug]))) {
+    if (($_cslug === '' || city_page($_cslug) !== null) && ($_tslug === '' || isset(city_trades_for($_cslug)[$_tslug]))) {
         set_zone_context(null);
         require_once __DIR__ . '/includes/stats.php';
         stats_track_view(trim('intervention/'.$_cslug.'/'.$_tslug, '/'), '');
