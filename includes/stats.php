@@ -167,3 +167,140 @@ function stats_evolution_label(?int $evo): string
     if ($evo === 0) return 'stable';
     return ($evo > 0 ? '+' : '−').abs($evo).' %';
 }
+
+/* ═══════════════════════════════════════════════════
+   PARCOURS D'UN CLIENT (rattaché à sa demande)
+   Pendant la visite, le parcours (heure d'arrivée, provenance, pages vues,
+   clics sur le numéro, WhatsApp, boutons, début de saisie) reste dans la
+   session du visiteur, sur le serveur. Il n'est enregistré qu'avec la demande
+   que le visiteur envoie, pour savoir comment il nous a trouvés. Sans
+   demande, rien n'est gardé : la session expire d'elle-même.
+═══════════════════════════════════════════════════ */
+
+const JOURNEY_MAX_EVENTS = 60;
+const JOURNEY_NEW_VISIT  = 1800;   // 30 min sans activité = nouvelle visite
+
+/** Provenance lisible d'une arrivée, d'après l'adresse et la page précédente. */
+function journey_source(array $get, string $referer, string $ownHost, string $route = ''): string
+{
+    $medium = strtolower((string)($get['utm_medium'] ?? ''));
+    $source = strtolower((string)($get['utm_source'] ?? ''));
+    if (!empty($get['gclid']) || !empty($get['gbraid']) || !empty($get['wbraid']) || in_array($medium, ['cpc', 'ppc', 'paid', 'paidsearch'], true)
+        || str_starts_with($route, 'landing_')) return 'Google Ads (annonce)';
+    if (in_array($source, ['gmb', 'gbp', 'google_business', 'googlemybusiness'], true)) return 'Fiche Google (Maps)';
+    if ($source !== '') return 'Lien suivi : '.mb_substr($source, 0, 40);
+    $host = strtolower((string)parse_url($referer, PHP_URL_HOST));
+    $own  = preg_replace('/^www\./', '', strtolower($ownHost));
+    if ($host === '' ) return 'Accès direct (adresse tapée, favori, application)';
+    if (preg_replace('/^www\./', '', $host) === $own) return 'Accès direct (adresse tapée, favori, application)';
+    if (preg_match('/(^|\.)google\./', $host)) return 'Recherche Google';
+    if (preg_match('/(^|\.)(bing|duckduckgo|qwant|yahoo|ecosia)\./', $host, $m)) return 'Recherche '.ucfirst($m[2]);
+    if (preg_match('/(facebook|instagram|fb\.|messenger)/', $host)) return 'Facebook / Instagram';
+    if (preg_match('/(pagesjaunes|leboncoin|houzz|habitatpresto|starofservice)/', $host, $m)) return 'Annuaire : '.$m[1];
+    return 'Autre site : '.mb_substr($host, 0, 60);
+}
+
+/** Adresse de page à garder : chemin et paramètres utiles, sans les identifiants publicitaires. */
+function journey_page(string $uri): string
+{
+    $path = (string)parse_url($uri, PHP_URL_PATH);
+    parse_str((string)parse_url($uri, PHP_URL_QUERY), $q);
+    $keep = array_intersect_key($q, array_flip(['route']));
+    return mb_substr(rawurldecode($path).($keep ? '?'.http_build_query($keep) : ''), 0, 150);
+}
+
+/** Ajoute un évènement au parcours de la session (ouvre une visite si besoin). */
+function journey_add(string $type, string $text = '', bool $isLanding = false, array $arrival = []): void
+{
+    if (session_status() !== PHP_SESSION_ACTIVE) return;
+    $now = time();
+    $j = is_array($_SESSION['jr'] ?? null) ? $_SESSION['jr'] : [];
+    $last = (int)($j['last'] ?? 0);
+    if (!$j || ($isLanding && $now - $last > JOURNEY_NEW_VISIT)) {
+        $src = (string)($arrival['src'] ?? 'Suite d\'une visite précédente');
+        if (!$j) $j = ['t0' => $now, 'src' => $src, 'camp' => (string)($arrival['camp'] ?? ''), 'kw' => (string)($arrival['kw'] ?? ''), 'visits' => 0, 'ev' => []];
+        $j['visits'] = (int)$j['visits'] + 1;
+        $j['ev'][] = [$now, 'visite', $src];
+    }
+    $j['ev'][] = [$now, $type, mb_substr($text, 0, 150)];
+    if (count($j['ev']) > JOURNEY_MAX_EVENTS) $j['ev'] = array_merge(array_slice($j['ev'], 0, 2), array_slice($j['ev'], -(JOURNEY_MAX_EVENTS - 2)));
+    $j['last'] = $now;
+    $_SESSION['jr'] = $j;
+}
+
+/** Page vue : appelée à chaque page publique affichée (robots et administrateurs exclus). */
+function journey_track_view(string $route = ''): void
+{
+    if (!stats_should_count()) return;
+    $uri = (string)($_SERVER['REQUEST_URI'] ?? '/');
+    $ref = (string)($_SERVER['HTTP_REFERER'] ?? '');
+    $own = (string)($_SERVER['HTTP_HOST'] ?? '');
+    $refHost = preg_replace('/^www\./', '', strtolower((string)parse_url($ref, PHP_URL_HOST)));
+    // Arrivée = page ouverte sans venir d'une page du site.
+    $landing = $refHost !== preg_replace('/^www\./', '', strtolower($own)) || $ref === '';
+    $arrival = $landing ? [
+        'src'  => journey_source($_GET, $ref, $own, $route),
+        'camp' => mb_substr((string)($_GET['utm_campaign'] ?? ''), 0, 80),
+        'kw'   => mb_substr((string)($_GET['utm_term'] ?? ''), 0, 80),
+    ] : [];
+    journey_add('page', journey_page($uri), $landing, $arrival);
+}
+
+/** Clic ou saisie signalé par le navigateur (api/track.php). */
+function journey_track_click(string $type, string $label = ''): void
+{
+    if (!in_array($type, ['appel', 'whatsapp', 'clic', 'formulaire'], true)) return;
+    if (!stats_should_count(false) || empty($_SESSION['jr'])) return;
+    journey_add($type, trim((string)preg_replace('/\s+/', ' ', $label)));
+}
+
+/** Parcours à joindre à la demande envoyée, puis remis à zéro pour la suite. */
+function journey_take(): ?array
+{
+    $j = $_SESSION['jr'] ?? null;
+    unset($_SESSION['jr']);
+    if (!is_array($j) || empty($j['ev'])) return null;
+    $j['ev'][] = [time(), 'demande', ''];
+    unset($j['last']);
+    return $j;
+}
+
+/** Parcours enregistré d'une demande, ou null. */
+function journey_of(array $q): ?array
+{
+    $j = json_decode((string)($q['journey'] ?? ''), true);
+    return is_array($j) && !empty($j['ev']) ? $j : null;
+}
+
+/** Durée lisible : « 4 min », « 1 h 05 », « 2 j ». */
+function journey_duration(int $s): string
+{
+    if ($s < 60) return $s.' s';
+    if ($s < 3600) return intdiv($s, 60).' min';
+    if ($s < 86400) return intdiv($s, 3600).' h '.str_pad((string)intdiv($s % 3600, 60), 2, '0', STR_PAD_LEFT);
+    return intdiv($s, 86400).' j';
+}
+
+/** Frise du parcours pour la fiche de la demande (HTML échappé). */
+function journey_html(array $j): string
+{
+    $labels = ['visite' => '🚪 Arrivée', 'page' => '📄 Page vue', 'appel' => '📞 Clic sur le numéro', 'whatsapp' => '💬 Clic WhatsApp',
+               'clic' => '👆 Clic sur', 'formulaire' => '✍️ Commence à remplir le formulaire', 'demande' => '✅ Demande envoyée'];
+    $t0 = (int)($j['t0'] ?? 0);
+    $ev = $j['ev'] ?? [];
+    $end = (int)(end($ev)[0] ?? $t0);
+    $out = '<div style="display:flex;gap:1.5rem;flex-wrap:wrap;margin-bottom:.8rem;font-size:.9rem;">'
+         . '<div><strong>Arrivé le</strong> '.e(date('d/m/Y à H:i', $t0)).'</div>'
+         . '<div><strong>Provenance</strong> '.e((string)($j['src'] ?? '')).'</div>'
+         . (($j['camp'] ?? '') !== '' ? '<div><strong>Campagne</strong> '.e((string)$j['camp']).'</div>' : '')
+         . (($j['kw'] ?? '') !== '' ? '<div><strong>Mot-clé</strong> '.e((string)$j['kw']).'</div>' : '')
+         . '<div><strong>Demande envoyée</strong> '.e(journey_duration(max(0, $end - $t0))).' après l\'arrivée'.((int)($j['visits'] ?? 1) > 1 ? ', en '.(int)$j['visits'].' visites' : '').'</div></div>';
+    $out .= '<ol style="list-style:none;margin:0;padding:0;border-left:3px solid #e3e8f2;">';
+    foreach ($ev as [$t, $type, $txt]) {
+        $strong = in_array($type, ['visite', 'appel', 'whatsapp', 'demande'], true);
+        $out .= '<li style="padding:.25rem 0 .25rem .9rem;font-size:.88rem;'.($strong ? 'font-weight:700;' : '').'">'
+              . '<span style="color:#8a9ab8;display:inline-block;width:3.6rem;">'.e(date('H:i:s', (int)$t)).'</span>'
+              . e($labels[$type] ?? $type).($txt !== '' ? ' : <span style="font-weight:400;color:#445;">'.e((string)$txt).'</span>' : '').'</li>';
+    }
+    return $out.'</ol>';
+}

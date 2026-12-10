@@ -725,6 +725,21 @@ Règles posées par la mission de mise en cohérence du site. À respecter dans 
   `admin/leads.php` ignorent le statut `spam`. Test : `tests/test_anti_spam.php`.
 - Si les robots passent quand même : ajouter Cloudflare Turnstile au formulaire.
 
+## 4octies. Parcours du visiteur joint à sa demande (10 décembre 2026)
+
+- `includes/stats.php` (fin du fichier) : `journey_track_view()` à chaque page publique
+  (`index.php`, pages ville), `journey_track_click()` depuis `api/track.php` (clic sur le numéro,
+  WhatsApp, bouton `.btn`/`button`, premier caractère tapé dans un formulaire de demande).
+- Le parcours vit dans `$_SESSION['jr']` (60 évènements au plus, nouvelle visite après 30 min) ;
+  provenance calculée à l'arrivée par `journey_source()` (gclid / utm / page `landing_*` →
+  Google Ads, référent Google, Bing, Facebook, annuaires, accès direct). Robots et
+  administrateurs connectés exclus (`stats_should_count()`).
+- À l'envoi d'une demande, `journey_take()` l'enregistre dans `quotes.journey` (JSON, migration
+  v15.70 `.mig_v15_parcours`) puis vide la session. Rien n'est gardé sans demande.
+- Affichage : colonne « Origine » de `admin/quotes.php`, encart « 🧭 Parcours sur le site » de
+  `admin/dossier.php`, 4 colonnes en fin d'export CSV. Mentions légales : paragraphe ajouté.
+- Test : `tests/test_parcours.php`.
+
 ## 5. Conventions de travail
 
 Elles viennent du propriétaire du site et ont été confirmées plusieurs fois.

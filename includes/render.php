@@ -409,23 +409,42 @@ function render_footer(): void
 // Comptage interne des clics sur les liens d'appel et WhatsApp (compteur par jour,
 // sans cookie ni donnée personnelle). sendBeacon part en tâche de fond : le
 // téléphone s'ouvre immédiatement, sans attendre. Un clic n'est pas un appel abouti.
+// Les mêmes signaux, plus les clics sur les boutons et le début de saisie, alimentent le
+// parcours du visiteur (session, includes/stats.php), joint à sa demande s'il en envoie une.
 (function(){
   var zone = <?= json_encode(zone_ctx_slug(), JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES) ?>;
   var url  = <?= json_encode(url_for('api/track.php'), JSON_UNESCAPED_SLASHES) ?>;
   var vus  = Object.create(null);
-  document.addEventListener('click', function(ev){
-    var a = ev.target.closest && ev.target.closest('a[href]');
-    if (!a) return;
-    var href = a.getAttribute('href') || '';
-    var e = href.indexOf('tel:') === 0 ? 'appel'
-          : (href.indexOf('wa.me') > -1 || href.indexOf('whatsapp') > -1) ? 'whatsapp' : '';
-    if (!e || vus[e]) return;          // une fois par page, pas de double-clic compté
-    vus[e] = 1;
+  function send(e, l){
     try {
-      var d = new FormData(); d.append('e', e); d.append('z', zone);
+      var d = new FormData(); d.append('e', e); d.append('z', zone); d.append('l', (l || '').replace(/\s+/g, ' ').trim().slice(0, 60));
       if (navigator.sendBeacon) navigator.sendBeacon(url, d);
       else fetch(url, {method:'POST', body:d, keepalive:true, credentials:'same-origin'});
     } catch (err) {}
+  }
+  document.addEventListener('click', function(ev){
+    var a = ev.target.closest && ev.target.closest('a[href]');
+    if (a) {
+      var href = a.getAttribute('href') || '';
+      var e = href.indexOf('tel:') === 0 ? 'appel'
+            : (href.indexOf('wa.me') > -1 || href.indexOf('whatsapp') > -1) ? 'whatsapp' : '';
+      if (e) {
+        if (vus[e]) return;            // une fois par page, pas de double-clic compté
+        vus[e] = 1; send(e, a.textContent); return;
+      }
+    }
+    // Parcours du visiteur : boutons et liens mis en avant (« Demander un devis »…).
+    var b = ev.target.closest && ev.target.closest('.btn, button, [role="button"]');
+    if (b && !b.closest('#ck-banner')) {
+      var lab = b.getAttribute('aria-label') || b.textContent || b.value || '';
+      if (lab.trim() && !vus['c:' + lab]) { vus['c:' + lab] = 1; send('clic', lab); }
+    }
+  }, true);
+  // Premier caractère tapé dans un formulaire de demande.
+  document.addEventListener('input', function(ev){
+    var f = ev.target.form;
+    if (vus.form || !f || !f.querySelector('input[name="form_type"]')) return;
+    vus.form = 1; send('formulaire', '');
   }, true);
 })();
 </script>

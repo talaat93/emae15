@@ -29,6 +29,7 @@ if ($_zs0 === 'intervention' && $currentZone === null && count($_zsegs) <= 3) {
         set_zone_context(null);
         require_once __DIR__ . '/includes/stats.php';
         stats_track_view(trim('intervention/'.$_cslug.'/'.$_tslug, '/'), '');
+        journey_track_view();
         if ($_cslug === '') render_city_index();
         elseif ($_tslug === '') render_city_page(city_page($_cslug));
         else render_city_trade_page(city_page($_cslug), $_tslug);
@@ -53,7 +54,7 @@ set_zone_context($currentZone);
 // Mesure d'audience interne : un compteur par jour et par page, sans
 // aucune donnée personnelle. Ignorée pour les robots et pour vous-même.
 require_once __DIR__ . '/includes/stats.php';
-if ($route !== '__introuvable__') stats_track_view($route, $currentZone['slug'] ?? '');
+if ($route !== '__introuvable__') { stats_track_view($route, $currentZone['slug'] ?? ''); journey_track_view($route); }
 
 /* ── POST FORM ── */
 // Envoi plus lourd que la limite du serveur : PHP vide alors tout le formulaire.
@@ -115,6 +116,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['form_type'] ?? '') === 'qu
         unset($_qe);
     }
     $qId   = db_last_id();
+    // Parcours de la visite (provenance, pages, clics) joint à la demande.
+    if (($qJourney = journey_take()) !== null) {
+        try { db_execute('UPDATE quotes SET journey = ? WHERE id = ?', [json_encode($qJourney, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $qId]); }
+        catch (Throwable $_qe) { error_log('[EMAE] parcours #'.$qId.' : '.$_qe->getMessage()); unset($_qe); }
+    }
     // La demande est déjà enregistrée : une photo refusée ne peut plus la faire perdre.
     $qPhotos = quote_store_photos($_FILES['photos'] ?? []);
     try {
@@ -1585,6 +1591,7 @@ if ($route === 'mentions-legales' || $route === 'mentions_legales') {
   <p>Aucun cookie publicitaire ou de mesure d'audience tiers n'est utilisé.</p>
   <?php endif; unset($_ck); ?>
   <p>Nous comptons aussi les pages vues et les clics sur nos numéros, sans cookie et sans donnée personnelle (un compteur par jour et par page).</p>
+  <p>Quand vous nous envoyez une demande, nous enregistrons avec elle le parcours de votre visite : heure d'arrivée, provenance (annonce, recherche, lien), pages consultées et boutons cliqués. Cela nous sert uniquement à savoir comment vous nous avez trouvés. Ce parcours est gardé sur notre serveur, dans la session technique du site, et n'est conservé que si vous envoyez une demande. Il n'est transmis à personne.</p>
 
   <h2>Responsabilité</h2>
   <p><?= e(company_name()) ?> s'efforce d'assurer l'exactitude et la mise à jour des informations diffusées sur ce site. Toutefois, <?= e(company_name()) ?> ne peut garantir l'exactitude, la précision ou l'exhaustivité des informations mises à disposition sur ce site.</p>

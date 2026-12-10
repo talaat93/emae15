@@ -2368,7 +2368,7 @@ function quotes_csv(array $quotes, string $type = '', int $days = 0): string
         return '"'.str_replace('"', '""', $v).'"';
     };
     $since = $days > 0 ? date('Y-m-d 00:00:00', time() - ($days - 1) * 86400) : '';
-    $lines = [['N°', 'Date', 'Type', 'Statut', 'Nom', 'Téléphone', 'Email', 'Adresse', 'Code postal', 'Ville', 'Service', 'Urgence', 'Créneau souhaité', 'Provenance', 'Message', 'Archivée']];
+    $lines = [['N°', 'Date', 'Type', 'Statut', 'Nom', 'Téléphone', 'Email', 'Adresse', 'Code postal', 'Ville', 'Service', 'Urgence', 'Créneau souhaité', 'Formulaire', 'Message', 'Archivée', 'Arrivée sur le site', 'Origine de la visite', 'Page d\'entrée', 'Clics sur le numéro']];
     foreach ($quotes as $q) {
         $t = (string)($q['request_type'] ?? '');
         if ($type !== '' && quote_request_type($t) !== $type) continue;
@@ -2388,6 +2388,16 @@ function quotes_csv(array $quotes, string $type = '', int $days = 0): string
             $q['urgency'] ?? '', $slot, $q['source'] ?? '', $q['message'] ?? '',
             !empty($q['archived']) ? 'Oui' : 'Non',
         ];
+        // Parcours de la visite (includes/stats.php), quand il a été enregistré.
+        $jr = json_decode((string)($q['journey'] ?? ''), true);
+        $jr = is_array($jr) ? $jr : [];
+        $entry = '';
+        foreach ((array)($jr['ev'] ?? []) as $ev) { if (($ev[1] ?? '') === 'page') { $entry = (string)$ev[2]; break; } }
+        array_push($lines[count($lines) - 1],
+            !empty($jr['t0']) ? date('d/m/Y H:i', (int)$jr['t0']) : '',
+            (string)($jr['src'] ?? '').(!empty($jr['camp']) ? ' — '.$jr['camp'] : ''),
+            $entry,
+            count(array_filter((array)($jr['ev'] ?? []), static fn($ev): bool => ($ev[1] ?? '') === 'appel')) ?: '');
     }
     return "\xEF\xBB\xBF".implode("\r\n", array_map(static fn(array $l): string => implode(';', array_map($cell, $l)), $lines))."\r\n";
 }

@@ -1274,6 +1274,15 @@ if (!file_exists($_mf69)) {
     unset($_me);
 }
 unset($_mf69);
+// Auto-migration v15.70 (10/12/2026, demande du propriétaire) : parcours du visiteur sur le
+// site (arrivée, provenance, pages, clics) joint à sa demande — voir journey_take().
+$_mf70 = __DIR__.'/../storage/.mig_v15_parcours';
+if (!file_exists($_mf70)) {
+    try { db_execute('ALTER TABLE quotes ADD COLUMN journey MEDIUMTEXT NULL'); } catch (Throwable $_me) {}
+    @file_put_contents($_mf70, date('c'));
+    unset($_me);
+}
+unset($_mf70);
 // Textes des pages ville et métier × ville en base (table city_texts) : les pages des textes
 // d'origine absentes de la base y sont créées ; une page modifiée dans l'admin n'est pas touchée.
 if ((int)global_setting('city_texts_seed_v', '0') < CITY_TEXTS_SEED_V) {

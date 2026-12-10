@@ -180,6 +180,15 @@ $techPhotos = quote_tech_photos($q);
   </div>
 </section>
 
+<!-- ── Parcours sur le site ── -->
+<?php require_once __DIR__ . '/../includes/stats.php'; $jr = journey_of($q); ?>
+<section class="admin-panel">
+  <div class="admin-panel__head"><h2>🧭 Parcours sur le site</h2><p>Comment le client est arrivé, ce qu'il a regardé et sur quoi il a cliqué avant d'envoyer sa demande.</p></div>
+  <div class="admin-panel__body">
+    <?= $jr ? journey_html($jr) : '<p style="color:#888;">Pas de parcours enregistré (demande antérieure au 10/12/2026, saisie par l\'équipe, ou visite sans page vue).</p>' ?>
+  </div>
+</section>
+
 <!-- ── Planification ── -->
 <section class="admin-panel">
   <div class="admin-panel__head"><h2>⚙️ Planification &amp; suivi</h2><p>Un SMS est envoyé au technicien et au client à l'enregistrement si activé dans les paramètres SMS.</p></div>
