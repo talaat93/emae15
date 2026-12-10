@@ -94,6 +94,7 @@ function admin_hidden_screens(): array
         'page_edit.php'            => ['Modifier une page',           'pages.php'],
         'dossier.php'              => ['Dossier d\'intervention',      'quotes.php'],
         'quote_photo.php'          => ['Photos d\'une demande',        'quotes.php'],
+        'quotes_export.php'        => ['Export CSV des demandes',      'quotes.php'],
         // Doublon historique de « Couleurs & polices »
         'design.php'               => ['Design & Couleurs',           'appearance.php'],
     ];

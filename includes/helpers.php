@@ -2298,6 +2298,45 @@ function all_quotes(bool $archived = false): array
         catch (Throwable $e2) { return []; }
     }
 }
+
+/**
+ * Fichier CSV des demandes, prêt pour Excel (UTF-8 avec BOM, séparateur « ; »).
+ * $type : '' pour toutes, sinon rappel / devis / rdv / entretien.
+ * $days : 0 pour tout l'historique, sinon les N derniers jours.
+ */
+function quotes_csv(array $quotes, string $type = '', int $days = 0): string
+{
+    // Une cellule qui commence par = + - @ serait lue comme une formule par Excel :
+    // on la neutralise, sauf un simple numéro de téléphone (+33 6 …).
+    $cell = static function (mixed $v): string {
+        $v = str_replace(["\r\n", "\r"], "\n", trim((string)$v));
+        if ($v !== '' && preg_match('/^[=+\-@\t]/', $v) && !preg_match('/^\+?[0-9 .()\-]+$/', $v)) $v = "'".$v;
+        return '"'.str_replace('"', '""', $v).'"';
+    };
+    $since = $days > 0 ? date('Y-m-d 00:00:00', time() - ($days - 1) * 86400) : '';
+    $lines = [['N°', 'Date', 'Type', 'Statut', 'Nom', 'Téléphone', 'Email', 'Adresse', 'Code postal', 'Ville', 'Service', 'Urgence', 'Créneau souhaité', 'Provenance', 'Message', 'Archivée']];
+    foreach ($quotes as $q) {
+        $t = (string)($q['request_type'] ?? '');
+        if ($type !== '' && quote_request_type($t) !== $type) continue;
+        if ($since !== '' && (string)($q['created_at'] ?? '') < $since) continue;
+        $slot = '';
+        if (!empty($q['preferred_date'])) {
+            $slot = date('d/m/Y', (int)strtotime((string)$q['preferred_date']));
+            $slots = function_exists('booking_slots') ? booking_slots() : [];
+            if (isset($slots[(string)($q['preferred_slot'] ?? '')])) $slot .= ' — '.$slots[(string)$q['preferred_slot']];
+        }
+        $lines[] = [
+            (int)($q['id'] ?? 0),
+            !empty($q['created_at']) ? date('d/m/Y H:i', (int)strtotime((string)$q['created_at'])) : '',
+            $t === '' ? 'Non précisé' : quote_type_info($t)[0],
+            $q['status'] ?? '', $q['full_name'] ?? '', $q['phone'] ?? '', $q['email'] ?? '',
+            $q['address'] ?? '', $q['postal_code'] ?? '', $q['city'] ?? '', $q['service_type'] ?? '',
+            $q['urgency'] ?? '', $slot, $q['source'] ?? '', $q['message'] ?? '',
+            !empty($q['archived']) ? 'Oui' : 'Non',
+        ];
+    }
+    return "\xEF\xBB\xBF".implode("\r\n", array_map(static fn(array $l): string => implode(';', array_map($cell, $l)), $lines))."\r\n";
+}
 function count_quotes_by_status(): array
 {
     try {
