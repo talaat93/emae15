@@ -67,8 +67,8 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 
-  /* Mesure Google (window.emaeAdsOk / emaeStatsOk posés par consent_head_script, mode
-     consentement avancé : sans accord, signaux sans cookie). Chaque action a son événement :
+  /* Mesure Google : seulement après accord (window.emaeAdsOk / emaeStatsOk posés par
+     consent_head_script). Chaque action a son événement :
      - clic sur un numéro : conversion « appel » (libellés réglés dans l'admin) + événement phone_click ;
        un clic n'est pas la preuve d'un appel abouti ;
      - clic WhatsApp : événement whatsapp_click seulement (pas de conversion Ads) ;
