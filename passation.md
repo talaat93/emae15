@@ -691,6 +691,10 @@ Règles posées par la mission de mise en cohérence du site. À respecter dans 
   libellés « appel » ; demande enregistrée → libellé « demande » sur la page suivante, une fois,
   quel que soit le choix. Mentions légales mises à jour. Retiré quelques heures le 11/12 sur un
   malentendu, remis le jour même : le propriétaire veut que Google reçoive le maximum.
+  Bandeau refait le 11/12/2026 pour obtenir plus d'accords : encart blanc avec titre et bénéfice
+  client, « Tout accepter » orange et « Tout refuser » bleu foncé, deux boutons pleins de même
+  taille au même niveau (règle CNIL, vérifiée par `test_coherence.php`). Réponses comptées
+  (`ck_accepte`, `ck_refuse`, `ck_choix`) et affichées dans Parcours des visiteurs.
   Polices hébergées sur le site (`assets/fonts`, `assets/css/fonts.css`) : plus de Google Fonts.
 - **Formulaires** : plus aucun envoi avant le clic (`partial_enabled()` renvoie false, le serveur
   répond 410 aux anciens envois). Encart « Être rappelé » = rappel express (téléphone + code postal).

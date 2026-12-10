@@ -50,7 +50,7 @@ function stats_track_view(string $route, string $zoneSlug = ''): void
  */
 function stats_allowed_events(): array
 {
-    return ['appel', 'whatsapp', 'devis_ouvert'];
+    return ['appel', 'whatsapp', 'devis_ouvert', 'ck_accepte', 'ck_refuse', 'ck_choix'];
 }
 
 /** Compte un évènement, par exemple un clic sur le bouton d'appel. */
@@ -251,7 +251,7 @@ function journey_track_view(string $route = ''): void
 /** Clic ou saisie signalé par le navigateur (api/track.php). */
 function journey_track_click(string $type, string $label = ''): void
 {
-    if (!in_array($type, ['appel', 'whatsapp', 'clic', 'formulaire'], true)) return;
+    if (!in_array($type, ['appel', 'whatsapp', 'clic', 'formulaire', 'ck_accepte', 'ck_refuse', 'ck_choix'], true)) return;
     if (!stats_should_count(false) || visit_opted_out() || empty($_SESSION['jr'])) return;
     journey_add($type, trim((string)preg_replace('/\s+/', ' ', $label)));
 }
@@ -288,7 +288,8 @@ function journey_duration(int $s): string
 function journey_html(array $j): string
 {
     $labels = ['visite' => '🚪 Arrivée', 'page' => '📄 Page vue', 'appel' => '📞 Clic sur le numéro', 'whatsapp' => '💬 Clic WhatsApp',
-               'clic' => '👆 Clic sur', 'formulaire' => '✍️ Commence à remplir le formulaire', 'demande' => '✅ Demande envoyée'];
+               'clic' => '👆 Clic sur', 'formulaire' => '✍️ Commence à remplir le formulaire', 'demande' => '✅ Demande envoyée',
+               'ck_accepte' => '🍪 Cookies acceptés', 'ck_refuse' => '🍪 Cookies refusés', 'ck_choix' => '🍪 Cookies : choix personnalisé'];
     $t0 = (int)($j['t0'] ?? 0);
     $ev = $j['ev'] ?? [];
     $end = (int)(end($ev)[0] ?? $t0);
@@ -305,7 +306,8 @@ function journey_html(array $j): string
 function journey_timeline_html(array $ev): string
 {
     $labels = ['visite' => '🚪 Arrivée', 'page' => '📄 Page vue', 'appel' => '📞 Clic sur le numéro', 'whatsapp' => '💬 Clic WhatsApp',
-               'clic' => '👆 Clic sur', 'formulaire' => '✍️ Commence à remplir le formulaire', 'demande' => '✅ Demande envoyée'];
+               'clic' => '👆 Clic sur', 'formulaire' => '✍️ Commence à remplir le formulaire', 'demande' => '✅ Demande envoyée',
+               'ck_accepte' => '🍪 Cookies acceptés', 'ck_refuse' => '🍪 Cookies refusés', 'ck_choix' => '🍪 Cookies : choix personnalisé'];
     $out = '<ol style="list-style:none;margin:0;padding:0;border-left:3px solid #e3e8f2;">';
     foreach ($ev as [$t, $type, $txt]) {
         $strong = in_array($type, ['visite', 'appel', 'whatsapp', 'demande'], true);

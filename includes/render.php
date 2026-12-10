@@ -102,18 +102,21 @@ function render_consent_banner(): void
     ?>
 <div class="ck-banner" id="ck-banner" role="dialog" aria-labelledby="ck-title" aria-describedby="ck-text" hidden>
   <div class="ck-in">
-    <p class="ck-title" id="ck-title">Vos choix sur les cookies</p>
-    <p class="ck-text" id="ck-text">Avec votre accord, nous utilisons des cookies Google pour mesurer <?= $t['ga'] !== '' ? 'l\'audience du site' : '' ?><?= $t['ga'] !== '' && $t['ads'] !== '' ? ' et ' : '' ?><?= $t['ads'] !== '' ? 'l\'efficacité de nos annonces' : '' ?>. <a href="<?= e(route_url('mentions-legales')) ?>#cookies">En savoir plus</a></p>
+    <div class="ck-head">
+      <span class="ck-ico" aria-hidden="true">🍪</span>
+      <p class="ck-title" id="ck-title">Aidez-nous à garder des prix justes</p>
+    </div>
+    <p class="ck-text" id="ck-text">Avec votre accord, des cookies Google nous indiquent <?= $t['ads'] !== '' ? 'quelle annonce vous a amené ici' : 'comment notre site est utilisé' ?><?= $t['ga'] !== '' && $t['ads'] !== '' ? ' et comment notre site est utilisé' : '' ?>. Nous dépensons ainsi moins en publicité, et c'est autant de moins sur vos factures. Nous ne vendons aucune donnée. <a href="<?= e(route_url('mentions-legales')) ?>#cookies">En savoir plus</a></p>
     <div class="ck-opts" id="ck-opts" hidden>
       <?php if ($t['ga'] !== ''): ?><label class="ck-opt"><input type="checkbox" id="ck-stats"> <span><strong>Mesure d'audience</strong> (Google Analytics) : pages vues, parcours.</span></label><?php endif; ?>
       <?php if ($t['ads'] !== ''): ?><label class="ck-opt"><input type="checkbox" id="ck-ads"> <span><strong>Publicité</strong> (Google Ads) : savoir si une visite venue d'une annonce aboutit à un appel ou une demande.</span></label><?php endif; ?>
       <p class="ck-note">Refuser n'empêche ni d'appeler ni d'envoyer une demande. Toujours actifs, sans accord : la session et la protection des formulaires, et la mémorisation de ce choix. Vous pouvez changer d'avis à tout moment (« Gestion des cookies » en bas de page).</p>
     </div>
     <div class="ck-btns">
-      <button type="button" class="ck-btn" data-ck="refuse">Tout refuser</button>
-      <button type="button" class="ck-btn" data-ck="params" aria-expanded="false" aria-controls="ck-opts">Paramétrer</button>
-      <button type="button" class="ck-btn" data-ck="save" hidden>Enregistrer mes choix</button>
-      <button type="button" class="ck-btn" data-ck="accept">Tout accepter</button>
+      <button type="button" class="ck-btn ck-btn--no" data-ck="refuse">Tout refuser</button>
+      <button type="button" class="ck-btn ck-btn--yes" data-ck="accept">✓ Tout accepter</button>
+      <button type="button" class="ck-btn ck-btn--yes" data-ck="save" hidden>Enregistrer mes choix</button>
+      <button type="button" class="ck-link" data-ck="params" aria-expanded="false" aria-controls="ck-opts">Paramétrer mes choix</button>
     </div>
   </div>
 </div>
@@ -131,8 +134,13 @@ function render_consent_banner(): void
     document.cookie.split(';').forEach(function(p){var n=p.split('=')[0].trim();
       if(/^(_ga|_gid|_gat|_gcl_|_gac_|FPID|FPAU)/.test(n))doms.forEach(function(d){document.cookie=n+'=;max-age=0;path=/'+(d?';domain='+d:'');});});
   }
+  function track(e){ /* combien acceptent, refusent ou choisissent (compteur interne, sans cookie) */
+    try{var d=new FormData();d.append('e',e);d.append('z','');var u=<?= json_encode(url_for('api/track.php'), JSON_UNESCAPED_SLASHES) ?>;
+      if(navigator.sendBeacon)navigator.sendBeacon(u,d);else fetch(u,{method:'POST',body:d,keepalive:true,credentials:'same-origin'});}catch(err){}
+  }
   function apply(c){
     var before=window.emaeConsentRead?window.emaeConsentRead():null;
+    if(!before)track(c.stats&&c.ads?'ck_accepte':(!c.stats&&!c.ads?'ck_refuse':'ck_choix'));
     write(c);b.hidden=true;
     var withdrawn=before&&((before.ads&&!c.ads)||(before.stats&&!c.stats));
     if(withdrawn){

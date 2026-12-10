@@ -81,7 +81,12 @@ ob_start(); render_consent_banner(); $b = (string)ob_get_clean();
 foreach (['refuse' => 'Tout refuser', 'accept' => 'Tout accepter', 'params' => 'Paramétrer'] as $k => $lab) {
     check("bouton « $lab »", str_contains($b, 'data-ck="'.$k.'"') && str_contains($b, $lab), true);
 }
-check('bandeau : refuser et accepter ont le même style', substr_count($b, 'class="ck-btn"'), 4);
+// Refuser aussi simple qu'accepter : deux vrais boutons pleins, même taille, même niveau (couleurs différentes).
+check('bandeau : « Tout refuser » est un bouton, pas un lien', str_contains($b, 'class="ck-btn ck-btn--no" data-ck="refuse"'), true);
+check('bandeau : « Tout accepter » au même niveau', str_contains($b, 'class="ck-btn ck-btn--yes" data-ck="accept"'), true);
+$css = (string)file_get_contents(dirname(__DIR__).'/assets/css/style.css');
+check('bandeau : refuser et accepter de même taille', !preg_match('/\.ck-btn--(yes|no)\{[^}]*(min-height|font-size|padding|flex)/', $css), true);
+check('bandeau : refuser est un bouton plein', (bool)preg_match('/\.ck-btn--no\{background:#061029;/', $css), true);
 check('retrait : cookies Google supprimés', str_contains($b, '_gcl_') && str_contains($b, 'max-age=0'), true);
 check('choix gardé 6 mois', str_contains($b, '182*86400'), true);
 

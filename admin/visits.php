@@ -88,6 +88,17 @@ $link = static function (array $over) use ($days, $filter): string {
   <?= $kpi('Formulaire abandonné', (string)$pByOutcome['abandon'], 'visiteur(s) qui ont commencé à écrire sans envoyer') ?>
   <?= $kpi('Partis dès la 1re page', $pct($pBounce, $nbPeople), $pBounce.' visiteur(s) sans contact') ?>
 </div>
+<?php $ckA = stats_event_total('ck_accepte', $days); $ckR = stats_event_total('ck_refuse', $days); $ckC = stats_event_total('ck_choix', $days);
+$ckNone = max(0, $nbPeople - $ckA - $ckR - $ckC); ?>
+<section class="admin-panel">
+  <div class="admin-panel__head"><h2>🍪 Réponses au bandeau cookies</h2><p>Plus de « Tout accepter » = plus de données complètes pour Google Ads. Les visiteurs qui refusent ou ne répondent pas envoient seulement des signaux anonymes à Google.</p></div>
+  <div class="admin-panel__body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.75rem;">
+    <?= $kpi('Ont accepté', $pct($ckA, $nbPeople), $ckA.' visiteur(s)') ?>
+    <?= $kpi('Ont refusé', $pct($ckR, $nbPeople), $ckR.' visiteur(s)') ?>
+    <?= $kpi('Choix personnalisé', $pct($ckC, $nbPeople), $ckC.' visiteur(s)') ?>
+    <?= $kpi('Sans réponse (environ)', $pct($ckNone, $nbPeople), 'n\'ont pas touché au bandeau') ?>
+  </div>
+</section>
 <?php if (!$total): ?>
 <p style="color:#6b7a99;">Aucune visite enregistrée sur la période. Le suivi a commencé le 10/12/2026 ; vos propres visites quand vous êtes connecté à l'admin ne sont pas comptées.</p>
 <?php endif; ?>

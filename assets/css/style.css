@@ -1571,30 +1571,39 @@ a.px-card:hover{border-color:rgba(240,123,29,.35);transform:translateY(-3px);}
 @media(min-width:640px){ .rf{flex-wrap:wrap;overflow:visible;margin:0 0 2rem;padding:0;} }
 
 /* ── Bandeau cookies (choix Accepter / Refuser / Paramétrer, mêmes boutons) ── */
-.ck-banner{position:fixed;left:0;right:0;bottom:0;z-index:10050;background:#0b1641;border-top:1px solid rgba(255,255,255,.14);box-shadow:0 -8px 24px rgba(0,0,0,.4);padding:.6rem 1rem calc(.6rem + env(safe-area-inset-bottom));color:#E8ECF5;}
+/* Bandeau cookies : encart clair et lisible. « Tout accepter » mis en avant (orange),
+   « Tout refuser » de même taille et au même niveau : refuser reste aussi simple qu'accepter (CNIL). */
+.ck-banner{position:fixed;left:0;right:0;bottom:1rem;z-index:10050;padding:0 1rem calc(env(safe-area-inset-bottom));pointer-events:none;}
 .ck-banner[hidden]{display:none;}
-.ck-in{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.25rem;}
-.ck-title{display:none;}
-.ck-text{flex:1 1 320px;font-size:.82rem;line-height:1.45;margin:0;color:#C9D0E2;}
-.ck-text a{color:#F7A55E;text-decoration:underline;}
-.ck-opts{flex:1 1 100%;order:3;display:grid;gap:.5rem;margin:0;font-size:.84rem;}
+.ck-in{pointer-events:auto;max-width:760px;margin:0 auto;background:#fff;color:#1d2840;border-radius:16px;box-shadow:0 18px 50px rgba(6,16,41,.45);border-top:5px solid #F07B1D;padding:1.15rem 1.35rem 1.1rem;display:grid;gap:.7rem;}
+.ck-head{display:flex;align-items:center;gap:.6rem;}
+.ck-ico{font-size:1.6rem;line-height:1;}
+.ck-title{margin:0;font-size:1.12rem;font-weight:800;color:#061029;}
+.ck-text{margin:0;font-size:.9rem;line-height:1.55;color:#3a4660;}
+.ck-text a{color:#c2410c;text-decoration:underline;font-weight:600;}
+.ck-opts{display:grid;gap:.55rem;margin:0;font-size:.86rem;background:#f6f8fc;border-radius:10px;padding:.75rem .85rem;}
 .ck-opts[hidden]{display:none;}
 .ck-opt{display:flex;gap:.55rem;align-items:flex-start;cursor:pointer;line-height:1.45;}
 .ck-opt input{margin-top:.2rem;width:18px;height:18px;flex-shrink:0;accent-color:#F07B1D;}
-.ck-note{margin:0;font-size:.78rem;color:#A0A8BF;}
-.ck-btns{display:flex;flex-wrap:wrap;gap:.4rem;flex:0 0 auto;}
-.ck-btn{flex:0 0 auto;min-height:36px;padding:.4rem .85rem;border-radius:8px;border:1px solid rgba(255,255,255,.35);background:#152555;color:#fff;font-weight:700;font-size:.8rem;cursor:pointer;}
+.ck-note{margin:0;font-size:.78rem;color:#5b6680;}
+.ck-btns{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;}
+.ck-btn{flex:1 1 180px;min-height:46px;padding:.55rem 1rem;border-radius:10px;font-weight:800;font-size:.95rem;cursor:pointer;border:2px solid #061029;}
 .ck-btn[hidden]{display:none;}
-.ck-btn:hover{background:#1e3370;}
-/* Téléphone : bandeau compact posé AU-DESSUS de la barre « Appeler / Devis » (68px),
-   qui reste visible et cliquable tant que le visiteur n'a pas choisi. Refuser reste aussi simple qu'accepter. */
+.ck-btn--yes{background:#F07B1D;border-color:#F07B1D;color:#fff;}
+.ck-btn--yes:hover{background:#d96a10;border-color:#d96a10;}
+.ck-btn--no{background:#061029;color:#fff;}
+.ck-btn--no:hover{background:#16243f;}
+.ck-link{flex:0 0 100%;background:none;border:0;padding:.1rem;color:#3a4660;font-size:.84rem;text-decoration:underline;cursor:pointer;}
+/* Téléphone : encart posé AU-DESSUS de la barre « Appeler / Devis » (68px), qui reste visible et cliquable. */
 @media(max-width:639px){
-  .ck-banner{bottom:68px;padding:.45rem .6rem;box-shadow:0 -6px 18px rgba(0,0,0,.35);}
-  .ck-in{gap:.35rem;}
-  .ck-text{flex-basis:100%;font-size:.72rem;line-height:1.35;}
-  .ck-btns{flex:1 1 100%;flex-wrap:nowrap;gap:.3rem;}
-  .ck-btn{flex:1 1 0;min-height:34px;padding:.25rem .3rem;font-size:.72rem;}
-  .ck-banner:has(.ck-opts:not([hidden])) .ck-btns{flex-wrap:wrap;}
+  .ck-banner{bottom:calc(68px + .5rem);padding:0 .5rem;}
+  .ck-in{padding:.85rem .9rem .8rem;gap:.5rem;border-radius:14px;max-height:calc(100vh - 68px - 5rem);overflow:auto;}
+  .ck-ico{font-size:1.3rem;}
+  .ck-title{font-size:1rem;}
+  .ck-text{font-size:.8rem;line-height:1.45;}
+  .ck-btns{gap:.4rem;}
+  .ck-btn{flex:1 1 0;min-height:44px;padding:.4rem .4rem;font-size:.88rem;}
+  .ck-banner:has(.ck-opts:not([hidden])) .ck-btn{flex-basis:100%;}
 }
 .ck-btn:focus-visible,.f-input:focus-visible,.cf-input:focus-visible,.btn:focus-visible,.mob-bar a:focus-visible{outline:3px solid #F7A55E;outline-offset:2px;}
 .f-err{color:#fca5a5;font-size:.78rem;margin:.1rem 0 0;}
