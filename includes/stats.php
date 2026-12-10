@@ -223,6 +223,7 @@ function journey_add(string $type, string $text = '', bool $isLanding = false, a
         $j['ev'][] = [$now, 'visite', $src];
     }
     $j['ev'][] = [$now, $type, mb_substr($text, 0, 150)];
+    visit_add($now, $type, mb_substr($text, 0, 150), $isLanding, $arrival);
     if (count($j['ev']) > JOURNEY_MAX_EVENTS) $j['ev'] = array_merge(array_slice($j['ev'], 0, 2), array_slice($j['ev'], -(JOURNEY_MAX_EVENTS - 2)));
     $j['last'] = $now;
     $_SESSION['jr'] = $j;
@@ -231,7 +232,7 @@ function journey_add(string $type, string $text = '', bool $isLanding = false, a
 /** Page vue : appelée à chaque page publique affichée (robots et administrateurs exclus). */
 function journey_track_view(string $route = ''): void
 {
-    if (!stats_should_count()) return;
+    if (!stats_should_count() || visit_opted_out()) return;
     $uri = (string)($_SERVER['REQUEST_URI'] ?? '/');
     $ref = (string)($_SERVER['HTTP_REFERER'] ?? '');
     $own = (string)($_SERVER['HTTP_HOST'] ?? '');
@@ -250,17 +251,18 @@ function journey_track_view(string $route = ''): void
 function journey_track_click(string $type, string $label = ''): void
 {
     if (!in_array($type, ['appel', 'whatsapp', 'clic', 'formulaire'], true)) return;
-    if (!stats_should_count(false) || empty($_SESSION['jr'])) return;
+    if (!stats_should_count(false) || visit_opted_out() || empty($_SESSION['jr'])) return;
     journey_add($type, trim((string)preg_replace('/\s+/', ' ', $label)));
 }
 
 /** Parcours à joindre à la demande envoyée, puis remis à zéro pour la suite. */
-function journey_take(): ?array
+function journey_take(int $quoteId = 0): ?array
 {
     $j = $_SESSION['jr'] ?? null;
     unset($_SESSION['jr']);
     if (!is_array($j) || empty($j['ev'])) return null;
     $j['ev'][] = [time(), 'demande', ''];
+    visit_add(time(), 'demande', $quoteId > 0 ? '#'.$quoteId : '', false, [], $quoteId);
     unset($j['last']);
     return $j;
 }
@@ -295,7 +297,15 @@ function journey_html(array $j): string
          . (($j['camp'] ?? '') !== '' ? '<div><strong>Campagne</strong> '.e((string)$j['camp']).'</div>' : '')
          . (($j['kw'] ?? '') !== '' ? '<div><strong>Mot-clé</strong> '.e((string)$j['kw']).'</div>' : '')
          . '<div><strong>Demande envoyée</strong> '.e(journey_duration(max(0, $end - $t0))).' après l\'arrivée'.((int)($j['visits'] ?? 1) > 1 ? ', en '.(int)$j['visits'].' visites' : '').'</div></div>';
-    $out .= '<ol style="list-style:none;margin:0;padding:0;border-left:3px solid #e3e8f2;">';
+    return $out.journey_timeline_html($ev);
+}
+
+/** Frise des évènements (heure, action, détail), texte échappé. */
+function journey_timeline_html(array $ev): string
+{
+    $labels = ['visite' => '🚪 Arrivée', 'page' => '📄 Page vue', 'appel' => '📞 Clic sur le numéro', 'whatsapp' => '💬 Clic WhatsApp',
+               'clic' => '👆 Clic sur', 'formulaire' => '✍️ Commence à remplir le formulaire', 'demande' => '✅ Demande envoyée'];
+    $out = '<ol style="list-style:none;margin:0;padding:0;border-left:3px solid #e3e8f2;">';
     foreach ($ev as [$t, $type, $txt]) {
         $strong = in_array($type, ['visite', 'appel', 'whatsapp', 'demande'], true);
         $out .= '<li style="padding:.25rem 0 .25rem .9rem;font-size:.88rem;'.($strong ? 'font-weight:700;' : '').'">'
@@ -303,4 +313,85 @@ function journey_html(array $j): string
               . e($labels[$type] ?? $type).($txt !== '' ? ' : <span style="font-weight:400;color:#445;">'.e((string)$txt).'</span>' : '').'</li>';
     }
     return $out.'</ol>';
+}
+
+
+/* ═══════════════════════════════════════════════════
+   VISITES ANONYMES (toutes, avec ou sans contact)
+   Une ligne par visite dans site_visits : provenance, appareil, pages vues,
+   clics, résultat. Ni nom, ni numéro, ni adresse IP, ni identifiant durable :
+   la visite n'est reliée à rien d'autre qu'à la demande éventuellement envoyée.
+   Gardées 90 jours. Le visiteur peut s'y opposer (mentions légales).
+═══════════════════════════════════════════════════ */
+
+const VISIT_KEEP_DAYS = 90;
+
+/** Le visiteur a demandé à ne pas être mesuré (cookie posé depuis les mentions légales). */
+function visit_opted_out(): bool
+{
+    return ($_COOKIE['emae_nomesure'] ?? '') === '1';
+}
+
+/** Ordinateur, mobile ou tablette, d'après le navigateur. */
+function visit_device(string $ua): string
+{
+    if (preg_match('/iPad|Tablet|Android(?!.*Mobile)/i', $ua)) return 'tablette';
+    if (preg_match('/Mobile|iPhone|Android/i', $ua)) return 'mobile';
+    return 'ordinateur';
+}
+
+/** Résultat d'une visite d'après ses évènements. */
+function visit_outcome(array $events): string
+{
+    $types = array_column($events, 1);
+    if (in_array('demande', $types, true)) return 'demande';
+    if (in_array('appel', $types, true)) return 'appel';
+    if (in_array('whatsapp', $types, true)) return 'whatsapp';
+    if (in_array('formulaire', $types, true)) return 'abandon';
+    return 'rien';
+}
+
+/** Ajoute l'évènement à la visite en cours, et l'enregistre (nouvelle ligne à chaque visite). */
+function visit_add(int $now, string $type, string $text, bool $isLanding, array $arrival, int $quoteId = 0): void
+{
+    $v = is_array($_SESSION['vis'] ?? null) ? $_SESSION['vis'] : [];
+    if (!$v || ($isLanding && $now - (int)($v['last'] ?? 0) > JOURNEY_NEW_VISIT) || ($type === 'page' && $now - (int)($v['last'] ?? 0) > JOURNEY_NEW_VISIT)) {
+        $v = ['id' => 0, 't0' => $now, 'ev' => [],
+              'src' => (string)($arrival['src'] ?? 'Suite d\'une visite précédente'),
+              'camp' => (string)($arrival['camp'] ?? ''), 'kw' => (string)($arrival['kw'] ?? ''),
+              'dev' => visit_device((string)($_SERVER['HTTP_USER_AGENT'] ?? ''))];
+    }
+    $v['ev'][] = [$now, $type, $text];
+    if (count($v['ev']) > JOURNEY_MAX_EVENTS) $v['ev'] = array_merge(array_slice($v['ev'], 0, 1), array_slice($v['ev'], -(JOURNEY_MAX_EVENTS - 1)));
+    $v['last'] = $now;
+    if ($quoteId > 0) $v['quote'] = $quoteId;
+    $pages = array_values(array_filter($v['ev'], static fn($e): bool => $e[1] === 'page'));
+    $row = [
+        date('Y-m-d H:i:s', $v['t0']), date('Y-m-d H:i:s', $now), mb_substr($v['src'], 0, 120), mb_substr($v['camp'], 0, 80), mb_substr($v['kw'], 0, 80),
+        $v['dev'], (string)($pages[0][2] ?? ''), (string)(end($pages)[2] ?? ''), count($pages), visit_outcome($v['ev']),
+        (int)($v['quote'] ?? 0) ?: null, json_encode($v['ev'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+    ];
+    try {
+        if ((int)$v['id'] > 0) {
+            db_execute('UPDATE site_visits SET started_at=?, last_at=?, source=?, campaign=?, keyword=?, device=?, entry_page=?, exit_page=?, pages=?, outcome=?, quote_id=?, events=? WHERE id = ?', [...$row, (int)$v['id']]);
+        } else {
+            db_execute('INSERT INTO site_visits (started_at, last_at, source, campaign, keyword, device, entry_page, exit_page, pages, outcome, quote_id, events) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', $row);
+            $v['id'] = (int)db_last_id();
+            // De temps en temps, ménage des visites trop anciennes.
+            if (random_int(1, 200) === 1) db_execute('DELETE FROM site_visits WHERE started_at < ?', [date('Y-m-d H:i:s', $now - VISIT_KEEP_DAYS * 86400)]);
+        }
+    } catch (Throwable $e) {}
+    $_SESSION['vis'] = $v;
+}
+
+/** Libellés et couleurs des résultats de visite. */
+function visit_outcome_labels(): array
+{
+    return [
+        'demande'  => ['✅ Demande envoyée', '#166534', '#dcfce7'],
+        'appel'    => ['📞 Clic sur le numéro', '#9a3412', '#ffedd5'],
+        'whatsapp' => ['💬 WhatsApp', '#065f46', '#d1fae5'],
+        'abandon'  => ['✍️ Formulaire commencé puis abandonné', '#92400e', '#fef3c7'],
+        'rien'     => ['🚪 Parti sans contact', '#475569', '#f1f5f9'],
+    ];
 }

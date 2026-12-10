@@ -1283,6 +1283,33 @@ if (!file_exists($_mf70)) {
     unset($_me);
 }
 unset($_mf70);
+// Auto-migration v15.71 (10/12/2026, demande du propriétaire) : une ligne par visite, anonyme,
+// pour voir sur quelle page partent les visiteurs qui ne contactent pas — voir visit_add().
+$_mf71 = __DIR__.'/../storage/.mig_v15_visites';
+if (!file_exists($_mf71)) {
+    try {
+        db_execute("CREATE TABLE IF NOT EXISTS site_visits (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            started_at DATETIME NOT NULL,
+            last_at DATETIME NOT NULL,
+            source VARCHAR(120) NOT NULL DEFAULT '',
+            campaign VARCHAR(80) NOT NULL DEFAULT '',
+            keyword VARCHAR(80) NOT NULL DEFAULT '',
+            device VARCHAR(20) NOT NULL DEFAULT '',
+            entry_page VARCHAR(150) NOT NULL DEFAULT '',
+            exit_page VARCHAR(150) NOT NULL DEFAULT '',
+            pages INT NOT NULL DEFAULT 0,
+            outcome VARCHAR(20) NOT NULL DEFAULT 'rien',
+            quote_id INT NULL,
+            events MEDIUMTEXT NULL,
+            INDEX idx_debut (started_at),
+            INDEX idx_resultat (outcome, started_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        @file_put_contents($_mf71, date('c'));
+    } catch (Throwable $_me) { error_log('Migration v15.71 : '.$_me->getMessage()); }
+    unset($_me);
+}
+unset($_mf71);
 // Textes des pages ville et métier × ville en base (table city_texts) : les pages des textes
 // d'origine absentes de la base y sont créées ; une page modifiée dans l'admin n'est pas touchée.
 if ((int)global_setting('city_texts_seed_v', '0') < CITY_TEXTS_SEED_V) {

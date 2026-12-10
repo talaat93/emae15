@@ -41,6 +41,7 @@ function admin_screens(): array
         ],
         'Croissance' => [
             'leads.php'        => ['📊 Suivi des demandes'],
+            'visits.php'       => ['🧭 Parcours des visiteurs'],
             'growth.php'       => ['🚀 Conversion & avis'],
             'contracts.php'    => ['🔧 Contrats d\'entretien'],
             'payments.php'     => ['💳 Paiements en ligne'],

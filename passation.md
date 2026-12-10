@@ -741,6 +741,16 @@ Règles posées par la mission de mise en cohérence du site. À respecter dans 
   v15.70 `.mig_v15_parcours`) puis vide la session. Rien n'est gardé sans demande.
 - Affichage : colonne « Origine » de `admin/quotes.php`, encart « 🧭 Parcours sur le site » de
   `admin/dossier.php`, 4 colonnes en fin d'export CSV. Mentions légales : paragraphe ajouté.
+- **Toutes les visites, anonymes** (même sans contact) : `visit_add()` tient la visite en cours
+  dans `$_SESSION['vis']` et l'écrit dans `site_visits` (migration v15.71 `.mig_v15_visites`) à
+  chaque évènement : provenance, appareil, page d'entrée et de sortie, nombre de pages, résultat
+  (`demande`, `appel`, `whatsapp`, `abandon` = formulaire commencé, `rien`), `quote_id`, frise JSON.
+  Ni nom, ni numéro, ni IP. Effacées après 90 jours (`VISIT_KEEP_DAYS`, ménage aléatoire à
+  l'insertion). Opposition : lien « Ne pas mesurer mes visites » des mentions légales (cookie
+  `emae_nomesure=1`, `visit_opted_out()`).
+- Écran **Croissance → 🧭 Parcours des visiteurs** (`admin/visits.php`) : pages où l'on part sans
+  contact (taux de sortie), provenance, pages d'arrivée, visites une par une (heure du clic sur le
+  numéro pour retrouver un appelant).
 - Test : `tests/test_parcours.php`.
 
 ## 5. Conventions de travail

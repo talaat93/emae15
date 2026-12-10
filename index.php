@@ -117,7 +117,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['form_type'] ?? '') === 'qu
     }
     $qId   = db_last_id();
     // Parcours de la visite (provenance, pages, clics) joint à la demande.
-    if (($qJourney = journey_take()) !== null) {
+    if (($qJourney = journey_take((int)$qId)) !== null) {
         try { db_execute('UPDATE quotes SET journey = ? WHERE id = ?', [json_encode($qJourney, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $qId]); }
         catch (Throwable $_qe) { error_log('[EMAE] parcours #'.$qId.' : '.$_qe->getMessage()); unset($_qe); }
     }
@@ -1591,7 +1591,12 @@ if ($route === 'mentions-legales' || $route === 'mentions_legales') {
   <p>Aucun cookie publicitaire ou de mesure d'audience tiers n'est utilisé.</p>
   <?php endif; unset($_ck); ?>
   <p>Nous comptons aussi les pages vues et les clics sur nos numéros, sans cookie et sans donnée personnelle (un compteur par jour et par page).</p>
-  <p>Quand vous nous envoyez une demande, nous enregistrons avec elle le parcours de votre visite : heure d'arrivée, provenance (annonce, recherche, lien), pages consultées et boutons cliqués. Cela nous sert uniquement à savoir comment vous nous avez trouvés. Ce parcours est gardé sur notre serveur, dans la session technique du site, et n'est conservé que si vous envoyez une demande. Il n'est transmis à personne.</p>
+  <p>Pour améliorer le site, nous enregistrons aussi, de façon anonyme, le déroulé de chaque visite : heure, provenance (annonce, recherche, lien), type d'appareil, pages consultées et boutons cliqués. Ni nom, ni numéro, ni adresse IP : la visite n'est reliée à vous que si vous nous envoyez une demande, pour savoir comment vous nous avez trouvés. Ces données restent sur notre serveur, ne sont transmises à personne et sont effacées au bout de 90 jours.
+    <a href="#" id="nomesure"><?= ($_COOKIE['emae_nomesure'] ?? '') === '1' ? 'Mesure désactivée pour ce navigateur — la réactiver' : 'Ne pas mesurer mes visites' ?></a></p>
+  <script>(function(){var a=document.getElementById('nomesure');if(!a)return;a.addEventListener('click',function(ev){ev.preventDefault();
+    var off=/(?:^|;\s*)emae_nomesure=1/.test(document.cookie);
+    document.cookie='emae_nomesure='+(off?'0;max-age=0':'1;max-age='+(395*86400))+';path=/;SameSite=Lax'+(location.protocol==='https:'?';Secure':'');
+    a.textContent=off?'Ne pas mesurer mes visites':'Mesure désactivée pour ce navigateur — la réactiver';});})();</script>
 
   <h2>Responsabilité</h2>
   <p><?= e(company_name()) ?> s'efforce d'assurer l'exactitude et la mise à jour des informations diffusées sur ce site. Toutefois, <?= e(company_name()) ?> ne peut garantir l'exactitude, la précision ou l'exhaustivité des informations mises à disposition sur ce site.</p>

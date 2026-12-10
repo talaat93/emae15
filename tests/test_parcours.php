@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 function db_fetch_all(string $s, array $p=[]): array { return []; }
 function db_fetch(string $s, array $p=[]): ?array { return null; }
-function db_execute(string $s, array $p=[]): void {}
+$GLOBALS['sql'] = [];
+function db_execute(string $s, array $p=[]): void { $GLOBALS['sql'][] = [$s, $p]; }
+function db_last_id(): int { return 41; }
 
 $_SERVER['SCRIPT_NAME']='/index.php';
 $R = dirname(__DIR__);
@@ -78,6 +80,39 @@ check('durée', journey_duration(65), '1 min');
 check('durée longue', journey_duration(3900), '1 h 05');
 $csv = quotes_csv([['id'=>1,'created_at'=>date('Y-m-d H:i:s'),'request_type'=>'devis','full_name'=>'A','phone'=>'06','message'=>'m','journey'=>json_encode(['t0'=>time(),'src'=>'Recherche Google','ev'=>[[time(),'visite','Recherche Google'],[time(),'page','/plomberie'],[time(),'appel','x']]])]]);
 check('colonnes du parcours', str_contains($csv, '"Origine de la visite"') && str_contains($csv, '"Recherche Google";"/plomberie";"1"'), true);
+
+echo "\n6. Visites anonymes (avec ou sans contact)\n";
+unset($_SESSION['jr'], $_SESSION['vis']); $GLOBALS['sql'] = [];
+$_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) Mobile';
+$_SERVER['REQUEST_URI'] = '/plomberie'; $_SERVER['HTTP_REFERER'] = 'https://www.google.fr/'; $_GET = [];
+journey_track_view('plomberie');
+check('visite créée', str_starts_with($GLOBALS['sql'][0][0] ?? '', 'INSERT INTO site_visits'), true);
+$row = $GLOBALS['sql'][0][1];
+check('provenance', $row[2], 'Recherche Google');
+check('appareil', $row[5], 'mobile');
+check('page d\'entrée', $row[6], '/plomberie');
+check('résultat : parti', $row[9], 'rien');
+$_SERVER['REQUEST_URI'] = '/tarifs'; $_SERVER['HTTP_REFERER'] = 'https://www.emaee.fr/plomberie';
+journey_track_view('tarifs');
+[$req, $p] = end($GLOBALS['sql']);
+check('même visite mise à jour', str_starts_with($req, 'UPDATE site_visits') && end($p) === 41, true);
+check('page de sortie', $p[7], '/tarifs');
+check('2 pages', $p[8], 2);
+journey_track_click('formulaire');
+check('formulaire commencé = abandon', end($GLOBALS['sql'])[1][9], 'abandon');
+journey_track_click('appel', '03 84');
+check('clic sur le numéro', end($GLOBALS['sql'])[1][9], 'appel');
+journey_take(88);
+$p = end($GLOBALS['sql'])[1];
+check('demande rattachée', [$p[9], $p[10]], ['demande', 88]);
+check('aucune donnée personnelle enregistrée', str_contains(json_encode($GLOBALS['sql']), '06 11'), false);
+$_COOKIE['emae_nomesure'] = '1'; $n = count($GLOBALS['sql']);
+journey_track_view('home');
+check('refus de mesure respecté', count($GLOBALS['sql']), $n);
+unset($_COOKIE['emae_nomesure']);
+check('résultats', [visit_outcome([[1,'page','/']]), visit_outcome([[1,'whatsapp','']])], ['rien', 'whatsapp']);
+check('tablette', visit_device('Mozilla/5.0 (iPad; CPU OS 17_0)'), 'tablette');
+check('ordinateur', visit_device('Mozilla/5.0 (Windows NT 10.0; Win64; x64)'), 'ordinateur');
 
 echo "\n";
 echo $fail === 0 ? "$pass assertions PASSENT\n" : "$fail ÉCHECS sur ".($pass+$fail)."\n";
