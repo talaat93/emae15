@@ -3,7 +3,7 @@ declare(strict_types=1);
 // Parcours du visiteur joint à sa demande : provenance, pages, clics.
 
 function db_fetch_all(string $s, array $p=[]): array { return []; }
-function db_fetch(string $s, array $p=[]): ?array { return null; }
+function db_fetch(string $s, array $p=[]): ?array { return $GLOBALS['fetch'] ?? null; }
 $GLOBALS['sql'] = [];
 function db_execute(string $s, array $p=[]): void { $GLOBALS['sql'][] = [$s, $p]; }
 function db_last_id(): int { return 41; }
@@ -113,6 +113,26 @@ unset($_COOKIE['emae_nomesure']);
 check('résultats', [visit_outcome([[1,'page','/']]), visit_outcome([[1,'whatsapp','']])], ['rien', 'whatsapp']);
 check('tablette', visit_device('Mozilla/5.0 (iPad; CPU OS 17_0)'), 'tablette');
 check('ordinateur', visit_device('Mozilla/5.0 (Windows NT 10.0; Win64; x64)'), 'ordinateur');
+
+echo "\n7. Une seule ligne par visiteur\n";
+unset($_SESSION['jr'], $_SESSION['vis']); $GLOBALS['sql'] = [];
+$_COOKIE['emae_v'] = 'abcdef0123456789';
+check('identifiant lu', visitor_id(false), 'abcdef0123456789');
+$_SERVER['REQUEST_URI'] = '/'; $_SERVER['HTTP_REFERER'] = ''; $_GET = [];
+journey_track_view('home');
+check('identifiant enregistré avec la visite', end($GLOBALS['sql'])[1][12], 'abcdef0123456789');
+// Session perdue : la visite récente du même navigateur continue au lieu d'en créer une autre.
+unset($_SESSION['vis'], $_SESSION['jr']); $GLOBALS['sql'] = [];
+$GLOBALS['fetch'] = ['id'=>7,'started_at'=>date('Y-m-d H:i:s', time()-600),'last_at'=>date('Y-m-d H:i:s', time()-300),'events'=>json_encode([[time()-600,'page','/']]),
+                     'source'=>'Recherche Google','campaign'=>'','keyword'=>'','device'=>'mobile','quote_id'=>null];
+$_SERVER['REQUEST_URI'] = '/tarifs'; $_SERVER['HTTP_REFERER'] = 'https://www.emaee.fr/';
+journey_track_view('tarifs');
+[$req, $p] = end($GLOBALS['sql']);
+check('pas de nouvelle ligne', str_starts_with($req, 'UPDATE site_visits') && end($p) === 7, true);
+check('provenance d\'origine gardée', $p[2], 'Recherche Google');
+check('pages cumulées', $p[8], 2);
+unset($GLOBALS['fetch']);
+check('identifiant douteux refusé', (function () { $_COOKIE['emae_v'] = "x'; DROP"; return preg_match('/^[a-f0-9]{16}$/', (string)$_COOKIE['emae_v']); })(), 0);
 
 echo "\n";
 echo $fail === 0 ? "$pass assertions PASSENT\n" : "$fail ÉCHECS sur ".($pass+$fail)."\n";

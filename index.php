@@ -1591,7 +1591,7 @@ if ($route === 'mentions-legales' || $route === 'mentions_legales') {
   <p>Aucun cookie publicitaire ou de mesure d'audience tiers n'est utilisé.</p>
   <?php endif; unset($_ck); ?>
   <p>Nous comptons aussi les pages vues et les clics sur nos numéros, sans cookie et sans donnée personnelle (un compteur par jour et par page).</p>
-  <p>Pour améliorer le site, nous enregistrons aussi, de façon anonyme, le déroulé de chaque visite : heure, provenance (annonce, recherche, lien), type d'appareil, pages consultées et boutons cliqués. Ni nom, ni numéro, ni adresse IP : la visite n'est reliée à vous que si vous nous envoyez une demande, pour savoir comment vous nous avez trouvés. Ces données restent sur notre serveur, ne sont transmises à personne et sont effacées au bout de 90 jours.
+  <p>Pour améliorer le site, nous enregistrons aussi, de façon anonyme, le déroulé de chaque visite : heure, provenance (annonce, recherche, lien), type d'appareil, pages consultées et boutons cliqués. Pour regrouper les visites d'une même personne, un cookie de mesure (« emae_v », 6 mois) contient un simple numéro tiré au hasard. Ni nom, ni numéro de téléphone, ni adresse IP : la visite n'est reliée à vous que si vous nous envoyez une demande, pour savoir comment vous nous avez trouvés. Ces données restent sur notre serveur, ne sont transmises à personne et sont effacées au bout de 90 jours.
     <a href="#" id="nomesure"><?= ($_COOKIE['emae_nomesure'] ?? '') === '1' ? 'Mesure désactivée pour ce navigateur — la réactiver' : 'Ne pas mesurer mes visites' ?></a></p>
   <script>(function(){var a=document.getElementById('nomesure');if(!a)return;a.addEventListener('click',function(ev){ev.preventDefault();
     var off=/(?:^|;\s*)emae_nomesure=1/.test(document.cookie);

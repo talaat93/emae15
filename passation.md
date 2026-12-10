@@ -748,7 +748,10 @@ Règles posées par la mission de mise en cohérence du site. À respecter dans 
   Ni nom, ni numéro, ni IP. Effacées après 90 jours (`VISIT_KEEP_DAYS`, ménage aléatoire à
   l'insertion). Opposition : lien « Ne pas mesurer mes visites » des mentions légales (cookie
   `emae_nomesure=1`, `visit_opted_out()`).
-- Écran **Croissance → 🧭 Parcours des visiteurs** (`admin/visits.php`) : pages où l'on part sans
+- Regroupement par personne : cookie anonyme `emae_v` (16 caractères au hasard, 6 mois,
+  `visitor_id()`, colonne `site_visits.visitor`, migration v15.72). Si la session est perdue,
+  `visit_resume()` continue la visite de moins de 30 min du même navigateur au lieu d'en créer une.
+- Écran **Croissance → 🧭 Parcours des visiteurs** (une ligne par visiteur, ses visites au clic) (`admin/visits.php`) : pages où l'on part sans
   contact (taux de sortie), provenance, pages d'arrivée, visites une par une (heure du clic sur le
   numéro pour retrouver un appelant).
 - Test : `tests/test_parcours.php`.

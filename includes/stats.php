@@ -233,6 +233,7 @@ function journey_add(string $type, string $text = '', bool $isLanding = false, a
 function journey_track_view(string $route = ''): void
 {
     if (!stats_should_count() || visit_opted_out()) return;
+    visitor_id();
     $uri = (string)($_SERVER['REQUEST_URI'] ?? '/');
     $ref = (string)($_SERVER['HTTP_REFERER'] ?? '');
     $own = (string)($_SERVER['HTTP_HOST'] ?? '');
@@ -355,6 +356,9 @@ function visit_outcome(array $events): string
 function visit_add(int $now, string $type, string $text, bool $isLanding, array $arrival, int $quoteId = 0): void
 {
     $v = is_array($_SESSION['vis'] ?? null) ? $_SESSION['vis'] : [];
+    $vid = visitor_id(false);
+    // Session perdue (expirée, navigateur rouvert) : la visite récente du même visiteur continue.
+    if (!$v && $vid !== '') $v = visit_resume($vid, $now);
     if (!$v || ($isLanding && $now - (int)($v['last'] ?? 0) > JOURNEY_NEW_VISIT) || ($type === 'page' && $now - (int)($v['last'] ?? 0) > JOURNEY_NEW_VISIT)) {
         $v = ['id' => 0, 't0' => $now, 'ev' => [],
               'src' => (string)($arrival['src'] ?? 'Suite d\'une visite précédente'),
@@ -370,18 +374,46 @@ function visit_add(int $now, string $type, string $text, bool $isLanding, array 
         date('Y-m-d H:i:s', $v['t0']), date('Y-m-d H:i:s', $now), mb_substr($v['src'], 0, 120), mb_substr($v['camp'], 0, 80), mb_substr($v['kw'], 0, 80),
         $v['dev'], (string)($pages[0][2] ?? ''), (string)(end($pages)[2] ?? ''), count($pages), visit_outcome($v['ev']),
         (int)($v['quote'] ?? 0) ?: null, json_encode($v['ev'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+        $vid !== '' ? $vid : null,
     ];
     try {
         if ((int)$v['id'] > 0) {
-            db_execute('UPDATE site_visits SET started_at=?, last_at=?, source=?, campaign=?, keyword=?, device=?, entry_page=?, exit_page=?, pages=?, outcome=?, quote_id=?, events=? WHERE id = ?', [...$row, (int)$v['id']]);
+            db_execute('UPDATE site_visits SET started_at=?, last_at=?, source=?, campaign=?, keyword=?, device=?, entry_page=?, exit_page=?, pages=?, outcome=?, quote_id=?, events=?, visitor=? WHERE id = ?', [...$row, (int)$v['id']]);
         } else {
-            db_execute('INSERT INTO site_visits (started_at, last_at, source, campaign, keyword, device, entry_page, exit_page, pages, outcome, quote_id, events) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', $row);
+            db_execute('INSERT INTO site_visits (started_at, last_at, source, campaign, keyword, device, entry_page, exit_page, pages, outcome, quote_id, events, visitor) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', $row);
             $v['id'] = (int)db_last_id();
             // De temps en temps, ménage des visites trop anciennes.
             if (random_int(1, 200) === 1) db_execute('DELETE FROM site_visits WHERE started_at < ?', [date('Y-m-d H:i:s', $now - VISIT_KEEP_DAYS * 86400)]);
         }
     } catch (Throwable $e) {}
     $_SESSION['vis'] = $v;
+}
+
+/**
+ * Identifiant anonyme du navigateur (cookie « emae_v », 6 mois, tiré au hasard) : il sert
+ * seulement à regrouper les visites d'une même personne. $create : le poser s'il manque.
+ */
+function visitor_id(bool $create = true): string
+{
+    $c = (string)($_COOKIE['emae_v'] ?? '');
+    if (preg_match('/^[a-f0-9]{16}$/', $c)) return $c;
+    if (!$create || visit_opted_out() || headers_sent()) return '';
+    $id = bin2hex(random_bytes(8));
+    setcookie('emae_v', $id, ['expires' => time() + 182 * 86400, 'path' => '/', 'secure' => true, 'httponly' => true, 'samesite' => 'Lax']);
+    $_COOKIE['emae_v'] = $id;
+    return $id;
+}
+
+/** Reprend la dernière visite de ce visiteur si elle date de moins de 30 minutes. */
+function visit_resume(string $vid, int $now): array
+{
+    try {
+        $r = db_fetch('SELECT * FROM site_visits WHERE visitor = ? AND last_at >= ? ORDER BY id DESC LIMIT 1', [$vid, date('Y-m-d H:i:s', $now - JOURNEY_NEW_VISIT)]);
+    } catch (Throwable $e) { $r = null; }
+    if (!$r) return [];
+    return ['id' => (int)$r['id'], 't0' => (int)strtotime((string)$r['started_at']), 'last' => (int)strtotime((string)$r['last_at']),
+            'ev' => (array)json_decode((string)$r['events'], true), 'src' => (string)$r['source'], 'camp' => (string)$r['campaign'],
+            'kw' => (string)$r['keyword'], 'dev' => (string)$r['device'], 'quote' => (int)($r['quote_id'] ?? 0)];
 }
 
 /** Libellés et couleurs des résultats de visite. */

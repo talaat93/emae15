@@ -1310,6 +1310,16 @@ if (!file_exists($_mf71)) {
     unset($_me);
 }
 unset($_mf71);
+// Auto-migration v15.72 (10/12/2026) : identifiant anonyme du navigateur, pour regrouper les
+// visites d'une même personne sur une seule ligne (cookie « emae_v », voir visitor_id()).
+$_mf72 = __DIR__.'/../storage/.mig_v15_visiteur';
+if (!file_exists($_mf72)) {
+    try { db_execute('ALTER TABLE site_visits ADD COLUMN visitor CHAR(16) NULL'); } catch (Throwable $_me) {}
+    try { db_execute('ALTER TABLE site_visits ADD INDEX idx_visiteur (visitor, last_at)'); } catch (Throwable $_me) {}
+    @file_put_contents($_mf72, date('c'));
+    unset($_me);
+}
+unset($_mf72);
 // Textes des pages ville et métier × ville en base (table city_texts) : les pages des textes
 // d'origine absentes de la base y sont créées ; une page modifiée dans l'admin n'est pas touchée.
 if ((int)global_setting('city_texts_seed_v', '0') < CITY_TEXTS_SEED_V) {
