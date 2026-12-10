@@ -682,15 +682,15 @@ Règles posées par la mission de mise en cohérence du site. À respecter dans 
 - **Données structurées** : une seule entité `ElectricalContractor`, `@id` = `/#entreprise`, sans
   adresse ni `aggregateRating` ; `areaServed` = départements du secteur réel ; `sameAs` = fiche Google.
 - **Mentions légales** : `legal_info()` (réglages globaux `ml_*`), siège parisien ≠ base de Dole.
-- **Cookies** : `consent_head_script()` / `render_consent_banner()` (`includes/render.php`). Aucune
-  balise Google avant accord (gtag n'existe pas, rien n'est mis en file), consentement v2 « default »
-  puis « update », choix gardé 6 mois (cookie `emae_consent`), retrait = cookies Google supprimés.
-  Conversions : clic `tel:` → libellés « appel » ; demande enregistrée → libellé « demande » sur la
-  page suivante, une fois, seulement si l'accord existait déjà. WhatsApp : événement GA seulement.
-  Le **mode consentement avancé** (balise chargée pour tous, signaux sans cookie pour ceux qui
-  refusent) a été en ligne du 10 au 11/12/2026, puis retiré à la demande du propriétaire, qui
-  veut le remettre plus tard : il suffit d'annuler le commit « Revert "Google Ads : mode
-  consentement avancé… » (`git revert` de ce retrait) et de relancer les tests.
+- **Cookies** : `consent_head_script()` / `render_consent_banner()` (`includes/render.php`).
+  Depuis le 10/12/2026 (choix du propriétaire : Google Ads ne voyait plus les conversions des
+  visiteurs qui refusent), **mode consentement v2 avancé** : gtag.js chargé pour tous, quatre
+  signaux « refusé » par défaut, `url_passthrough`, puis « update » selon le choix (cookie
+  `emae_consent`, 6 mois) ; retrait = cookies Google supprimés. Sans accord : aucun cookie Google,
+  signaux sans cookie seulement (Google modélise les conversions). Conversions : clic `tel:` →
+  libellés « appel » ; demande enregistrée → libellé « demande » sur la page suivante, une fois,
+  quel que soit le choix. Mentions légales mises à jour. Retiré quelques heures le 11/12 sur un
+  malentendu, remis le jour même : le propriétaire veut que Google reçoive le maximum.
   Polices hébergées sur le site (`assets/fonts`, `assets/css/fonts.css`) : plus de Google Fonts.
 - **Formulaires** : plus aucun envoi avant le clic (`partial_enabled()` renvoie false, le serveur
   répond 410 aux anciens envois). Encart « Être rappelé » = rappel express (téléphone + code postal).
