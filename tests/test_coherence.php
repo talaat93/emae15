@@ -60,7 +60,7 @@ check('repli neutre', claim_clean('Moins de 2h en urgence'), intervention_terms_
 echo "\n2. Consentement : mode avancé (aucun cookie sans accord, conversions signalées)\n";
 check('sans identifiant Google : pas de script', consent_head_script('', '', '', '', false), '');
 set('google_ads_id', 'AW-18088003287'); set('google_ads_conversion_label', 'A6nGCOCx4bIcENeNhLFD');
-$h = consent_head_script('', 'AW-18088003287', 'A6nGCOCx4bIcENeNhLFD', 'dpCcCNG397IcENeNhLFD', true);
+$h = str_replace("\r", '', consent_head_script('', 'AW-18088003287', 'A6nGCOCx4bIcENeNhLFD', 'dpCcCNG397IcENeNhLFD', true));
 check('pas de balise gtag.js écrite en dur', str_contains($h, '<script async src="https://www.googletagmanager.com'), false);
 check('gtag défini une seule fois', substr_count($h, 'window.gtag=function'), 1);
 $iDef = strpos($h, "'consent','default'"); $iUpd = strpos($h, "gtag('consent','update',sig(c))"); $iCfg = strpos($h, "gtag('config'"); $iLoad = strpos($h, 's.src=');
