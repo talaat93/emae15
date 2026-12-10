@@ -57,17 +57,19 @@ check('aucun délai publié : « Rappel rapide »', callback_promise_short(), 'R
 set('callback_delay', '5 minutes');
 check('repli neutre', claim_clean('Moins de 2h en urgence'), intervention_terms_text());
 
-echo "\n2. Consentement : rien de Google avant l'accord\n";
+echo "\n2. Consentement : mode avancé (aucun cookie sans accord, conversions signalées)\n";
 check('sans identifiant Google : pas de script', consent_head_script('', '', '', '', false), '');
 set('google_ads_id', 'AW-18088003287'); set('google_ads_conversion_label', 'A6nGCOCx4bIcENeNhLFD');
 $h = consent_head_script('', 'AW-18088003287', 'A6nGCOCx4bIcENeNhLFD', 'dpCcCNG397IcENeNhLFD', true);
-check('pas de balise gtag.js écrite dans la page', str_contains($h, '<script async src="https://www.googletagmanager.com'), false);
-check('gtag n\'est défini que dans le chargeur', substr_count($h, 'window.gtag=function'), 1);
-check('chargé seulement si un choix est lu', str_contains($h, 'var c=read();') && str_contains($h, 'if(c)window.emaeLoadTags(c);'), true);
-$iDef = strpos($h, "'consent','default'"); $iUpd = strpos($h, "'consent','update'"); $iCfg = strpos($h, "gtag('config'"); $iLoad = strpos($h, 's.src=');
-check('ordre : default → update → config → chargement', $iDef !== false && $iDef < $iUpd && $iUpd < $iCfg && $iCfg < $iLoad, true);
+check('pas de balise gtag.js écrite en dur', str_contains($h, '<script async src="https://www.googletagmanager.com'), false);
+check('gtag défini une seule fois', substr_count($h, 'window.gtag=function'), 1);
+$iDef = strpos($h, "'consent','default'"); $iUpd = strpos($h, "gtag('consent','update',sig(c))"); $iCfg = strpos($h, "gtag('config'"); $iLoad = strpos($h, 's.src=');
+check('ordre : default → choix lu → config → chargement', $iDef !== false && $iDef < $iUpd && $iUpd < $iCfg && $iCfg < $iLoad, true);
 check('consentement v2 : quatre signaux refusés par défaut', str_contains($h, "ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied'"), true);
-check('pas de rattrapage de conversion sans accord préalable', str_contains($h, 'T.conv=false; /* sans accord'), true);
+check('balise chargée même sans choix', str_contains($h, "var c=read();if(c)gtag('consent','update',sig(c));") && !str_contains($h, 'if(loaded'), true);
+check('conversion « demande » envoyée sans condition d\'accord', str_contains($h, "if(T.conv){\n    if(T.ads&&T.quote)gtag('event','conversion'"), true);
+check('libellé de la demande transmis', str_contains($h, '"quote":"dpCcCNG397IcENeNhLFD"'), true);
+check('clic d\'annonce gardé sans cookie', str_contains($h, "gtag('set','url_passthrough',true)"), true);
 check('identifiant invalide refusé', consent_tags()['ads'], 'AW-18088003287');
 set('google_ads_id', 'AW-<script>');
 check('identifiant douteux : rien', consent_head_script('', '', '', '', false), '');

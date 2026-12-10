@@ -49,12 +49,13 @@ function consent_tags(): array
 }
 
 /**
- * Script de tête : définit le chargeur des balises Google, et ne l'appelle que si le
- * visiteur a déjà accepté. Ordre exigé par le mode consentement v2 : « default »
- * (tout refusé), « update » (le choix), puis config et chargement de gtag.js.
- * Avant un accord, gtag n'existe pas : aucun événement n'est mis en file, donc rien
- * n'est rejoué à l'acceptation. La conversion « demande envoyée » n'est envoyée que
- * si l'accord publicité est déjà donné sur la page qui suit l'envoi.
+ * Script de tête des balises Google, en mode consentement v2 « avancé » (choix du
+ * propriétaire, 10/12/2026 : Google Ads doit voir les demandes et appels de tous les
+ * visiteurs). gtag.js est chargé pour tout le monde, avec les quatre signaux « refusé »
+ * par défaut ; le choix du bandeau les met à jour. Sans accord, Google ne dépose aucun
+ * cookie et ne reçoit que des signaux sans cookie, qui lui servent à compter et estimer
+ * les conversions. La conversion « demande envoyée » part sur la page qui suit l'envoi,
+ * une fois, que le visiteur ait accepté ou non.
  */
 function consent_head_script(string $gaId, string $adsId, string $callLabels, string $quoteLabel, bool $quoteConv): string
 {
@@ -70,31 +71,24 @@ function consent_head_script(string $gaId, string $adsId, string $callLabels, st
     ];
     $js = <<<'JS'
 (function(){
-  var T=__CFG__;window.emaeTags=T;window.emaeAdsOk=false;window.emaeStatsOk=false;
+  var T=__CFG__;window.emaeTags=T;
   function read(){var m=document.cookie.match(/(?:^|;\s*)emae_consent=([^;]*)/);if(!m)return null;var v=decodeURIComponent(m[1]);if(v.indexOf('v1')!==0)return null;return{stats:/stats=1/.test(v),ads:/ads=1/.test(v)};}
+  function sig(c){var a=c.ads?'granted':'denied';return{ad_storage:a,ad_user_data:a,ad_personalization:a,analytics_storage:c.stats?'granted':'denied'};}
   window.emaeConsentRead=read;
-  var loaded=false;
-  window.emaeLoadTags=function(c){
-    if(loaded||!c)return;
-    var ids=[];if(c.stats&&T.ga)ids.push(T.ga);if(c.ads&&T.ads)ids.push(T.ads);
-    if(!ids.length)return;
-    loaded=true;
-    window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments);};
-    gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied'});
-    gtag('consent','update',{ad_storage:c.ads?'granted':'denied',ad_user_data:c.ads?'granted':'denied',ad_personalization:c.ads?'granted':'denied',analytics_storage:c.stats?'granted':'denied'});
-    gtag('js',new Date());
-    ids.forEach(function(id){gtag('config',id);});
-    window.emaeAdsOk=!!(c.ads&&T.ads);window.emaeStatsOk=!!(c.stats&&T.ga);
-    if(T.conv){
-      if(window.emaeAdsOk&&T.quote)gtag('event','conversion',{send_to:T.ads+'/'+T.quote});
-      if(window.emaeStatsOk)gtag('event','generate_lead',{event_category:'lead',event_label:'demande_enregistree'});
-    }
-    T.conv=false;
-    var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(ids[0]);document.head.appendChild(s);
-  };
-  var c=read();
-  if(c)window.emaeLoadTags(c);
-  T.conv=false; /* sans accord déjà donné : pas de rattrapage de la conversion */
+  window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments);};
+  gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',wait_for_update:500});
+  gtag('set','url_passthrough',true); /* sans cookie, le clic sur l'annonce suit le visiteur dans l'adresse des pages */
+  var c=read();if(c)gtag('consent','update',sig(c));
+  /* Appelé par le bandeau quand le visiteur fait son choix. */
+  window.emaeLoadTags=function(c){if(c)gtag('consent','update',sig(c));};
+  window.emaeAdsOk=!!T.ads;window.emaeStatsOk=!!T.ga;
+  gtag('js',new Date());
+  [T.ga,T.ads].forEach(function(id){if(id)gtag('config',id);});
+  if(T.conv){
+    if(T.ads&&T.quote)gtag('event','conversion',{send_to:T.ads+'/'+T.quote});
+    if(T.ga)gtag('event','generate_lead',{event_category:'lead',event_label:'demande_enregistree'});
+  }
+  var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(T.ads||T.ga);document.head.appendChild(s);
 })();
 JS;
     return '<script>'.str_replace('__CFG__', (string)json_encode($cfg, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP), $js).'</script>';
@@ -208,10 +202,8 @@ function render_head(array $meta): void
     echo theme_css_variables();
     // Schema.org
     echo '<script type="application/ld+json">'.schema_local_business().'</script>';
-    // Google Analytics + Ads : rien n'est chargé avant le choix du visiteur (bandeau cookies).
-    // Voir consent_head_script() : mode consentement v2 « refusé » par défaut, puis mise à jour
-    // selon le choix, puis seulement chargement de gtag.js. Aucun événement n'est mis en file
-    // pendant un refus : rien n'est rejoué si le visiteur accepte plus tard.
+    // Google Analytics + Ads en mode consentement avancé : voir consent_head_script().
+    // Sans accord, aucun cookie Google ; les conversions sont tout de même signalées (sans cookie).
     $quoteConv = !empty($_SESSION['quote_conversion']);
     unset($_SESSION['quote_conversion']);   // une seule fois : ni rechargement ni retour arrière ne la renvoient
     echo consent_head_script($gaId, $gAdsId, $gAdsCv, $gAdsQuote, $quoteConv);
