@@ -706,6 +706,25 @@ Règles posées par la mission de mise en cohérence du site. À respecter dans 
 - Tests : `test_coherence.php`, `test_coherence_migration.php` (base reproduisant le site du
   10/11/2026), et dans le bac à sable : `cdp_consent.mjs` (navigateur, requêtes réseau).
 
+## 4septies. Demandes : export CSV et blocage des robots (10 décembre 2026)
+
+- **Export CSV** : `admin/quotes_export.php` (droits de `quotes.php`), fichier construit par
+  `quotes_csv()` dans `includes/helpers.php` (UTF-8 avec BOM, séparateur « ; », cellules
+  commençant par = + - @ neutralisées). Bouton en haut de **Demandes & interventions**.
+- **Robots et hameçonnage** : des robots glissaient un lien dans le nom ou le message avec
+  l'e-mail d'une victime ; le mail de confirmation (« Bonjour [nom] ») et le SMS d'accusé
+  relayaient alors le lien depuis notre adresse. `quote_spam_reason()` repère un lien web
+  (`text_has_link()`), le champ piège `website`, un nom de plus de 80 caractères, ou un envoi
+  moins de 2 s après l'affichage (champ caché `ft` signé avec le jeton CSRF, `quote_time_field()`).
+- Une demande bloquée est **enregistrée quand même** (statut `spam`, archivée, raison dans
+  `notes_admin`, via `quote_mark_spam()`), sans mail, SMS, alerte ni contact Google ; le
+  visiteur voit le message de succès habituel. `send_quote_confirmation_to_client()` et le SMS
+  client refusent aussi tout contenu suspect, quel que soit l'appelant.
+- Admin : section « Demandes indésirables bloquées » (récupération, suppression après 30 jours)
+  et bandeau « Mettre de côté » pour les anciennes demandes suspectes. Le tableau de bord et
+  `admin/leads.php` ignorent le statut `spam`. Test : `tests/test_anti_spam.php`.
+- Si les robots passent quand même : ajouter Cloudflare Turnstile au formulaire.
+
 ## 5. Conventions de travail
 
 Elles viennent du propriétaire du site et ont été confirmées plusieurs fois.
