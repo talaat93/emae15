@@ -408,6 +408,9 @@ function render_footer(): void
   var url  = <?= json_encode(url_for('api/track.php'), JSON_UNESCAPED_SLASHES) ?>;
   var vus  = Object.create(null);
   function send(e, l){
+    // Les mêmes actions partent aussi vers Google Analytics (mode consentement : sans cookie si refus).
+    if (window.gtag && window.emaeStatsOk && (e === 'clic' || e === 'formulaire'))
+      gtag('event', e === 'clic' ? 'cta_click' : 'form_start', {event_category: 'engagement', event_label: (l || '').replace(/\s+/g, ' ').trim().slice(0, 60)});
     try {
       var d = new FormData(); d.append('e', e); d.append('z', zone); d.append('l', (l || '').replace(/\s+/g, ' ').trim().slice(0, 60));
       if (navigator.sendBeacon) navigator.sendBeacon(url, d);
