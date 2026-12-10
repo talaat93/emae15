@@ -1258,6 +1258,22 @@ if (!file_exists($_mf68)) {
     unset($_me);
 }
 unset($_mf68);
+// Auto-migration v15.69 (10/12/2026, demande du propriétaire) : les clics sur un numéro du site
+// sont envoyés à la nouvelle action Google Ads « Appel depuis le site (clic sur le numéro) »
+// (id 7939301218, secondaire) au lieu de « Annonce Appel Direct », une action de type « clic
+// sur le numéro de l'annonce ». Remplacé seulement si le réglage est vide ou garde l'ancien libellé.
+$_mf69 = __DIR__.'/../storage/.mig_v15_appel_site';
+if (!file_exists($_mf69)) {
+    try {
+        db_execute("INSERT INTO settings (setting_key, setting_value) VALUES ('google_ads_conversion_label', 'z5zICOK-4MkdENeNhLFD')
+                    ON DUPLICATE KEY UPDATE setting_value = IF(TRIM(COALESCE(setting_value, '')) IN ('', 'A6nGCOCx4bIcENeNhLFD'), VALUES(setting_value), setting_value)");
+        settings_cache(true);
+        @file_put_contents($_mf69, date('c'));
+    }
+    catch (Throwable $_me) { error_log('Migration v15.69 : '.$_me->getMessage()); }
+    unset($_me);
+}
+unset($_mf69);
 // Textes des pages ville et métier × ville en base (table city_texts) : les pages des textes
 // d'origine absentes de la base y sont créées ; une page modifiée dans l'admin n'est pas touchée.
 if ((int)global_setting('city_texts_seed_v', '0') < CITY_TEXTS_SEED_V) {
