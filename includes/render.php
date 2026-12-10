@@ -628,7 +628,7 @@ function render_quote_form(array $cards, string $source = 'form', string $type =
   <input type="hidden" name="request_type" value="rappel">
   <input type="hidden" name="source" value="<?= e($source) ?>">
   <?php if ($pageTrade !== '' && isset(service_trade_defaults()[$pageTrade])): ?><input type="hidden" name="service_type" value="<?= e(service_trade_defaults()[$pageTrade]['label']) ?>"><?php endif; ?>
-  <input type="text" name="website" value="" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <?= quote_time_field() ?><input type="text" name="website" value="" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
   <div class="f-row">
     <label class="f-field"><span class="f-label">Téléphone *</span><input class="f-input" type="tel" name="phone" placeholder="06 00 00 00 00" autocomplete="tel" inputmode="tel" pattern="[0-9 +.()-]{9,20}" required></label>
     <label class="f-field"><span class="f-label">Code postal *</span><input class="f-input" type="text" name="postal_code" placeholder="<?= e($cpExemple) ?>" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" required></label>
@@ -646,7 +646,7 @@ function render_quote_form(array $cards, string $source = 'form', string $type =
   <input type="hidden" name="form_type" value="quote">
   <input type="hidden" name="request_type" value="<?= e(quote_request_type($type)) ?>">
   <input type="hidden" name="source" value="<?= e($source) ?>">
-  <input type="text" name="website" value="" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <?= quote_time_field() ?><input type="text" name="website" value="" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
   <div class="f-row">
     <label class="f-field"><span class="f-label">Nom complet *</span><input class="f-input" type="text" name="full_name" placeholder="Votre nom" autocomplete="name" required></label>
     <label class="f-field"><span class="f-label">Téléphone *</span><input class="f-input" type="tel" name="phone" placeholder="06 00 00 00 00" autocomplete="tel" inputmode="tel" required></label>

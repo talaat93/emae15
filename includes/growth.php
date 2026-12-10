@@ -338,6 +338,7 @@ function quote_after_submit_messages(array $q): void
         }
         // Accusé de réception au client : mobile seulement, une fois par jour et par numéro.
         if (growth_on('auto_sms_client_enabled') && sms_configured() && phone_is_mobile_fr($phone)
+            && quote_spam_reason($q) === ''
             && auto_message_recent('accuse', $phone, 24) === 0
             && auto_message_today('accuse') < max(1, (int)growth_get('auto_sms_daily_cap'))) {
             $txt = growth_fill(growth_get('auto_sms_client_text'), ['nom' => quote_first_name((string)($q['full_name'] ?? ''))]);

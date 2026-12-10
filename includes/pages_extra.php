@@ -217,7 +217,7 @@ function render_page_rdv(): void
     <input type="hidden" name="form_type" value="quote">
     <input type="hidden" name="request_type" value="rdv">
     <input type="hidden" name="source" value="rendez-vous">
-    <input type="text" name="website" value="" class="hp" tabindex="-1" autocomplete="off">
+    <?= quote_time_field() ?><input type="text" name="website" value="" class="hp" tabindex="-1" autocomplete="off">
     <h2 class="px-form-title">1. Choisissez un créneau</h2>
     <div class="px-slots">
       <?php foreach ($days as $day): ?>

@@ -22,9 +22,9 @@ $since = date('Y-m-d 00:00:00', time() - ($days - 1) * 86400);
 try {
     $quotes = db_fetch_all("SELECT q.id, q.created_at, q.request_type, q.source, q.service_type, q.postal_code, q.status,
                                    (SELECT COUNT(*) FROM interventions i WHERE i.quote_id = q.id) AS nb_iv
-                            FROM quotes q WHERE q.created_at >= ? ORDER BY q.id", [$since]);
+                            FROM quotes q WHERE q.status <> 'spam' AND q.created_at >= ? ORDER BY q.id", [$since]);
 } catch (Throwable $e) {
-    $quotes = db_fetch_all('SELECT id, created_at, request_type, source, service_type, postal_code, status, 0 AS nb_iv FROM quotes WHERE created_at >= ?', [$since]);
+    $quotes = db_fetch_all('SELECT id, created_at, request_type, source, service_type, postal_code, status, 0 AS nb_iv FROM quotes WHERE status <> \'spam\' AND created_at >= ?', [$since]);
 }
 
 /** Libellé lisible de la provenance d'une demande. */
@@ -64,7 +64,7 @@ $calls = stats_event_total('appel', $days);
 $wa    = stats_event_total('whatsapp', $days);
 $views = stats_views_total($days);
 $prevSince = date('Y-m-d 00:00:00', time() - (2 * $days - 1) * 86400);
-try { $prev = (int)(db_fetch('SELECT COUNT(*) AS n FROM quotes WHERE created_at >= ? AND created_at < ?', [$prevSince, $since])['n'] ?? 0); } catch (Throwable $e) { $prev = 0; }
+try { $prev = (int)(db_fetch("SELECT COUNT(*) AS n FROM quotes WHERE status <> 'spam' AND created_at >= ? AND created_at < ?", [$prevSince, $since])['n'] ?? 0); } catch (Throwable $e) { $prev = 0; }
 
 $table = static function (string $title, array $rows, string $col = 'Provenance'): void {
     uasort($rows, static fn(array $a, array $b): int => $b[0] <=> $a[0]);

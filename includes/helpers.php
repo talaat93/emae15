@@ -1206,6 +1206,58 @@ const QUOTE_MAIL_ATTACH_MAX_MB = 10;
 /** rappel, devis, rdv (rendez-vous en ligne) ou entretien (contrat d'entretien) ; tout le reste = devis. */
 function quote_request_type(string $raw): string { return in_array($raw, ['rappel', 'rdv', 'entretien'], true) ? $raw : 'devis'; }
 
+/**
+ * Lien web dans un texte : http(s)://, www., ou un domaine nu aux extensions
+ * prisées des arnaques (.com, .xyz, .ru, t.me…). Les adresses e-mail ne comptent pas.
+ */
+function text_has_link(string $s): bool
+{
+    $s = (string)preg_replace('/[^\s@]+@[^\s@]+\.[a-z]{2,}/i', ' ', $s);
+    return (bool)preg_match('~(?:h[tx]{2}ps?\s*:|www\s*\.|\b[a-z0-9-]+\s*\.\s*(?:com|net|org|info|biz|xyz|top|site|online|club|ru|cn|io|me|ly|link|click|shop|store|app|live|icu|pw|su|tk|ml|ga|cf|gq|cc|ws|buzz|win|vip|bond|sbs|cfd|lol|work|rest|cyou|monster|today|life|world)(?![a-z0-9-]))~i', $s);
+}
+
+/** Champ caché qui date l'affichage du formulaire (signé : un robot ne peut pas l'antidater). */
+function quote_time_field(): string
+{
+    $t = (string)time();
+    return '<input type="hidden" name="ft" value="'.$t.'.'.substr(hash_hmac('sha256', $t, csrf_token()), 0, 16).'">';
+}
+
+/** Secondes entre l'affichage du formulaire et l'envoi, null si le champ est absent ou faux. */
+function quote_form_age(string $ft): ?int
+{
+    if (!preg_match('/^(\d{9,11})\.([a-f0-9]{16})$/', $ft, $m)) return null;
+    if (!hash_equals(substr(hash_hmac('sha256', $m[1], csrf_token()), 0, 16), $m[2])) return null;
+    return time() - (int)$m[1];
+}
+
+/**
+ * Demande envoyée par un robot ? Renvoie la raison, ou '' pour une vraie demande.
+ * Les robots glissent un lien d'hameçonnage dans le nom ou le message, avec l'e-mail
+ * d'une victime : sans ce filtre, c'est le site qui lui enverrait le lien.
+ */
+function quote_spam_reason(array $d, ?int $ageSeconds = null): string
+{
+    if (trim((string)($d['website'] ?? '')) !== '') return 'champ piège rempli';
+    if ($ageSeconds !== null && $ageSeconds < 2) return 'formulaire envoyé en '.max(0, $ageSeconds).' s';
+    $labels = ['full_name' => 'le nom', 'message' => 'le message', 'service_type' => 'le service', 'city' => 'la ville', 'address' => 'l\'adresse', 'postal_code' => 'le code postal', 'phone' => 'le téléphone', 'urgency' => 'l\'urgence'];
+    foreach ($labels as $k => $lib) {
+        if (text_has_link((string)($d[$k] ?? ''))) return 'lien web dans '.$lib;
+    }
+    if (mb_strlen(trim((string)($d['full_name'] ?? ''))) > 80) return 'nom anormalement long';
+    return '';
+}
+
+/** Range une demande indésirable : archivée, statut « spam », raison notée pour l'administrateur. */
+function quote_mark_spam(int $id, string $reason): void
+{
+    if ($id <= 0) return;
+    try {
+        db_execute("UPDATE quotes SET status = 'spam', archived = 1, notes_admin = ? WHERE id = ?",
+            ['Bloquée automatiquement ('.date('d/m/Y H:i').') : '.$reason, $id]);
+    } catch (Throwable $e) { error_log('[EMAE] demande #'.$id.' indésirable : '.$e->getMessage()); }
+}
+
 /** Présentation de chaque type : expéditeur du mail, couleur, bandeau, début d'objet, étiquette. */
 function quote_type_info(string $type): array
 {
@@ -1467,6 +1519,8 @@ function send_quote_confirmation_to_client(array $data): bool
 {
     $email = trim($data['email'] ?? '');
     if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) return false;
+    // Jamais de lien saisi par un inconnu dans un mail parti de notre adresse.
+    if (quote_spam_reason($data) !== '') return false;
 
     $name       = trim($data['full_name']    ?? '');
     $phone      = trim($data['phone']        ?? '');
@@ -2782,6 +2836,7 @@ function intervention_status_config(): array
     // Ordre = ordre du circuit (voir includes/workflow.php). Les anciens codes restent reconnus.
     return [
         'nouveau'           => ['label' => 'Nouveau',              'color' => '#3b82f6', 'bg' => 'rgba(59,130,246,.15)'],
+        'spam'              => ['label' => 'Indésirable',          'color' => '#991b1b', 'bg' => 'rgba(153,27,27,.12)'],
         'a_assigner'        => ['label' => 'À assigner',           'color' => '#6366f1', 'bg' => 'rgba(99,102,241,.15)'],
         'confirmé'          => ['label' => 'Confirmé',             'color' => '#8b5cf6', 'bg' => 'rgba(139,92,246,.15)'],
         'assigné'           => ['label' => 'Assignée',             'color' => '#f59e0b', 'bg' => 'rgba(245,158,11,.15)'],

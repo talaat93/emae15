@@ -14,8 +14,8 @@ function tdb_compte(string $sql, array $p = []): int
     catch (Throwable $e) { return 0; }
 }
 
-$demandesPeriode = tdb_compte('SELECT COUNT(*) AS n FROM quotes WHERE created_at > (NOW() - INTERVAL ? DAY)', [$J]);
-$demandesAvant   = tdb_compte('SELECT COUNT(*) AS n FROM quotes WHERE created_at > (NOW() - INTERVAL ? DAY) AND created_at <= (NOW() - INTERVAL ? DAY)', [$J * 2, $J]);
+$demandesPeriode = tdb_compte("SELECT COUNT(*) AS n FROM quotes WHERE status <> 'spam' AND created_at > (NOW() - INTERVAL ? DAY)", [$J]);
+$demandesAvant   = tdb_compte("SELECT COUNT(*) AS n FROM quotes WHERE status <> 'spam' AND created_at > (NOW() - INTERVAL ? DAY) AND created_at <= (NOW() - INTERVAL ? DAY)", [$J * 2, $J]);
 $nouvelles       = tdb_compte("SELECT COUNT(*) AS n FROM quotes WHERE status = 'nouveau'");
 $urgentes        = tdb_compte("SELECT COUNT(*) AS n FROM quotes WHERE status = 'nouveau' AND urgency <> 'Normale'");
 
@@ -27,13 +27,13 @@ $appelsAvant = stats_event_total('appel', $J, $J);
 $tauxDemandes = $vues > 0 ? round(($demandesPeriode / $vues) * 100, 1) : null;
 $tauxAppels   = $vues > 0 ? round(($appels / $vues) * 100, 1) : null;
 
-try { $dernieres = db_fetch_all('SELECT * FROM quotes ORDER BY created_at DESC LIMIT 8'); }
+try { $dernieres = db_fetch_all("SELECT * FROM quotes WHERE status <> 'spam' ORDER BY created_at DESC LIMIT 8"); }
 catch (Throwable $e) { $dernieres = []; }
 
 try {
     $parService = db_fetch_all(
         'SELECT COALESCE(NULLIF(service_type,\'\'),\'Non précisé\') AS s, COUNT(*) AS n FROM quotes
-         WHERE created_at > (NOW() - INTERVAL ? DAY) GROUP BY s ORDER BY n DESC LIMIT 6', [$J]);
+         WHERE status <> \'spam\' AND created_at > (NOW() - INTERVAL ? DAY) GROUP BY s ORDER BY n DESC LIMIT 6', [$J]);
 } catch (Throwable $e) { $parService = []; }
 
 $topPages   = stats_top_pages($J, 8);

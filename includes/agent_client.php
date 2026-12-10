@@ -972,6 +972,11 @@ function agent_followup_submit(array $p, array $files): array
     $data = ['full_name' => $f('full_name'), 'phone' => $f('phone', 30), 'email' => $f('email'), 'city' => $f('city'), 'address' => $f('address'), 'postal_code' => $f('postal_code', 10),
              'service_type' => $f('service_type', 80), 'message' => $msg, 'urgency' => 'Normale', 'source' => 'suite-appel', 'quote_id' => $qId,
              'request_type' => 'devis', 'photos' => $photos['files'], 'photos_refused' => $photos['refused'], 'slot_label' => ''];
+    // Robot avec un lien d'hameçonnage : rangé à part, sans alerte ni contact Google.
+    if (($spam = quote_spam_reason($data)) !== '') {
+        quote_mark_spam((int)$qId, $spam);
+        return ['ok' => true, 'error' => '', 'quote_id' => 0, 'refused' => $photos['refused']];
+    }
     if (function_exists('send_quote_notification')) send_quote_notification($data);
     agent_log('formulaire reçu', 'suite à votre appel', $data['full_name'].' — '.$data['city'], null);
     agent_tg_text("📝 <b>Formulaire « suite à votre appel » rempli</b>\n".e($data['full_name']).' · '.e($data['phone']).' · '.e(trim($data['postal_code'].' '.$data['city']))

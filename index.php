@@ -81,6 +81,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['form_type'] ?? '') === 'qu
     $sv=$_POST['service_type']??''; $mg=$_POST['message']??'';
     $ur=$_POST['urgency']??'Normale'; $so=$_POST['source']??'';
     $qType = quote_request_type((string)($_POST['request_type'] ?? ''));
+    // Robot (lien d'hameçonnage, envoi instantané) : la demande est gardée à part, sans aucun mail ni SMS.
+    $qSpam = quote_spam_reason($_POST, quote_form_age((string)($_POST['ft'] ?? '')));
     // Rendez-vous en ligne : le créneau est revérifié ici (il a pu se remplir entre-temps).
     $bDate = null; $bSlot = null; $bLabel = '';
     if ($qType === 'rdv') {
@@ -120,6 +122,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['form_type'] ?? '') === 'qu
             [$qType, $qPhotos['files'] ? json_encode($qPhotos['files']) : null, $qId]);
         if ($bLabel !== '') db_execute('UPDATE quotes SET preferred_date = ?, preferred_slot = ? WHERE id = ?', [$bDate, $bSlot, $qId]);
     } catch (Throwable $_qe) { error_log('[EMAE] demande #'.$qId.' : '.$_qe->getMessage()); unset($_qe); }
+    if ($qSpam !== '') {
+        quote_mark_spam((int)$qId, $qSpam);
+        // Même réponse qu'une vraie demande : le robot n'apprend rien.
+        flash('success', quote_form_options()['success_message']);
+        redirect_to(route_url($route));
+    }
     $qData=['full_name'=>$fn,'phone'=>$ph,'email'=>$em,'city'=>$ci,'address'=>$ad,'postal_code'=>$pc,'service_type'=>$sv,'message'=>$mg,'urgency'=>$ur,'source'=>$so,
             'quote_id'=>$qId,'request_type'=>$qType,'photos'=>$qPhotos['files'],'photos_refused'=>$qPhotos['refused'],'slot_label'=>$bLabel];
     send_quote_notification($qData);
@@ -1015,7 +1023,7 @@ if ($route === 'contact') {
       <input type="hidden" name="form_type" value="quote">
       <input type="hidden" name="request_type" value="devis">
       <input type="hidden" name="source" value="contact_page">
-      <input type="text" name="website" value="" class="hp" tabindex="-1" autocomplete="off">
+      <?= quote_time_field() ?><input type="text" name="website" value="" class="hp" tabindex="-1" autocomplete="off">
       <div class="cf-row">
         <label class="cf-label">Nom complet *<input class="cf-input" type="text" name="full_name" placeholder="Votre nom" required></label>
         <label class="cf-label">Téléphone *<input class="cf-input" type="tel" name="phone" placeholder="06 00 00 00 00" required></label>
