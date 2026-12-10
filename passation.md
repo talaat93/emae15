@@ -687,6 +687,10 @@ Règles posées par la mission de mise en cohérence du site. À respecter dans 
   puis « update », choix gardé 6 mois (cookie `emae_consent`), retrait = cookies Google supprimés.
   Conversions : clic `tel:` → libellés « appel » ; demande enregistrée → libellé « demande » sur la
   page suivante, une fois, seulement si l'accord existait déjà. WhatsApp : événement GA seulement.
+  Le **mode consentement avancé** (balise chargée pour tous, signaux sans cookie pour ceux qui
+  refusent) a été en ligne du 10 au 11/12/2026, puis retiré à la demande du propriétaire, qui
+  veut le remettre plus tard : il suffit d'annuler le commit « Revert "Google Ads : mode
+  consentement avancé… » (`git revert` de ce retrait) et de relancer les tests.
   Polices hébergées sur le site (`assets/fonts`, `assets/css/fonts.css`) : plus de Google Fonts.
 - **Formulaires** : plus aucun envoi avant le clic (`partial_enabled()` renvoie false, le serveur
   répond 410 aux anciens envois). Encart « Être rappelé » = rappel express (téléphone + code postal).
