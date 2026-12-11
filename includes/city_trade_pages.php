@@ -244,8 +244,11 @@ function service_hero_lead_html(string $desc): string
  * Pastilles du haut de la page métier (11/12/2026, demande du gérant) : deux au plus, sur une ligne,
  * comme les pages ville × métier. Celles qui répètent le titre ou l'accroche sont écartées en premier.
  */
-function service_hero_badges(array $badges, string $texte, int $max = 2): array
+function service_hero_badges(array $badges, string $texte, int $max = 2, string $trade = ''): array
 {
+    // Pastilles choisies par le gérant (11/12/2026) : « Chauffage en panne », la recherche la plus tapée.
+    $choisies = ['chauffage' => ['Chauffage en panne', 'Entretien annuel']][$trade] ?? null;
+    if ($choisies !== null) return array_slice($choisies, 0, $max);
     $norm = static fn(string $s): string => mb_strtolower(str_replace(['’', '‘'], "'", trim($s)), 'UTF-8');
     $t = $norm($texte);
     $badges = array_values(array_filter(array_map(static fn($b) => trim(is_array($b) ? (string)reset($b) : (string)$b), $badges), 'strlen'));
