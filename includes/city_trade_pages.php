@@ -704,7 +704,6 @@ function render_service_brands(array $tpl): string
       <?php endfor; unset($i, $b); ?>
     </div>
   </div>
-  <div class="wrap"><p class="brands-note"><?= e(setting('svc_brands_note', 'Marques citées à titre indicatif : nous sommes un réparateur indépendant, sans lien avec ces fabricants.')) ?></p></div>
 </section>
 <?php
     return (string)ob_get_clean();
