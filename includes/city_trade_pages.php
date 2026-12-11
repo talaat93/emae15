@@ -95,23 +95,17 @@ function city_trade_price_rows(): array
 /** Réponse « combien ça coûte », construite depuis la page Tarifs : jamais un prix recopié à la main. */
 function city_trade_price_answer(): string
 {
-    $num = static fn(string $p): ?float => preg_match('/(\d+(?:[.,]\d+)?)/', $p, $m) ? (float)str_replace(',', '.', $m[1]) : null;
-    $fmt = static fn(float $v): string => number_format($v, 2, ',', ' ').' €';
-    $dep = $diag = $mo = [];
+    $forfait = $mo = '';
     foreach (city_trade_price_rows() as [$l, $p]) {
-        $v = $num($p); if ($v === null) continue;
         $ll = text_ascii_lower($l);
-        // La ligne Déplacement est une fourchette « 52,80 € à 124,80 € TTC » : on garde les deux bornes.
-        if (str_starts_with($ll, 'deplacement')) { preg_match_all('/\d+(?:[.,]\d+)?/', $p, $all); foreach ($all[0] as $x) $dep[] = (float)str_replace(',', '.', $x); }
-        elseif (str_starts_with($ll, 'diagnostic')) $diag[] = $v;
-        elseif (str_starts_with($ll, 'main')) $mo[] = $v;
+        if ($forfait === '' && str_starts_with($ll, 'forfait')) $forfait = $p;
+        elseif ($mo === '' && str_starts_with($ll, 'main')) $mo = $p;
     }
-    if (!$dep) return 'Le prix du déplacement vous est annoncé au téléphone, avant tout départ ; les travaux font l\'objet d\'un devis gratuit.';
-    $s = 'Le déplacement coûte de '.$fmt(min($dep)).' à '.$fmt(max($dep)).' TTC selon le moment (intervention programmée en semaine, urgence, dimanche, nuit)';
-    if ($diag) $s .= ', le diagnostic '.$fmt(min($diag)).' TTC';
-    $s .= '.';
-    if ($mo) $s .= ' La main-d\'œuvre est comptée à la demi-heure, à partir de '.$fmt(min($mo)).' de l\'heure.';
-    return $s.' Le montant pour votre cas vous est annoncé au téléphone, avant le départ ; les pièces et travaux font l\'objet d\'un devis gratuit.';
+    if ($forfait === '') return 'Le prix du déplacement vous est annoncé au téléphone, avant tout départ ; les travaux font l\'objet d\'un devis gratuit.';
+    $s = 'En urgence, le forfait déplacement + diagnostic (30 minutes de main-d\'œuvre incluses) coûte '
+       .(preg_match('/^\d/u', $forfait) && str_contains($forfait, ' à ') ? 'de ' : '').$forfait.'.';
+    if ($mo !== '') $s .= ' Au-delà, la main-d\'œuvre est comptée à la demi-heure, '.$mo.'.';
+    return $s.' Tout supplément (soir, week-end, nuit, secteur éloigné) vous est annoncé au téléphone avant le départ ; les pièces et travaux font l\'objet d\'un devis gratuit.';
 }
 
 /**
@@ -317,7 +311,7 @@ function city_trade_price_lines(): array
     return [
         ['diagnostic', 'Forfait déplacement + diagnostic (30 min incluses)', 'Prise en charge sur votre secteur, recherche de panne et premières vérifications incluses.',
          'De 119 € à 152,90 € TTC', 'soit 108,18 € à 139 € HT, en urgence'],
-        ['outil', "Main-d'œuvre suivante", "Uniquement au-delà des 30 minutes incluses, facturée au quart d'heure ou à l'heure.",
+        ['outil', "Main-d'œuvre suivante", "Uniquement au-delà des 30 minutes incluses, facturée à la demi-heure.",
          '69 € HT / h', 'soit 75,90 € TTC / h'],
         ['pieces', 'Pièces et réparation', 'Aucun remplacement engagé sans votre accord préalable.',
          'Devis clair et gratuit', 'avant travaux'],

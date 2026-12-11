@@ -1320,6 +1320,17 @@ if (!file_exists($_mf72)) {
     unset($_me);
 }
 unset($_mf72);
+// Auto-migration v15.73 (11/12/2026, décision du gérant) : grille « Déplacement et main-d'œuvre » de la
+// page Tarifs remplacée par celle du bloc « Prix annoncés » (forfait déplacement + diagnostic en urgence,
+// main-d'œuvre 69 €/h HT à la demi-heure, pièces sur devis, suppléments annoncés). Anciennes grilles sauvegardées.
+$_mf73 = __DIR__.'/../storage/.mig_v15_tarifs_forfait';
+if (!file_exists($_mf73)) {
+    @file_put_contents($_mf73, date('c'));
+    try { tarifs_remplacer_grille('base', tarifs_base_rows()); settings_cache(true); }
+    catch (Throwable $_me) { error_log('Migration v15.73 : '.$_me->getMessage()); }
+    unset($_me);
+}
+unset($_mf73);
 // Textes des pages ville et métier × ville en base (table city_texts) : les pages des textes
 // d'origine absentes de la base y sont créées ; une page modifiée dans l'admin n'est pas touchée.
 if ((int)global_setting('city_texts_seed_v', '0') < CITY_TEXTS_SEED_V) {

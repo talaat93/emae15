@@ -771,20 +771,62 @@ function tarifs_default_rows(): array
     // Fourchettes demandées par le propriétaire (21/11/2026), « comme Depanneo ».
     $out = array_replace($out, tarifs_fourchettes_rows());
     foreach (tarifs_lignes_ajoutees() as $_t => $_l) $out[$_t] = array_merge($out[$_t], $_l);
-    $out['base'] = [
-        ['Déplacement — intervention programmée, du lundi au samedi', '48,40 € TTC', '44 € HT. TVA 10 % incluse (logement de plus de 2 ans) ; 20 % pour un logement de moins de 2 ans.'],
-        ['Déplacement — urgence, du lundi au samedi', '70,40 € TTC', '64 € HT. TVA 10 % incluse (logement de plus de 2 ans) ; 20 % pour un logement de moins de 2 ans.'],
-        ['Déplacement — dimanche ou jour férié, programmé', '70,40 € TTC', '64 € HT. TVA 10 % incluse (logement de plus de 2 ans) ; 20 % pour un logement de moins de 2 ans.'],
-        ['Déplacement — dimanche ou jour férié, urgence', '92,40 € TTC', '84 € HT. TVA 10 % incluse (logement de plus de 2 ans) ; 20 % pour un logement de moins de 2 ans.'],
-        ['Déplacement — nuit (22 h - 8 h), urgence', '114,40 € TTC', '104 € HT. TVA 10 % incluse (logement de plus de 2 ans) ; 20 % pour un logement de moins de 2 ans.'],
-        ['Diagnostic', '83,60 € TTC', '76 € HT, 30 minutes de main-d\'œuvre incluses. TVA 10 % incluse (logement de plus de 2 ans) ; 20 % pour un logement de moins de 2 ans.'],
-        ['Main-d\'œuvre — intervention programmée, du lundi au samedi', '64,90 €/h TTC', '59 €/h HT, décompte par demi-heure. TVA 10 % incluse (logement de plus de 2 ans) ; 20 % pour un logement de moins de 2 ans.'],
-        ['Main-d\'œuvre — urgence du lundi au samedi, ou dimanche et jour férié programmé', '75,90 €/h TTC', '69 €/h HT, au-delà des 30 minutes incluses dans le diagnostic, décompte par demi-heure. TVA 10 % incluse (logement de plus de 2 ans) ; 20 % pour un logement de moins de 2 ans.'],
-        ['Main-d\'œuvre — dimanche ou jour férié, urgence', '97,90 €/h TTC', '89 €/h HT, décompte par demi-heure. TVA 10 % incluse (logement de plus de 2 ans) ; 20 % pour un logement de moins de 2 ans.'],
-        ['Main-d\'œuvre — nuit (22 h - 8 h), urgence', '119,90 €/h TTC', '109 €/h HT, décompte par demi-heure. TVA 10 % incluse (logement de plus de 2 ans) ; 20 % pour un logement de moins de 2 ans.'],
+    $out['base'] = tarifs_base_rows();
+    return $out;
+}
+
+/**
+ * Grille « Déplacement et main-d'œuvre » (11/12/2026, décision du gérant) : la même chose que le bloc
+ * « Prix annoncés » des pages métier et ville. TVA et décompte à la demi-heure écrits une fois sous la grille.
+ */
+function tarifs_base_rows(): array
+{
+    $tva = ' TVA 10 % incluse (logement de plus de 2 ans) ; 20 % pour un logement de moins de 2 ans.';
+    return [
+        ['Forfait déplacement + diagnostic, urgence (30 min incluses)', '119 € à 152,90 € TTC', '108,18 € à 139 € HT. Prise en charge sur votre secteur, recherche de panne et premières vérifications incluses.'.$tva],
+        ['Main-d\'œuvre suivante', '75,90 €/h TTC', '69 €/h HT, uniquement au-delà des 30 minutes incluses, décompte par demi-heure.'.$tva],
+        ['Pièces et réparation', 'Sur devis gratuit', 'Aucun remplacement engagé sans votre accord préalable : devis clair remis avant travaux.'],
+        ['Soir, week-end, nuit ou secteur éloigné', 'Annoncé avant le départ', 'Tout supplément éventuel vous est annoncé de vive voix avant le départ de l\'équipe, pour décider en toute transparence.'],
+    ];
+}
+
+/** Ancienne grille de base (jusqu'au 11/12/2026), gardée pour la migration v15.64 qui la corrigeait. */
+function tarifs_base_rows_v1564(): array
+{
+    $tva = ' TVA 10 % incluse (logement de plus de 2 ans) ; 20 % pour un logement de moins de 2 ans.';
+    return [
+        ['Déplacement — intervention programmée, du lundi au samedi', '48,40 € TTC', '44 € HT.'.$tva],
+        ['Déplacement — urgence, du lundi au samedi', '70,40 € TTC', '64 € HT.'.$tva],
+        ['Déplacement — dimanche ou jour férié, programmé', '70,40 € TTC', '64 € HT.'.$tva],
+        ['Déplacement — dimanche ou jour férié, urgence', '92,40 € TTC', '84 € HT.'.$tva],
+        ['Déplacement — nuit (22 h - 8 h), urgence', '114,40 € TTC', '104 € HT.'.$tva],
+        ['Diagnostic', '83,60 € TTC', '76 € HT, 30 minutes de main-d\'œuvre incluses.'.$tva],
+        ['Main-d\'œuvre — intervention programmée, du lundi au samedi', '64,90 €/h TTC', '59 €/h HT, décompte par demi-heure.'.$tva],
+        ['Main-d\'œuvre — urgence du lundi au samedi, ou dimanche et jour férié programmé', '75,90 €/h TTC', '69 €/h HT, au-delà des 30 minutes incluses dans le diagnostic, décompte par demi-heure.'.$tva],
+        ['Main-d\'œuvre — dimanche ou jour férié, urgence', '97,90 €/h TTC', '89 €/h HT, décompte par demi-heure.'.$tva],
+        ['Main-d\'œuvre — nuit (22 h - 8 h), urgence', '119,90 €/h TTC', '109 €/h HT, décompte par demi-heure.'.$tva],
         ['Pièces et travaux', 'Sur devis gratuit', 'Devis écrit remis avant les travaux.'],
     ];
-    return $out;
+}
+
+/**
+ * Remplace une grille entière de la page Tarifs, globale et de zone (11/12/2026) ; ancienne valeur
+ * sauvegardée (geo_sauvegarde). Retour : grilles remplacées.
+ */
+function tarifs_remplacer_grille(string $trade, array $rows): int
+{
+    $n = 0;
+    $lot = 'tarifs-'.$trade.'-'.date('Ymd-His').'-'.bin2hex(random_bytes(2));
+    $neuf = json_encode($rows, JSON_UNESCAPED_UNICODE);
+    foreach (db_fetch_all("SELECT setting_key, setting_value FROM settings WHERE setting_key LIKE '%tarifs\\_%'") as $r) {
+        $key = (string)$r['setting_key'];
+        if (!preg_match('/^(?:z:[^:]+:)?tarifs_([a-z]+)$/', $key, $m) || $m[1] !== $trade || (string)$r['setting_value'] === $neuf) continue;
+        if ($n === 0) geo_sauvegarde_table();
+        geo_sauvegarder($lot, 'setting:'.$key, (string)$r['setting_value']);
+        geo_ecrire_brut($key, $neuf);
+        $n++;
+    }
+    return $n;
 }
 
 /**
@@ -933,7 +975,7 @@ function tarifs_corrections_v1564(): array
         '114,40 € TTC' => '124,80 € TTC', '83,60 € TTC' => '91,20 € TTC', '64,90 €/h TTC' => '70,80 €/h TTC',
         '75,90 €/h TTC' => '82,80 €/h TTC', '97,90 €/h TTC' => '106,80 €/h TTC', '119,90 €/h TTC' => '130,80 €/h TTC'];
     $out = [];
-    foreach (tarifs_default_rows()['base'] as [$l, $p, $d]) {
+    foreach (tarifs_base_rows_v1564() as [$l, $p, $d]) {
         if (isset($anciens[$p])) $out[$l] = [$p, $d, $anciens[$p]];
     }
     return ['base' => $out];
