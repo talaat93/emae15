@@ -216,6 +216,30 @@ function render_call_now_cta(): string
          . '</div>';
 }
 
+/**
+ * Titre de la page métier (11/12/2026) : la question d'ouverture (« Chaudière en panne ? ») passe en orange,
+ * comme la ville sur les pages ville × métier. Titre sans question : affiché tel quel.
+ */
+function service_hero_h1_html(string $h1): string
+{
+    if (preg_match('/^([^?]{3,80}\?)\s+(\S.*)$/su', trim($h1), $m)) {
+        return '<em>'.e($m[1]).'</em><br>'.e($m[2]);
+    }
+    return e($h1);
+}
+
+/**
+ * Accroche de la page métier (11/12/2026) : les questions du début (« Plus de chauffage ? Plus d'eau chaude ? »)
+ * en gras blanc sur leur ligne, comme l'accroche des pages ville × métier ; le reste du texte dessous.
+ */
+function service_hero_lead_html(string $desc): string
+{
+    if (preg_match('/^((?:[^?.!]{2,80}\?\s*)+)(\S.*)$/su', trim($desc), $m)) {
+        return '<strong style="color:#fff;font-weight:700;">'.e(trim($m[1])).'</strong><br>'.e($m[2]);
+    }
+    return e($desc);
+}
+
 /** Ligne d'entretien, de remplacement ou d'installation (pas une panne urgente). */
 function city_trade_is_projet(string $p): bool
 {

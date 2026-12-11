@@ -461,7 +461,6 @@ function admin_page_catalog(): array
                         ['key'=>'svc_zones_label','label'=>'Zones — surtitre','type'=>'text','default'=>'Zone d\'intervention'],
                         ['key'=>'svc_zones_title','label'=>'Zones — titre','type'=>'text','default'=>'Zones couvertes'],
                         ['key'=>'svc_zones_lead','label'=>'Zones — texte sous le titre','type'=>'textarea','default'=>'Nos techniciens se déplacent dans les secteurs suivants. Votre ville n\'apparaît pas ? Appelez-nous pour vérifier votre adresse.'],
-                        ['key'=>'svc_page_btn_devis','label'=>'Bouton devis','type'=>'text','default'=>'Devis gratuit'],
                         ['key'=>'svc_form_label','label'=>'Formulaire — surtitre','type'=>'text','default'=>'Devis gratuit'],
                         ['key'=>'svc_form_tag','label'=>'Formulaire — étiquette','type'=>'text','default'=>'Votre technicien'],
                         ['key'=>'svc_form_title','label'=>'Formulaire — titre','type'=>'text','default'=>'Devis gratuit'],

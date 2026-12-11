@@ -1346,16 +1346,16 @@ if ($tpl !== null || $page) {
   <div class="wrap svc-hero-grid" style="position:relative;z-index:1;">
   <div class="svc-hero-content">
   <div class="ph-eyebrow"><?= e($tpl['label']) ?></div>
-  <h1 class="ph-h1"><?= e($tpl['h1']) ?></h1>
-  <p class="ph-lead"><?= e($tpl['desc']) ?></p>
+  <?php /* Haut de page aligné sur les pages ville × métier (11/12/2026, demande du gérant) :
+           question du titre en orange, questions de l'accroche en gras, gros bouton « Appeler maintenant ».
+           Titres et textes inchangés (modifiables dans l'admin). */ ?>
+  <h1 class="ph-h1"><?= service_hero_h1_html($tpl['h1']) ?></h1>
+  <p class="ph-lead"><?= service_hero_lead_html($tpl['desc']) ?></p>
   <div class="ph-badges">
     <?php foreach ($tpl['badges'] as $b): ?><span class="ph-badge hl"><?= e($b) ?></span><?php endforeach; ?>
     <span class="ph-badge"><?= e(company_hours()) ?></span>
   </div>
-  <div class="btn-row" style="margin-top:1.75rem;">
-    <a class="btn btn-outline btn-lg" href="#etre-rappele"><?= e(setting('svc_page_btn_devis','Devis gratuit')) ?></a>
-    <a class="btn btn-p btn-lg" href="<?= e(company_phone_link()) ?>">📞 <?= e(company_phone()) ?></a>
-  </div>
+  <?= render_call_now_cta() ?>
   <?= render_google_badge() ?>
   </div>
 
