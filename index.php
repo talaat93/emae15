@@ -1371,8 +1371,8 @@ if ($tpl !== null || $page) {
 </section>
 <?= render_trust_band($sk) ?>
 
-<?= render_service_brands($tpl) ?>
 <?= render_service_equipment($sk) ?>
+<?= render_service_brands($tpl) ?>
 
 <!-- Ce que nous proposons -->
 <section class="sec sec-navy"><div class="wrap">
