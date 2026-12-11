@@ -1351,8 +1351,8 @@ if ($tpl !== null || $page) {
            Titres et textes inchangés (modifiables dans l'admin). */ ?>
   <h1 class="ph-h1"><?= service_hero_h1_html($tpl['h1']) ?></h1>
   <p class="ph-lead"><?= service_hero_lead_html($tpl['desc']) ?></p>
-  <div class="ph-badges">
-    <?php foreach ($tpl['badges'] as $b): ?><span class="ph-badge hl"><?= e($b) ?></span><?php endforeach; ?>
+  <div class="ph-badges ph-badges--line">
+    <?php foreach (service_hero_badges((array)$tpl['badges'], $tpl['h1'].' '.$tpl['desc']) as $b): ?><span class="ph-badge hl"><?= e($b) ?></span><?php endforeach; ?>
     <span class="ph-badge"><?= e(company_hours()) ?></span>
   </div>
   <?= render_call_now_cta() ?>

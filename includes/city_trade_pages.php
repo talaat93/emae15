@@ -240,6 +240,19 @@ function service_hero_lead_html(string $desc): string
     return e($desc);
 }
 
+/**
+ * Pastilles du haut de la page métier (11/12/2026, demande du gérant) : deux au plus, sur une ligne,
+ * comme les pages ville × métier. Celles qui répètent le titre ou l'accroche sont écartées en premier.
+ */
+function service_hero_badges(array $badges, string $texte, int $max = 2): array
+{
+    $norm = static fn(string $s): string => mb_strtolower(str_replace(['’', '‘'], "'", trim($s)), 'UTF-8');
+    $t = $norm($texte);
+    $badges = array_values(array_filter(array_map(static fn($b) => trim(is_array($b) ? (string)reset($b) : (string)$b), $badges), 'strlen'));
+    $neufs  = array_values(array_filter($badges, static fn(string $b): bool => !str_contains($t, $norm($b))));
+    return array_slice(array_values(array_unique(array_merge($neufs, $badges))), 0, $max);
+}
+
 /** Ligne d'entretien, de remplacement ou d'installation (pas une panne urgente). */
 function city_trade_is_projet(string $p): bool
 {
