@@ -1929,3 +1929,10 @@ h3.step-h{margin:0;font-size:inherit;}
 :is(.sec-card,.sec-navy) .eqp :is(h1,h2,h3,h4,h5,strong,b){color:#fff;}
 :is(.sec-card,.sec-navy) .eqp a:not(.btn){color:var(--p);}
 :is(.sec-card,.sec-navy) .eqp :is(.svc-label,.section-title em,.eqp-fam){color:var(--p);}
+/* Bandeau des marques sur fond blanc (11/12/2026, demande du gérant) : logos dans leurs couleurs */
+.brands{background:#fff;border-top:1px solid #E6EBF2;border-bottom:1px solid #E6EBF2;}
+.brands .brands-h{color:#C4580A;}
+.brands .brands-list li{color:#24324F;}
+.brands .brands-list li::after{background:rgba(196,88,10,.45);}
+.brands .brands-list li.has-logo img{filter:none;opacity:1;}
+.brands .brands-note{color:#7C89A8;}
