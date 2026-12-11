@@ -726,24 +726,82 @@ function service_equipment_items(string $sk): array
     ][$sk] ?? [];
 }
 
-/** Bandeau défilant lent des appareils pris en charge (dessin + nom). */
+/**
+ * Appareils de l'encadré fixe de la page métier, par famille (11/12/2026, demande du gérant) :
+ * [famille => [[dessin, libellé court], …]]. Libellés courts : la famille donne le contexte.
+ */
+function service_equipment_groups(string $sk): array
+{
+    return [
+        'chauffage' => [
+            'Chaudières' => [
+                ['chaudiere', 'Gaz'], ['chaudiere', 'Condensation'], ['chaudiere', 'Fioul'],
+                ['flamme', 'Bois / granulés'], ['eclair', 'Électrique'],
+            ],
+            'Pompes à chaleur' => [
+                ['pac', 'Air / eau'], ['clim', 'Air / air'],
+            ],
+            'Eau chaude & régulation' => [
+                ['chauffe-eau', 'Chauffe-eau électrique'], ['pac', 'Thermodynamique'], ['flamme', 'Chauffe-eau gaz'],
+                ['chauffe-eau', "Ballon d'eau chaude"], ['radiateur', 'Radiateurs'], ['radiateur', 'Plancher chauffant'],
+                ['thermometre', 'Thermostat & régulation'],
+            ],
+        ],
+    ][$sk] ?? [];
+}
+
+/** Les trois prestations de l'encadré fixe, en synthèse : [dessin, titre, texte court]. */
+function service_equipment_prestations(string $sk): array
+{
+    return [
+        'chauffage' => [
+            ['urgence', 'Dépannage & urgence', "Diagnostic et remise en route : plus de chauffage ou d'eau chaude, code erreur, pression, bruits."],
+            ['entretien', 'Entretien annuel', 'Visite obligatoire : contrôles, réglages et rapport d\'intervention.'],
+            ['installation', 'Installation & remplacement', 'Pose d\'un équipement neuf, remplacement (ex. chaudière vers PAC) et mise en service.'],
+        ],
+    ][$sk] ?? [];
+}
+
+/**
+ * Encadré fixe « appareils et prestations » de la page métier (11/12/2026, demande du gérant) :
+ * remplace l'ancien bandeau défilant des appareils. Appareils groupés par famille à gauche,
+ * prestations en courtes cartes à droite (dessous sur mobile), réassurance en bas.
+ */
 function render_service_equipment(string $sk): string
 {
-    $items = service_equipment_items($sk);
-    if (!$items) return '';
+    $groups = service_equipment_groups($sk);
+    if (!$groups) return '';
+    $prest = service_equipment_prestations($sk);
     ob_start(); ?>
-<section class="brands equip" aria-label="Appareils pris en charge">
-  <div class="wrap"><p class="brands-h">Les appareils que nous dépannons et entretenons</p></div>
-  <div class="brands-band">
-    <div class="brands-track equip-track">
-      <?php for ($i = 0; $i < 2; $i++): ?>
-      <ul class="brands-list equip-list"<?= $i ? ' aria-hidden="true"' : '' ?>>
-        <?php foreach ($items as [$ico, $nom]): ?><li><img src="<?= e(service_icon_url($ico)) ?>" alt="" width="44" height="44" loading="lazy"><span><?= e($nom) ?></span></li><?php endforeach; ?>
-      </ul>
-      <?php endfor; ?>
+<section class="sec sec-navy eqp-sec" aria-labelledby="eqp-titre"><div class="wrap">
+  <div class="eqp">
+    <div class="eqp-head">
+      <div class="svc-label">Appareils &amp; prestations</div>
+      <h2 class="section-title" id="eqp-titre">Les appareils que nous <em>dépannons et entretenons</em></h2>
     </div>
+    <div class="eqp-grid">
+      <div class="eqp-app">
+        <?php foreach ($groups as $famille => $items): ?>
+        <div class="eqp-row">
+          <h3 class="eqp-fam"><?= e($famille) ?></h3>
+          <ul class="eqp-items">
+            <?php foreach ($items as [$ico, $nom]): ?><li><img src="<?= e(service_icon_url($ico)) ?>" alt="" width="30" height="30" loading="lazy"><span><?= e($nom) ?></span></li><?php endforeach; ?>
+          </ul>
+        </div>
+        <?php endforeach; ?>
+      </div>
+      <?php if ($prest): ?>
+      <ul class="eqp-prest">
+        <?php foreach ($prest as [$ico, $t, $d]): ?>
+        <li><img src="<?= e(service_icon_url($ico)) ?>" alt="" width="36" height="36" loading="lazy"><div><h3><?= e($t) ?></h3><p><?= e($d) ?></p></div></li>
+        <?php endforeach; ?>
+      </ul>
+      <?php endif; ?>
+    </div>
+    <p class="eqp-more">Votre appareil n'est pas dans la liste ? Nous couvrons d'autres cas sur demande.
+      <a href="<?= e(company_phone_link()) ?>">Appeler</a> <span aria-hidden="true">·</span> <a href="#etre-rappele">Être rappelé</a></p>
   </div>
-</section>
+</div></section>
 <?php
     return (string)ob_get_clean();
 }
