@@ -469,8 +469,10 @@ function callback_card_title(string $t): string
 {
     $t = trim((string)preg_replace('/\s+/u', ' ', $t));
     $d = callback_delay();
-    if ($d === '' || preg_match('/\d|minute/iu', $t)) return $t;
-    return preg_match('/rappel/iu', $t) ? $t.' en moins de '.$d : rtrim($t, ' ?').' ? Rappel en moins de '.$d;
+    if ($d !== '' && !preg_match('/\d|minute/iu', $t))
+        $t = preg_match('/rappel/iu', $t) ? $t.' en moins de '.$d : rtrim($t, ' ?').' ? Rappel en moins de '.$d;
+    // « 5 min » plutôt que « 5 minutes » : le titre tient sur une ligne partout (11/12/2026, demande du gérant).
+    return (string)preg_replace('/(\d)\s*minutes?\b/iu', '$1 min', $t);
 }
 
 /** Phrase unique sur la disponibilité et le délai d'arrivée : aucun délai chiffré sans donnée réelle. */
