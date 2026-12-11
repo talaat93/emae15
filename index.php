@@ -1436,6 +1436,7 @@ if ($tpl !== null || $page) {
     <div class="step-card"><div class="step-num">2</div><div><h3 class="step-h"><?= e(setting('svc_method_2_title','Devis clair avant travaux')) ?></h3><p class="step-p"><?= e(claim_clean(setting('svc_method_2_text','Vous connaissez le prix avant toute réparation et vous décidez : rien n\'est fait sans votre accord.'))) ?></p></div></div>
     <div class="step-card"><div class="step-num">3</div><div><h3 class="step-h"><?= e(setting('svc_method_3_title','Réparation aux normes')) ?></h3><p class="step-p"><?= e(claim_clean(setting('svc_method_3_text','Réparation ou installation dans les règles de l\'art, puis facture détaillée en fin d\'intervention.'))) ?></p></div></div>
   </div>
+  <?= render_service_photo('intervention', $sk) /* technicien, comme les pages ville */ ?>
 </div></section>
 
 <!-- FAQ service -->
@@ -1490,6 +1491,7 @@ if ($tpl !== null || $page) {
     </div>
     <?php endforeach; ?>
   </div>
+  <?= render_service_photo('vehicule', $sk) /* véhicule, comme les pages ville */ ?>
 </div></section>
 
 <!-- Formulaire devis -->

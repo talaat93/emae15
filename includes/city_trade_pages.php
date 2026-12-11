@@ -162,6 +162,27 @@ function render_city_trade_photo(string $slot, array $c, string $trade, string $
          .'<figcaption>'.e($cap).'</figcaption></figure>';
 }
 
+/**
+ * Même photo de terrain sur la page métier (11/12/2026, demande du gérant) : véhicule sous « Zones couvertes »,
+ * technicien sous « Intervention en 3 étapes ». Mêmes photos que les pages ville (admin › Photos des pages ville).
+ */
+function render_service_photo(string $slot, string $trade): string
+{
+    $p = city_trade_photo($slot, $trade);
+    if (!$p) return '';
+    $small = image_resized_variant($p['path'], 1200);
+    $sz = $small ? [$small['w'], $small['h']] : @getimagesize(dirname(__DIR__).'/'.$p['path']);
+    if (!$sz || $sz[0] < 1 || $sz[1] < 1) return '';
+    $label = mb_strtolower(service_template($trade)['label'], 'UTF-8');
+    [$alt, $cap] = match ($slot) {
+        'vehicule'     => [geo_replace('Véhicule d\'intervention EMAE, '.$label.' {en_region}'), 'Véhicule d\'intervention EMAE'],
+        'intervention' => ['Technicien EMAE en intervention ('.$label.')', 'Technicien EMAE en intervention'],
+        default        => ['L\'équipe EMAE ('.$label.')', 'L\'équipe EMAE'],
+    };
+    return '<figure class="ct-photo">'.picture_html($p['path'], $alt, ['width' => $sz[0], 'height' => $sz[1], 'loading' => 'lazy', 'decoding' => 'async'])
+         .'<figcaption>'.e($cap).'</figcaption></figure>';
+}
+
 /** Intitulé de la page : « Électricien à Dole », « Climatisation à Dole ». */
 function city_trade_title(array $c, string $tslug): string
 {
