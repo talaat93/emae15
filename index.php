@@ -1374,6 +1374,7 @@ if ($tpl !== null || $page) {
 
 <?= render_service_equipment($sk) ?>
 <?= render_service_brands($tpl) ?>
+<?php /* Prix annoncés, juste sous les marques (11/12/2026, demande du gérant) */ if ($sk === 'chauffage') echo render_price_block($sk, $tpl['label']); ?>
 
 <!-- Ce que nous proposons -->
 <section class="sec sec-navy"><div class="wrap">

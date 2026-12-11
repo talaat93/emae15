@@ -20,7 +20,7 @@ $src = str_replace("\r\n", "\n", (string)file_get_contents($R.'/includes/city_tr
 $f = substr($src, (int)strpos($src, 'function render_city_trade_page('), (int)strpos($src, 'function render_service_offer_block(') - (int)strpos($src, 'function render_city_trade_page('));
 
 echo "\n1. Les 11 blocs, dans l'ordre\n";
-$reperes = ['<section class="page-hero hero-glow', 'render_trust_band($trade)', 'Pannes, appareils et marques', 'Ce que vous payez', 'id="realisations"',
+$reperes = ['<section class="page-hero hero-glow', 'render_trust_band($trade)', 'Pannes, appareils et marques', 'render_price_block($trade', 'id="realisations"',
             'et ses environs</em>', 'Intervention en <em>3 étapes', "signs_title']", 'Questions <em>fréquentes', "render_quote_form(\$cards, 'service_'.\$trade, 'devis'", 'ct-links'];
 $pos = array_map(fn($r) => strpos($f, $r), $reperes);
 check('tous les blocs présents', array_values(array_filter(array_combine($reperes, $pos), fn($p) => $p === false)), []);
@@ -43,7 +43,10 @@ check('plus de bandeau d\'appel intermédiaire', str_contains($f, 'cta-band'), f
 check('FAQ : 6 questions', str_contains($f, '$faqTop = array_slice($faq, 0, 6);'), true);
 check('données structurées = questions affichées', str_contains($f, "'mainEntity' => array_map(static fn(array \$f): array => ['@type' => 'Question', 'name' => \$f[0], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => \$f[1]]], \$faqTop)"), true);
 check('lien vers la FAQ complète', str_contains($f, "route_url('faq')"), true);
-check('prix : lien vers l\'onglet du métier', str_contains($f, "route_url('tarifs').'#tarifs-'.\$trade"), true);
+// Bloc prix commun à la page métier et aux pages ville (11/12/2026)
+$_pb = substr($src, (int)strpos($src, 'function render_price_block('), 2500);
+check('prix : lien vers l\'onglet du métier', str_contains($_pb, "route_url('tarifs').'#tarifs-'.\$trade"), true);
+check('prix : titre du bloc', str_contains($_pb, 'Ce que vous payez'), true);
 
 echo "\n3. Appareils et sécurité\n";
 foreach (['electricite', 'plomberie', 'chauffage', 'climatisation'] as $t) {

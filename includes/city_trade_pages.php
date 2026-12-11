@@ -287,19 +287,46 @@ function city_trade_is_projet(string $p): bool
 }
 
 /**
- * Bloc « Prix annoncés » des pages ville × métier (29/11/2026, texte du gérant).
- * Prix affichés hors taxes ; l'équivalent TTC (TVA 10 %, logement de plus de 2 ans) est donné en dessous, car un prix
- * proposé à un particulier doit être lisible TTC (Code de la consommation).
- * [libellé, prix HT, équivalent TTC, précision]
+ * Bloc « Prix annoncés » (11/12/2026, texte du gérant) : page métier et pages ville × métier.
+ * Prix TTC avec la TVA à 10 % (logement de plus de 2 ans) ; l'équivalent HT est donné à côté.
+ * [dessin, titre, explication, prix principal, précision du prix]
  */
 function city_trade_price_lines(): array
 {
     return [
-        ['Déplacement urgence', '64 € HT', 'soit 70,40 € TTC', 'Tarif courant sur votre secteur, confirmé par téléphone avant départ'],
-        ['Diagnostic', '76 € HT', 'soit 83,60 € TTC', "30 minutes de main-d'œuvre incluses"],
-        ["Main-d'œuvre suivante", '69 €/h HT', 'soit 75,90 €/h TTC', 'Uniquement au-delà des 30 minutes incluses'],
-        ['Pièces et travaux', 'Devis gratuit', '', 'Avant intervention : aucun frais engagé sans votre accord'],
+        ['diagnostic', 'Forfait déplacement + diagnostic (30 min incluses)', 'Prise en charge sur votre secteur, recherche de panne et premières vérifications incluses.',
+         'De 119 € à 152,90 € TTC', 'soit 108,18 € à 139 € HT, en urgence'],
+        ['outil', "Main-d'œuvre suivante", "Uniquement au-delà des 30 minutes incluses, facturée au quart d'heure ou à l'heure.",
+         '69 € HT / h', 'soit 75,90 € TTC / h'],
+        ['pieces', 'Pièces et réparation', 'Aucun remplacement engagé sans votre accord préalable.',
+         'Devis clair et gratuit', 'avant travaux'],
+        ['urgence', 'Soir, week-end, nuit ou secteur éloigné', "Tout supplément éventuel vous est annoncé de vive voix avant le départ de l'équipe, pour décider en toute transparence.",
+         'Annoncé avant le départ', ''],
     ];
+}
+
+/** Bloc « Prix annoncés » (cartes), commun à la page métier et aux pages ville × métier ; '' si la page Tarifs est désactivée. */
+function render_price_block(string $trade, string $label): string
+{
+    if (!city_trade_price_rows()) return '';
+    ob_start(); ?>
+<section class="sec sec-navy px-sec" id="prix"><div class="wrap" style="max-width:1040px;">
+  <div class="svc-label">Prix annoncés</div>
+  <h2 class="section-title">Ce que vous payez, <em>annoncé avant de partir</em></h2>
+  <ul class="px-cards">
+    <?php foreach (city_trade_price_lines() as $i => [$ico, $t, $d, $prix, $sous]): ?>
+    <li class="px-card<?= $i === 0 ? ' px-card--main' : '' ?>">
+      <div class="px-card-top"><img src="<?= e(service_icon_url($ico)) ?>" alt="" width="34" height="34" loading="lazy"><h3><?= e($t) ?></h3></div>
+      <p class="px-card-d"><?= e($d) ?></p>
+      <p class="px-card-p"><strong><?= e($prix) ?></strong><?php if ($sous !== ''): ?> <span><?= e($sous) ?></span><?php endif; ?></p>
+    </li>
+    <?php endforeach; ?>
+  </ul>
+  <?php if ($trade === 'chauffage') echo render_rdv_prestation_cta('entretien-chaudiere'); ?>
+  <p class="px-foot">TVA à 10 % pour les travaux dans un logement de plus de 2 ans (20 % pour un logement plus récent). <a href="<?= e(route_url('tarifs').'#tarifs-'.$trade) ?>">Tous nos prix en <?= e(mb_strtolower($label, 'UTF-8')) ?> →</a></p>
+</div></section>
+<?php
+    return (string)ob_get_clean();
 }
 
 /**
@@ -479,21 +506,7 @@ function render_city_trade_page(array $c, string $tslug): void
   <p class="section-lead" style="margin-top:1.25rem;"><a href="<?= e(route_url($trade)) ?>">Toutes nos prestations en <?= e(mb_strtolower($tpl['label'], 'UTF-8')) ?> →</a></p>
 </div></section>
 
-<?php /* ── 4. Prix annoncés (après les pannes : le client voit d'abord ce qu'on répare) ── */ if ($prix): ?>
-<section class="sec sec-card"><div class="wrap" style="max-width:860px;">
-  <div class="svc-label">Prix annoncés</div>
-  <h2 class="section-title">Ce que vous payez, <em>annoncé avant de partir</em></h2>
-  <ul class="ct-prix ct-prix--ht">
-    <?php foreach (city_trade_price_lines() as [$l, $ht, $ttc, $note]): ?>
-    <li><span><strong class="ct-prix-l"><?= e($l) ?></strong><?php if ($note !== ''): ?><small><?= e($note) ?></small><?php endif; ?></span>
-        <span class="ct-prix-v"><strong><?= e($ht) ?></strong><?php if ($ttc !== ''): ?><small><?= e($ttc) ?></small><?php endif; ?></span></li>
-    <?php endforeach; ?>
-  </ul>
-  <p class="section-lead" style="margin-top:1rem;font-size:.92rem;"><strong>Urgence soir, week-end ou zone éloignée</strong> : tout supplément éventuel vous est annoncé clairement avant déplacement.</p>
-  <?php if ($trade === 'chauffage') echo render_rdv_prestation_cta('entretien-chaudiere'); ?>
-  <p class="section-lead" style="margin-top:.5rem;font-size:.85rem;">Prix hors taxes ; le montant TTC est indiqué en dessous, avec la TVA à 10 % des travaux dans un logement de plus de 2 ans (20 % pour un logement plus récent). <a href="<?= e(route_url('tarifs').'#tarifs-'.$trade) ?>">Tous nos prix en <?= e(mb_strtolower($tpl['label'], 'UTF-8')) ?> →</a></p>
-</div></section>
-<?php endif; ?>
+<?php /* ── 4. Prix annoncés (après les pannes : le client voit d'abord ce qu'on répare) ── */ echo render_price_block($trade, $tpl['label']); ?>
 
 <?php /* ── 5. Réalisations du métier ── */ if ($reals): ?>
 <section class="sec sec-navy" id="realisations"><div class="wrap" style="max-width:1040px;">

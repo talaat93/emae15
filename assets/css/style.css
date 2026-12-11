@@ -1956,3 +1956,20 @@ h3.step-h{margin:0;font-size:inherit;}
 :is(.sec-card,.sec-navy) .eqp a.eqp-btn{color:#fff;}
 /* Phrase mise en avant dans la présentation de la page métier (11/12/2026) */
 :is(.sec-card,.sec-navy) .svc-intro .svc-intro-hl,.svc-intro .svc-intro-hl{color:#C4580A;font-weight:700;}
+/* Bloc « Prix annoncés » en cartes (11/12/2026) : page métier et pages ville */
+.px-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1.6rem 0 0;padding:0;list-style:none;}
+.px-card{display:flex;flex-direction:column;gap:.55rem;background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:1.25rem 1.3rem;box-shadow:0 6px 18px rgba(11,26,58,.05);}
+.px-card--main{border-color:rgba(240,123,29,.55);box-shadow:0 10px 26px rgba(240,123,29,.14);}
+.px-card-top{display:flex;align-items:center;gap:.7rem;}
+.px-card-top img{width:34px;height:34px;flex:none;}
+:is(.sec-card,.sec-navy) .px-card h3{margin:0;font-family:var(--font-h);font-size:1.02rem;font-weight:800;line-height:1.3;color:var(--ink);}
+.px-card-d{margin:0;font-size:.9rem;line-height:1.55;color:#56658A;flex:1;}
+.px-card-p{margin:.2rem 0 0;padding-top:.7rem;border-top:1px dashed #E2E8F0;display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .5rem;}
+:is(.sec-card,.sec-navy) .px-card-p strong{font-family:var(--font-h);font-size:1.25rem;font-weight:800;color:#C4580A;white-space:nowrap;}
+.px-card-p span{font-size:.82rem;color:#64748B;}
+.px-sec .rdv-cta,.px-sec [class*="rdv"]{margin-top:1.25rem;}
+.px-foot{margin:1.1rem 0 0;font-size:.85rem;color:#64748B;}
+@media(max-width:700px){
+  .px-cards{grid-template-columns:1fr;gap:.8rem;}
+  .px-card{padding:1.1rem 1.1rem;}
+}
