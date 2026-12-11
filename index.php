@@ -1362,8 +1362,9 @@ if ($tpl !== null || $page) {
   <!-- Être rappelé : le même encart que sur l'accueil, métier présélectionné -->
   <div class="hero-form" id="etre-rappele">
     <div class="hero-card">
-      <div class="hero-card-tag"><?= e(claim_clean(setting('svc_quote_eyebrow','Rappel gratuit'), 'Rappel gratuit')) ?></div>
-      <h2><?= e(callback_card_title(setting('svc_quote_title','Être rappelé gratuitement'))) ?></h2>
+      <?php /* Même encart que les pages ville × métier (11/12/2026, demande du gérant) */ ?>
+      <div class="hero-card-tag">Rappel gratuit</div>
+      <h2><?= e(callback_card_title('Être rappelé')) ?></h2>
       <?php render_quote_form($cards, 'service_'.$sk, 'rappel'); ?>
     </div>
   </div>

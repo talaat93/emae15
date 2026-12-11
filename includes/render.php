@@ -578,8 +578,6 @@ function render_quote_photo_field(bool $compact = false): void
     </label>
     <div class="f-photo-list" aria-live="polite"></div>
     <p class="f-photo-msg" hidden></p>
-    <?php $keep = (int)growth_get('quote_photos_keep_months'); ?>
-    <p class="f-hint">Vos photos servent uniquement à préparer l'intervention<?= $keep > 0 ? ' et sont supprimées automatiquement après '.$keep.' mois' : '' ?>.</p>
   </div>
 <?php
 }
@@ -659,7 +657,6 @@ function render_quote_form(array $cards, string $source = 'form', string $type =
   <label class="f-field"><span class="f-label">Nom <span style="font-weight:400;opacity:.7;">(facultatif)</span></span><input class="f-input" type="text" name="full_name" placeholder="Votre nom" autocomplete="name" maxlength="120"></label>
   <?php render_quote_photo_field(true); /* photo de la panne : le technicien prépare l'appel */ ?>
   <button class="btn btn-p btn-lg btn-block" type="submit">Être rappelé maintenant</button>
-  <p class="f-hint">Votre numéro sert uniquement à vous rappeler au sujet de cette demande. <?= e(callback_promise_short()) ?></p>
 </form>
 <?php return; }
     ?>

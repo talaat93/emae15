@@ -145,7 +145,10 @@ check('suivi : intervention terminée', $steps[3][2], 'done');
 echo "\n12. Formulaires\n";
 ob_start(); render_quote_form([], 'test'); $f = (string)ob_get_clean();
 check('demandes non terminées : rien sans accord', str_contains($f, 'data-partial'), false);
-check('durée de conservation des photos annoncée', str_contains($f, 'supprimées automatiquement après 12 mois'), true);
+// Petites lignes retirées du formulaire (11/12/2026, demande du gérant) : la durée de conservation
+// des photos reste annoncée dans la politique de confidentialité.
+check('pas de petite ligne sur les photos dans le formulaire', str_contains($f, 'Vos photos servent uniquement'), false);
+check('durée de conservation des photos annoncée (confidentialité)', str_contains((string)file_get_contents(__DIR__.'/../index.php'), "' et sont supprimées automatiquement '.\$_keep.' mois après la demande'"), true);
 set('partial_enabled', '1');   // ancien réglage resté coché : la collecte sans clic reste retirée
 ob_start(); render_quote_form([], 'test'); $f = (string)ob_get_clean();
 check('ancien réglage coché : rien n\'est envoyé avant le clic', str_contains($f, 'data-partial') || str_contains($f, 'partial_token'), false);
