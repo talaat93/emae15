@@ -1379,7 +1379,7 @@ if ($tpl !== null || $page) {
 <section class="sec sec-navy"><div class="wrap">
   <?php if (trim($tpl['intro']) !== ''): ?>
   <div class="svc-intro">
-    <?php foreach (preg_split('/\R\s*\R/', trim($tpl['intro'])) ?: [] as $para): ?><p><?= e(trim($para)) ?></p><?php endforeach; ?>
+    <?php foreach (preg_split('/\R\s*\R/', trim($tpl['intro'])) ?: [] as $para): ?><p><?= service_intro_html(trim($para)) ?></p><?php endforeach; ?>
   </div>
   <?php endif; ?>
   <?php render_service_offer_block($tpl, $sk); ?>

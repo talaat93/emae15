@@ -256,6 +256,16 @@ function service_hero_badges(array $badges, string $texte, int $max = 2, string 
     return array_slice(array_values(array_unique(array_merge($neufs, $badges))), 0, $max);
 }
 
+/**
+ * Paragraphe de présentation de la page métier (11/12/2026, demande du gérant) : la phrase
+ * « En période de froid, les dépannages urgents sont prioritaires. » ressort en orange.
+ */
+function service_intro_html(string $para): string
+{
+    $h = e($para);
+    return (string)preg_replace('/(En période de froid[^.!?]*[.!?])/u', '<strong class="svc-intro-hl">$1</strong>', $h, 1);
+}
+
 /** Ligne d'entretien, de remplacement ou d'installation (pas une panne urgente). */
 function city_trade_is_projet(string $p): bool
 {

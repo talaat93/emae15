@@ -1954,3 +1954,5 @@ h3.step-h{margin:0;font-size:inherit;}
 :is(.sec-card,.sec-navy) .eqp :is(h1,h2,h3,h4,h5,strong,b){color:#fff;}
 :is(.sec-card,.sec-navy) .eqp :is(.svc-label,.section-title em,.eqp-fam){color:var(--p);}
 :is(.sec-card,.sec-navy) .eqp a.eqp-btn{color:#fff;}
+/* Phrase mise en avant dans la présentation de la page métier (11/12/2026) */
+:is(.sec-card,.sec-navy) .svc-intro .svc-intro-hl,.svc-intro .svc-intro-hl{color:#C4580A;font-weight:700;}
