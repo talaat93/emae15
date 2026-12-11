@@ -735,14 +735,14 @@ function service_equipment_groups(string $sk): array
         'chauffage' => [
             'Chaudières' => [
                 ['chaudiere', 'Gaz'], ['chaudiere', 'Condensation'], ['chaudiere', 'Fioul'],
-                ['flamme', 'Bois / granulés'], ['eclair', 'Électrique'],
+                ['flamme', 'Bois'], ['flamme', 'Granulés'], ['eclair', 'Électrique'],
             ],
             'Pompes à chaleur' => [
                 ['pac', 'Air / eau'], ['clim', 'Air / air'],
             ],
             'Eau chaude & régulation' => [
-                ['chauffe-eau', 'Chauffe-eau électrique'], ['pac', 'Thermodynamique'], ['flamme', 'Chauffe-eau gaz'],
-                ['chauffe-eau', "Ballon d'eau chaude"], ['radiateur', 'Radiateurs'], ['radiateur', 'Plancher chauffant'],
+                ['chauffe-eau', 'Chauffe-eau électrique'], ['pac', "Thermo\u{AD}dynamique"], ['flamme', 'Chauffe-eau gaz'],
+                ['chauffe-eau', "Ballon d'eau chaude"], ['radiateur', 'Radiateurs & plancher chauffant'],
                 ['thermometre', 'Thermostat & régulation'],
             ],
         ],
@@ -754,9 +754,9 @@ function service_equipment_prestations(string $sk): array
 {
     return [
         'chauffage' => [
-            ['urgence', 'Dépannage & urgence', "Diagnostic et remise en route : plus de chauffage ou d'eau chaude, code erreur, pression, bruits."],
-            ['entretien', 'Entretien annuel', 'Visite obligatoire : contrôles, réglages et rapport d\'intervention.'],
-            ['installation', 'Installation & remplacement', 'Pose d\'un équipement neuf, remplacement (ex. chaudière vers PAC) et mise en service.'],
+            ['urgence', 'Dépannage & urgence', 'Diagnostic et remise en route : panne, code erreur, pression, bruit.'],
+            ['entretien', 'Entretien annuel', 'Visite obligatoire : contrôles, réglages et rapport.'],
+            ['installation', 'Installation & remplacement', 'Pose, remplacement (chaudière → PAC) et mise en service.'],
         ],
     ][$sk] ?? [];
 }
@@ -784,7 +784,7 @@ function render_service_equipment(string $sk): string
         <div class="eqp-row">
           <h3 class="eqp-fam"><?= e($famille) ?></h3>
           <ul class="eqp-items">
-            <?php foreach ($items as [$ico, $nom]): ?><li><img src="<?= e(service_icon_url($ico)) ?>" alt="" width="30" height="30" loading="lazy"><span><?= e($nom) ?></span></li><?php endforeach; ?>
+            <?php foreach ($items as [$ico, $nom]): ?><li><img src="<?= e(service_icon_url($ico)) ?>" alt="" width="32" height="32" loading="lazy"><span><?= e($nom) ?></span></li><?php endforeach; ?>
           </ul>
         </div>
         <?php endforeach; ?>
@@ -797,8 +797,13 @@ function render_service_equipment(string $sk): string
       </ul>
       <?php endif; ?>
     </div>
-    <p class="eqp-more">Votre appareil n'est pas dans la liste ? Nous couvrons d'autres cas sur demande.
-      <a href="<?= e(company_phone_link()) ?>">Appeler</a> <span aria-hidden="true">·</span> <a href="#etre-rappele">Être rappelé</a></p>
+    <div class="eqp-more">
+      <p>Un autre appareil ? Nous couvrons d'autres cas sur demande.</p>
+      <div class="eqp-acts">
+        <a class="eqp-btn eqp-btn--call" href="<?= e(company_phone_link()) ?>"><?= icon_svg('phone') ?> Appeler</a>
+        <a class="eqp-btn eqp-btn--alt" href="#etre-rappele">Être rappelé</a>
+      </div>
+    </div>
   </div>
 </div></section>
 <?php
