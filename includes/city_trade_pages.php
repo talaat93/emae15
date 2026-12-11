@@ -686,7 +686,11 @@ function render_brand_list(array $brands): string
          .($texte ? '<p class="ct-brand-more">Et aussi : '.e(implode(', ', $texte)).'.</p>' : '');
 }
 
-/** Bandeau défilant des marques du métier (page métier et pages ville × métier). */
+/**
+ * Bandeau défilant des marques du métier (page métier et pages ville × métier).
+ * Logos chargés tout de suite et à taille réservée (11/12/2026) : en chargement différé, le second
+ * exemplaire (celui qui fait la boucle) arrivait vide à l'écran et la piste changeait de longueur en route.
+ */
 function render_service_brands(array $tpl): string
 {
     $brands = array_values(array_filter(array_map(fn($b) => trim(is_array($b) ? (string)reset($b) : (string)$b), (array)$tpl['brands']), 'strlen'));
@@ -699,7 +703,7 @@ function render_service_brands(array $tpl): string
     <div class="brands-track">
       <?php for ($i = 0; $i < 2; $i++): ?>
       <ul class="brands-list"<?= $i ? ' aria-hidden="true"' : '' ?>>
-        <?php foreach ($brands as $b): $_lg = brand_logo_path($b); ?><li<?= $_lg !== '' ? ' class="has-logo"' : '' ?>><?php if ($_lg !== ''): ?><img src="<?= e(asset_url($_lg)) ?>" alt="<?= $i ? '' : e($b) ?>" height="34" loading="lazy" decoding="async"><?php else: ?><?= e($b) ?><?php endif; ?></li><?php endforeach; unset($_lg); ?>
+        <?php foreach ($brands as $b): $_lg = brand_logo_path($b); $_sz = $_lg !== '' ? @getimagesize(dirname(__DIR__).'/'.$_lg) : false; ?><li<?= $_lg !== '' ? ' class="has-logo"' : '' ?>><?php if ($_lg !== ''): ?><img src="<?= e(asset_url($_lg)) ?>" alt="<?= $i ? '' : e($b) ?>"<?= $_sz ? ' width="'.(int)$_sz[0].'" height="'.(int)$_sz[1].'"' : ' height="34"' ?> decoding="async"><?php else: ?><?= e($b) ?><?php endif; ?></li><?php endforeach; unset($_lg, $_sz); ?>
       </ul>
       <?php endfor; unset($i, $b); ?>
     </div>
