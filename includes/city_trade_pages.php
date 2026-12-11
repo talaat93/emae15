@@ -262,8 +262,22 @@ function service_hero_badges(array $badges, string $texte, int $max = 2, string 
  */
 function service_intro_html(string $para): string
 {
-    $h = e($para);
-    return (string)preg_replace('/(En période de froid[^.!?]*[.!?])/u', '<strong class="svc-intro-hl">$1</strong>', $h, 1);
+    $h = (string)preg_replace('/(En période de froid[^.!?]*[.!?])/u', '<strong class="svc-intro-hl">$1</strong>', e($para), 1);
+    // Numéro cliquable (appel direct depuis un téléphone)
+    $tel = e(company_phone());
+    return $tel !== '' ? (string)preg_replace('/'.preg_quote($tel, '/').'/u', '<a href="'.e(company_phone_link()).'">'.$tel.'</a>', $h, 1) : $h;
+}
+
+/**
+ * Présentation de la page métier fixée par le gérant (11/12/2026), à la place du texte de l'admin ;
+ * null pour les métiers qui gardent le texte de l'admin.
+ */
+function service_intro_fixed(string $sk): ?string
+{
+    if ($sk !== 'chauffage') return null;
+    return "Chaudière en panne, plus de chauffage ou plus d'eau chaude ? Nos équipes interviennent pour le diagnostic, la réparation, l'entretien annuel et le remplacement de vos équipements, avec rapport remis après chaque passage.\n\n"
+         ."En période de froid, les dépannages urgents sont prioritaires. Nos équipes interviennent en Côte-d'Or, dans le Jura et le Doubs — notamment autour de Dijon, Beaune, Dole, Lons-le-Saunier, Besançon et les communes voisines. "
+         ."Contactez-nous au ".company_phone()." ou demandez un rappel avant tout déplacement.";
 }
 
 /** Ligne d'entretien, de remplacement ou d'installation (pas une panne urgente). */
