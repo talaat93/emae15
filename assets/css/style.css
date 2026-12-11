@@ -1764,15 +1764,15 @@ h3.step-h{margin:0;font-size:inherit;}
 :is(.sec-card,.sec-navy) a:not(.btn):not([class*="chip"]){color:#C4580A;}
 
 /* Îlots qui restent sombres dans une section claire (formulaires, encarts d'appel) */
-:is(.sec-card,.sec-navy) :is(.qs-card,.hero-card,.cta-block,.contact-box,.sp-cta,.eqp){
+:is(.sec-card,.sec-navy) :is(.qs-card,.hero-card,.cta-block,.contact-box,.sp-cta){
   --t1:#F0F4FF; --t2:#7B92CC; --t3:#3D5A99; --line:rgba(255,255,255,.07);
   --card:#0A1835; --navy:#061029; --navy-2:#0C1E45; --navy-3:#112559; color:var(--t1);
 }
-:is(.sec-card,.sec-navy) :is(.qs-card,.hero-card,.cta-block,.contact-box,.sp-cta,.eqp) :is(h1,h2,h3,h4,h5,strong,b,summary,dt){color:#fff;}
-:is(.sec-card,.sec-navy) :is(.qs-card,.hero-card,.cta-block,.contact-box,.sp-cta,.eqp) a:not(.btn){color:var(--p);}
+:is(.sec-card,.sec-navy) :is(.qs-card,.hero-card,.cta-block,.contact-box,.sp-cta) :is(h1,h2,h3,h4,h5,strong,b,summary,dt){color:#fff;}
+:is(.sec-card,.sec-navy) :is(.qs-card,.hero-card,.cta-block,.contact-box,.sp-cta) a:not(.btn){color:var(--p);}
 /* Orange des petits textes assombri sur fond clair (lisibilité) ; les boutons gardent l'orange vif */
 :is(.sec-card,.sec-navy) :is(.svc-label,.section-title em,.ph-eyebrow){color:#C4580A;}
-:is(.sec-card,.sec-navy) :is(.qs-card,.hero-card,.cta-block,.contact-box,.sp-cta,.eqp) :is(.svc-label,.section-title em){color:var(--p);}
+:is(.sec-card,.sec-navy) :is(.qs-card,.hero-card,.cta-block,.contact-box,.sp-cta) :is(.svc-label,.section-title em){color:var(--p);}
 :is(.sec-card,.sec-navy) :is(.tarif-price,.ofr-btn){color:#C4580A;}
 :is(.sec-card,.sec-navy) .px-chip{color:#8A3D06;background:#FFF4EA;border-color:rgba(196,88,10,.3);}
 :is(.sec-card,.sec-navy) .px-chip:hover{background:#FFE6D1;}
@@ -1921,3 +1921,11 @@ h3.step-h{margin:0;font-size:inherit;}
 }
 :is(.sec-card,.sec-navy) .eqp .eqp-fam{color:var(--p);}
 :is(.sec-card,.sec-navy) .eqp .section-title{color:#fff;}
+/* L'encadré appareils reste sombre dans une section claire, comme les encarts d'appel */
+:is(.sec-card,.sec-navy) .eqp{
+  --t1:#F0F4FF; --t2:#7B92CC; --t3:#3D5A99; --line:rgba(255,255,255,.07);
+  --card:#0A1835; --navy:#061029; --navy-2:#0C1E45; --navy-3:#112559; color:var(--t1);
+}
+:is(.sec-card,.sec-navy) .eqp :is(h1,h2,h3,h4,h5,strong,b){color:#fff;}
+:is(.sec-card,.sec-navy) .eqp a:not(.btn){color:var(--p);}
+:is(.sec-card,.sec-navy) .eqp :is(.svc-label,.section-title em,.eqp-fam){color:var(--p);}
