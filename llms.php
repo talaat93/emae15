@@ -32,13 +32,8 @@ foreach ($parDep as $dep => $villes) {
 }
 
 $o .= "## Services\n\n";
-foreach ([['electricite', 'Électricité : panne, tableau électrique, mise aux normes'],
-          ['plomberie', 'Plomberie : fuite, débouchage, chauffe-eau'],
-          ['chauffage', 'Chauffage : chaudière, pompe à chaleur, radiateurs'],
-          ['climatisation', 'Climatisation'],
-          ['vmc', 'VMC'],
-          ['portail', 'Portail automatique et visiophone']] as [$r, $l]) {
-    $o .= "- [{$l}](".$abs(route_url($r)).")\n";
+foreach (site_services() as $s) {
+    $o .= "- [{$s['name']} : {$s['desc']}](".$abs(route_url($s['route'])).")\n";
 }
 $o .= "\n## Pages utiles\n\n";
 if (tarifs_enabled()) $o .= "- [Tarifs](".$abs(route_url('tarifs'))."): déplacement, diagnostic et main-d'œuvre TTC\n";

@@ -671,12 +671,66 @@ function site_logo_position(): string { $p = setting('site_logo_position', 'left
 
 
 /**
+ * Les métiers du site, une seule liste pour les données structurées et /llms.txt.
+ * @return list<array{route:string,name:string,type:string,desc:string}>
+ */
+function site_services(): array
+{
+    return [
+        ['route' => 'electricite',   'name' => 'Électricité',   'type' => 'Électricien',   'desc' => 'Panne, tableau électrique, mise aux normes'],
+        ['route' => 'plomberie',     'name' => 'Plomberie',     'type' => 'Plombier',      'desc' => 'Fuite, débouchage, chauffe-eau'],
+        ['route' => 'chauffage',     'name' => 'Chauffage',     'type' => 'Chauffagiste',  'desc' => 'Chaudière, pompe à chaleur, radiateurs'],
+        ['route' => 'climatisation', 'name' => 'Climatisation', 'type' => 'Climatisation', 'desc' => 'Installation, entretien et dépannage de climatisation'],
+        ['route' => 'vmc',           'name' => 'VMC',           'type' => 'Ventilation',   'desc' => 'Installation et dépannage de VMC'],
+        ['route' => 'portail',       'name' => 'Portail automatique et visiophone', 'type' => 'Automatismes', 'desc' => 'Motorisation de portail, interphone et visiophone'],
+    ];
+}
+
+/** Adresse de la base d'intervention (réglages globaux seo_*) ; null si aucune ville n'est réglée. */
+function schema_postal_address(): ?array
+{
+    $city = trim(global_setting('seo_city', 'Dole'));
+    if ($city === '') return null;
+    $a = ['@type' => 'PostalAddress'];
+    if (($st = trim(global_setting('seo_street', ''))) !== '') $a['streetAddress'] = $st;
+    $a['addressLocality'] = $city;
+    if (($cp = trim(global_setting('seo_postal_code', $city === 'Dole' ? '39100' : ''))) !== '') $a['postalCode'] = $cp;
+    $a['addressRegion'] = trim(global_setting('seo_region', 'Bourgogne-Franche-Comté'));
+    $a['addressCountry'] = 'FR';
+    return $a;
+}
+
+/** Position GPS de la base, seulement si elle est réglée et plausible (France métropolitaine). */
+function schema_geo(): ?array
+{
+    $lat = str_replace(',', '.', trim(global_setting('seo_lat', '')));
+    $lng = str_replace(',', '.', trim(global_setting('seo_lng', '')));
+    if (!is_numeric($lat) || !is_numeric($lng)) return null;
+    $lat = (float)$lat; $lng = (float)$lng;
+    if ($lat < 41 || $lat > 52 || $lng < -6 || $lng > 10) return null;
+    return ['@type' => 'GeoCoordinates', 'latitude' => round($lat, 6), 'longitude' => round($lng, 6)];
+}
+
+/** Fiche Google + profils publics réglés dans l'admin (une adresse https par ligne), sans doublon. */
+function schema_same_as(): array
+{
+    $urls = [google_profile_url()];
+    foreach (preg_split('/[\s,]+/', global_setting('seo_same_as', '')) ?: [] as $u) $urls[] = trim($u);
+    return array_values(array_unique(array_filter($urls, static fn(string $u): bool => (bool)preg_match('#^https://[^\s]+$#i', $u))));
+}
+
+/**
  * Une seule entité pour tout le site (même @id sur chaque page, zones comprises).
- * - pas d'adresse postale : le siège parisien n'accueille pas de public et la base de
- *   Dole n'a pas d'adresse confirmée ; areaServed décrit le secteur couvert ;
+ * - types officiels schema.org des quatre métiers (Electrician, Plumber, HVACBusiness) :
+ *   « ElectricalContractor » n'existe pas dans schema.org et pouvait être ignoré ;
+ * - adresse : la base de Dole (ville et code postal), jamais le siège parisien de domiciliation,
+ *   qui n'accueille pas de public ; la rue et la position GPS seulement si elles sont réglées
+ *   dans l'admin (Identité, « Référencement ») ; areaServed décrit le secteur couvert ;
  * - pas de note (aggregateRating) : des avis sur sa propre entreprise ne donnent pas
  *   droit aux étoiles dans Google, et aucune note sourcée n'est enregistrée ;
- * - sameAs : seulement la fiche Google publique, si elle est renseignée.
+ * - sameAs : la fiche Google publique et les profils réglés dans l'admin (Bing Places,
+ *   PagesJaunes, Facebook…) : Bing, Google et ChatGPT recoupent ces sources ;
+ * - hasOfferCatalog : un Service par métier, sur le même secteur.
  */
 function schema_local_business(): string
 {
@@ -688,7 +742,7 @@ function schema_local_business(): string
     $areas  = $profil ? array_values(array_map(static fn(string $c): string => geo_departements()[$c][0], $profil['codes'])) : [];
     $data = [
         '@context'    => 'https://schema.org',
-        '@type'       => 'ElectricalContractor',
+        '@type'       => ['Electrician', 'Plumber', 'HVACBusiness'],
         '@id'         => $origin.'/#entreprise',
         'name'        => company_name(),
         'legalName'   => $legal['denomination'],
@@ -708,7 +762,17 @@ function schema_local_business(): string
     }
     $siret = preg_replace('/\D/', '', company_siret());
     if (strlen((string)$siret) === 14) $data['identifier'] = ['@type' => 'PropertyValue', 'propertyID' => 'SIRET', 'value' => $siret];
-    if (($g = google_profile_url()) !== '') $data['sameAs'] = [$g];
+    if (($adr = schema_postal_address()) !== null) $data['address'] = $adr;
+    if (($geo = schema_geo()) !== null) $data['geo'] = $geo;
+    if (($same = schema_same_as()) !== []) $data['sameAs'] = $same;
+    $data['hasOfferCatalog'] = [
+        '@type' => 'OfferCatalog',
+        'name'  => 'Dépannage, installation et entretien',
+        'itemListElement' => array_map(static fn(array $s): array => ['@type' => 'Offer', 'itemOffered' => [
+            '@type' => 'Service', 'name' => $s['name'], 'serviceType' => $s['type'], 'description' => $s['desc'],
+            'url' => absolute_url(route_url($s['route'])), 'areaServed' => $data['areaServed'],
+        ]], site_services()),
+    ];
     if (($logo = site_logo_path()) !== '' && file_exists(__DIR__.'/../'.$logo)) $data['logo'] = absolute_url(asset_url($logo));
     return json_encode($data, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_HEX_TAG);
 }

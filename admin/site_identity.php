@@ -25,6 +25,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($changed) growth_save('ml_updated_at', date('Y-m-d'));
     }
 
+    // Référencement (Google, Bing, ChatGPT) : adresse de la base, position GPS et profils publics.
+    if (isset($_POST['seo_sent'])) {
+        foreach (['seo_street','seo_postal_code','seo_city','seo_lat','seo_lng'] as $k) {
+            $v = mb_substr(trim((string)($_POST[$k] ?? '')), 0, 200);
+            if ($v !== global_setting($k, '')) growth_save($k, $v);
+        }
+        $urls = array_filter(array_map('trim', preg_split('/\R/', (string)($_POST['seo_same_as'] ?? '')) ?: []),
+                             static fn(string $u): bool => (bool)preg_match('#^https://\S+$#i', $u));
+        $v = mb_substr(implode("\n", array_unique($urls)), 0, 3000);
+        if ($v !== global_setting('seo_same_as', '')) growth_save('seo_same_as', $v);
+    }
+
     $logo = upload_image_field('site_logo_file', 'logos');
     if ($logo) {
         set_setting('site_logo', $logo);
@@ -104,6 +116,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <label class="admin-field"><span>Assurance professionnelle (assureur, contrat, validité)</span><input type="text" name="ml_assurance" value="<?= e($L['assurance']) ?>"></label>
       <label class="admin-field"><span>Fin de validité de l'attestation</span><input type="date" name="ml_assurance_fin" value="<?= e($L['assurance_fin']) ?>"><small style="color:#888;">Après cette date, les badges « Assurance décennale » et « RC pro » disparaissent du site : renseignez la nouvelle attestation.</small></label>
     </div>
+  </div>
+</section>
+
+<input type="hidden" name="seo_sent" value="1">
+<section class="admin-panel" id="referencement">
+  <div class="admin-panel__head"><h2>🔎 Référencement (Google, Bing, ChatGPT)</h2><p>Repris dans la fiche entreprise lue par les moteurs et les assistants IA. Écrivez exactement les mêmes nom, adresse et téléphone que sur vos fiches Google, Bing Places et PagesJaunes.</p></div>
+  <div class="admin-panel__body">
+    <div class="admin-form-grid admin-form-grid--2">
+      <label class="admin-field"><span>Rue de la base (facultatif)</span><input type="text" name="seo_street" value="<?= e($gv('seo_street')) ?>" placeholder="Vide : seule la ville est publiée"></label>
+      <label class="admin-field"><span>Ville de la base</span><input type="text" name="seo_city" value="<?= e(global_setting('seo_city', 'Dole')) ?>" placeholder="Dole"></label>
+      <label class="admin-field"><span>Code postal</span><input type="text" name="seo_postal_code" value="<?= e(global_setting('seo_postal_code', '39100')) ?>" placeholder="39100"></label>
+      <label class="admin-field"><span>Latitude, longitude (facultatif)</span>
+        <span style="display:flex;gap:.5rem;"><input type="text" name="seo_lat" value="<?= e($gv('seo_lat')) ?>" placeholder="47.09…"><input type="text" name="seo_lng" value="<?= e($gv('seo_lng')) ?>" placeholder="5.49…"></span>
+        <small style="color:#888;">Celle de la base, telle qu'affichée sur la fiche Google (clic droit sur le repère dans Google Maps). Vide : non publiée.</small></label>
+    </div>
+    <label class="admin-field"><span>Vos profils publics (une adresse https par ligne)</span>
+      <textarea name="seo_same_as" rows="5" placeholder="https://www.bing.com/maps?…&#10;https://www.pagesjaunes.fr/pros/…&#10;https://www.facebook.com/…"><?= e($gv('seo_same_as')) ?></textarea>
+      <small style="color:#888;">Bing Places, PagesJaunes, Facebook, Apple Plans, Houzz… La fiche Google est déjà reprise depuis la page Avis. Les lignes qui ne commencent pas par https:// sont ignorées.</small></label>
   </div>
 </section>
 
