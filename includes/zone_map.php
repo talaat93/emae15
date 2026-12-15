@@ -154,7 +154,7 @@ function render_zone_map(array $opt = []): string
         $on = $slug === $focus;
         $o .= '<a href="'.e($c['url']).'" class="zmap-city'.($on ? ' is-focus' : '').'"'.($on ? ' aria-current="page"' : '').'><title>'.e($c['nom'].' ('.$c['cp'].')').'</title>'
             . ($on ? '<circle class="zmap-halo" cx="'.$x.'" cy="'.$y.'" r="'.round(13 * $k, 2).'"/>' : '')
-            . '<circle cx="'.$x.'" cy="'.$y.'" r="'.round(($on ? 6.5 : ($slug === 'dole' ? 5 : 4.2)) * $k, 2).'"/>'
+            . '<circle cx="'.$x.'" cy="'.$y.'" r="'.round(($on ? 6.5 : (in_array($slug, array_column(company_bases(), 'slug'), true) ? 5 : 4.2)) * $k, 2).'"/>'
             . '<text x="'.round($x + $dx * $k, 2).'" y="'.round($y + $dy * $k, 2).'"'.($anc !== 'start' ? ' text-anchor="'.$anc.'"' : '').' class="zmap-clab'.(zone_map_label_small($slug) && !$on ? ' zmap-clab--s' : '').'">'.e($c['nom']).'</text></a>';
     }
     $o .= '</svg>';
