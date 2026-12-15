@@ -102,22 +102,49 @@ function city_trade_content(string $ville, string $tslug): ?array
     return $t;
 }
 
-/* ─── Temps de trajet estimé et base de Dole ─── */
+/* ─── Temps de trajet estimé et bases (Dole, Besançon, Dijon) ─── */
 /**
- * Temps de route habituel depuis Dole, en minutes (estimation selon la distance, hors
- * circulation et interventions en cours). Sert à la fourchette affichée sur la page.
+ * Temps de route habituel depuis chaque base, en minutes (estimation selon la distance, hors
+ * circulation et interventions en cours). Une ville absente d'une base est mieux servie par une autre.
  */
-function city_travel_minutes(string $slug): ?int
+function city_travel_table(): array
 {
     return [
-        'dole' => 5, 'tavaux' => 10, 'auxonne' => 20, 'saint-vit' => 25, 'genlis' => 30,
-        'dijon' => 45, 'quetigny' => 45, 'besancon' => 45, 'beaune' => 50, 'lons-le-saunier' => 50,
-        'montbeliard' => 75, 'pontarlier' => 80,
-        // Ajoutées le 04/12/2026 (estimation par la route depuis Dole, hors circulation).
-        'arbois' => 40, 'poligny' => 45, 'chenove' => 45, 'nuits-saint-georges' => 50, 'fontaine-les-dijon' => 50,
-        'saone' => 55, 'champagnole' => 60, 'is-sur-tille' => 70, 'clairvaux-les-lacs' => 75,
-        'saint-claude' => 100, 'morteau' => 100,
-    ][$slug] ?? null;
+        'dole' => [
+            'dole' => 5, 'tavaux' => 10, 'auxonne' => 20, 'saint-vit' => 25, 'genlis' => 30,
+            'dijon' => 45, 'quetigny' => 45, 'besancon' => 45, 'beaune' => 50, 'lons-le-saunier' => 50,
+            'montbeliard' => 75, 'pontarlier' => 80,
+            // Ajoutées le 04/12/2026 (estimation par la route depuis Dole, hors circulation).
+            'arbois' => 40, 'poligny' => 45, 'chenove' => 45, 'nuits-saint-georges' => 50, 'fontaine-les-dijon' => 50,
+            'saone' => 55, 'champagnole' => 60, 'is-sur-tille' => 70, 'clairvaux-les-lacs' => 75,
+            'saint-claude' => 100, 'morteau' => 100,
+        ],
+        // Bases ouvertes le 15/12/2026 (estimation par la route, hors circulation).
+        'besancon' => [
+            'besancon' => 5, 'saone' => 15, 'saint-vit' => 20, 'pontarlier' => 50, 'montbeliard' => 60, 'morteau' => 60,
+        ],
+        'dijon' => [
+            'dijon' => 5, 'chenove' => 10, 'fontaine-les-dijon' => 10, 'quetigny' => 10, 'genlis' => 25,
+            'nuits-saint-georges' => 25, 'is-sur-tille' => 30, 'beaune' => 40,
+        ],
+    ];
+}
+
+/** Base la plus proche d'une ville, parmi les bases réglées : ['slug','city','min'] ou null. */
+function city_nearest_base(string $slug): ?array
+{
+    $t = city_travel_table(); $best = null;
+    foreach (company_bases() as $b) {
+        $m = $t[$b['slug']][$slug] ?? null;
+        if ($m !== null && ($best === null || $m < $best['min'])) $best = ['slug' => $b['slug'], 'city' => $b['city'], 'min' => $m];
+    }
+    return $best;
+}
+
+/** Temps de route depuis la base la plus proche, en minutes ; null si inconnu. */
+function city_travel_minutes(string $slug): ?int
+{
+    return city_nearest_base($slug)['min'] ?? null;
 }
 
 /** Fourchette affichée : saisie dans l'admin (page de la ville), sinon calculée. '' si inconnue. */
@@ -136,13 +163,21 @@ function city_near_base(string $slug): bool
     return in_array($slug, ['dole', 'tavaux', 'auxonne', 'saint-vit'], true);
 }
 
+/** Nom de la base dont part le technicien, si la ville en est à 25 min au plus ; '' sinon. */
+function city_base_proche(string $slug): string
+{
+    $b = city_nearest_base($slug);
+    return ($b !== null && $b['min'] <= 25) ? $b['city'] : '';
+}
+
 /** Encart « temps de trajet estimé » (pages ville et ville × métier). */
 function render_city_travel(array $c): string
 {
     $l = city_travel_label($c['slug']);
     if ($l === '') return '';
-    $ou = $c['slug'] === 'dole' ? 'dans Dole'
-        : (city_near_base($c['slug']) ? 'jusqu\'à '.$c['nom'].' depuis notre base de Dole' : 'jusqu\'à '.$c['nom']);
+    $b  = city_nearest_base($c['slug']);
+    $ou = ($b !== null && $b['slug'] === $c['slug']) ? 'dans '.$c['nom']
+        : (($bp = city_base_proche($c['slug'])) !== '' ? 'jusqu\'à '.$c['nom'].' depuis notre base de '.$bp : 'jusqu\'à '.$c['nom']);
     return '<div class="city-travel">'.icon_svg('clock').'<div><strong>Temps de trajet estimé '.e($ou).' : '.e($l).'</strong>'
          . '<span>Estimation selon la distance, hors circulation. Le délai réel dépend des interventions en cours : nous vous le confirmons au téléphone avant de partir.</span></div></div>';
 }

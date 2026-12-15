@@ -21,7 +21,7 @@ function check(string $l, mixed $g, mixed $w): void { global $pass, $fail;
 
 echo "\n1. Question sur les zones\n";
 $z = faq_answer_display('Quelles sont vos zones d\'intervention ?', 'Nous intervenons dans le Doubs , la Côte-d\'Or, le Jura et les alentours , notamment autour de Quetigny , Dijon et Genlis');
-check('base de Dole citée', str_contains($z, 'depuis notre base de Dole (Jura)'), true);
+check('les trois bases citées', str_contains($z, 'depuis nos bases de Dole, Besançon et Dijon'), true);
 foreach (['Dole', 'Lons-le-Saunier', 'Besançon', 'Dijon'] as $v) check("$v cité", str_contains($z, $v), true);
 check('aucun espace avant une virgule', str_contains($z, ' ,'), false);
 

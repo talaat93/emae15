@@ -13,7 +13,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     // Mentions légales et engagements publiés : réglages globaux (identiques sur toutes les zones).
-    $legalKeys = ['ml_denomination','ml_forme','ml_capital','ml_siege','ml_siren','ml_rcs','ml_tva','ml_directeur','ml_base','ml_mediateur','ml_assurance','ml_assurance_fin',
+    $legalKeys = ['ml_denomination','ml_forme','ml_capital','ml_siege','ml_siren','ml_rcs','ml_tva','ml_directeur','ml_mediateur','ml_assurance','ml_assurance_fin',
                   'callback_delay','intervention_terms_text','hours_text'];
     if (isset($_POST['legal_sent'])) {
         $changed = false;
@@ -27,10 +27,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Référencement (Google, Bing, ChatGPT) : adresse de la base, position GPS et profils publics.
     if (isset($_POST['seo_sent'])) {
-        foreach (['seo_street','seo_postal_code','seo_city','seo_lat','seo_lng'] as $k) {
-            $v = mb_substr(trim((string)($_POST[$k] ?? '')), 0, 200);
-            if ($v !== global_setting($k, '')) growth_save($k, $v);
-        }
+        $lignes = array_filter(array_map('trim', preg_split('/\R/', (string)($_POST['seo_bases'] ?? '')) ?: []), 'strlen');
+        $v = mb_substr(implode("\n", $lignes), 0, 2000);
+        if ($v !== '' && $v !== global_setting('seo_bases', '')) growth_save('seo_bases', $v);
         $urls = array_filter(array_map('trim', preg_split('/\R/', (string)($_POST['seo_same_as'] ?? '')) ?: []),
                              static fn(string $u): bool => (bool)preg_match('#^https://\S+$#i', $u));
         $v = mb_substr(implode("\n", array_unique($urls)), 0, 3000);
@@ -111,7 +110,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <label class="admin-field"><span>Immatriculation (ex : RCS Paris)</span><input type="text" name="ml_rcs" value="<?= e($gv('ml_rcs')) ?>" placeholder="À reprendre du Kbis"></label>
       <label class="admin-field"><span>N° TVA intracommunautaire</span><input type="text" name="ml_tva" value="<?= e($gv('ml_tva')) ?>" placeholder="Vide si non applicable"></label>
       <label class="admin-field"><span>Directeur de la publication (prénom et nom)</span><input type="text" name="ml_directeur" value="<?= e($gv('ml_directeur')) ?>" placeholder="Une personne physique, pas « EMAE »"></label>
-      <label class="admin-field"><span>Base d'intervention</span><input type="text" name="ml_base" value="<?= e($L['base']) ?>" placeholder="Ex : Dole (Jura)"></label>
       <label class="admin-field"><span>Médiateur de la consommation (nom et site)</span><input type="text" name="ml_mediateur" value="<?= e($gv('ml_mediateur')) ?>" placeholder="Obligatoire pour les clients particuliers — à renseigner après adhésion"></label>
       <label class="admin-field"><span>Assurance professionnelle (assureur, contrat, validité)</span><input type="text" name="ml_assurance" value="<?= e($L['assurance']) ?>"></label>
       <label class="admin-field"><span>Fin de validité de l'attestation</span><input type="date" name="ml_assurance_fin" value="<?= e($L['assurance_fin']) ?>"><small style="color:#888;">Après cette date, les badges « Assurance décennale » et « RC pro » disparaissent du site : renseignez la nouvelle attestation.</small></label>
@@ -123,14 +121,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <section class="admin-panel" id="referencement">
   <div class="admin-panel__head"><h2>🔎 Référencement (Google, Bing, ChatGPT)</h2><p>Repris dans la fiche entreprise lue par les moteurs et les assistants IA. Écrivez exactement les mêmes nom, adresse et téléphone que sur vos fiches Google, Bing Places et PagesJaunes.</p></div>
   <div class="admin-panel__body">
-    <div class="admin-form-grid admin-form-grid--2">
-      <label class="admin-field"><span>Rue de la base (facultatif)</span><input type="text" name="seo_street" value="<?= e($gv('seo_street')) ?>" placeholder="Vide : seule la ville est publiée"></label>
-      <label class="admin-field"><span>Ville de la base</span><input type="text" name="seo_city" value="<?= e(global_setting('seo_city', 'Dole')) ?>" placeholder="Dole"></label>
-      <label class="admin-field"><span>Code postal</span><input type="text" name="seo_postal_code" value="<?= e(global_setting('seo_postal_code', '39100')) ?>" placeholder="39100"></label>
-      <label class="admin-field"><span>Latitude, longitude (facultatif)</span>
-        <span style="display:flex;gap:.5rem;"><input type="text" name="seo_lat" value="<?= e($gv('seo_lat')) ?>" placeholder="47.09…"><input type="text" name="seo_lng" value="<?= e($gv('seo_lng')) ?>" placeholder="5.49…"></span>
-        <small style="color:#888;">Celle de la base, telle qu'affichée sur la fiche Google (clic droit sur le repère dans Google Maps). Vide : non publiée.</small></label>
-    </div>
+    <label class="admin-field"><span>Bases d'intervention (une par ligne : ville ; code postal ; rue ; latitude ; longitude)</span>
+      <textarea name="seo_bases" rows="4" placeholder="Dole ; 39100&#10;Besançon ; 25000&#10;Dijon ; 21000"><?= e(implode("\n", array_map(static fn(array $b): string => rtrim(implode(' ; ', [$b['city'], $b['postal_code'], $b['street'], (string)$b['lat'], (string)$b['lng']]), ' ;'), company_bases()))) ?></textarea>
+      <small style="color:#888;">La première est l'adresse principale. Rue et position GPS facultatives : sans elles, seuls la ville et le code postal sont publiés. Position : clic droit sur le repère de la fiche Google Maps. Les temps de trajet des pages ville partent de la base la plus proche.</small></label>
     <label class="admin-field"><span>Vos profils publics (une adresse https par ligne)</span>
       <textarea name="seo_same_as" rows="5" placeholder="https://www.bing.com/maps?…&#10;https://www.pagesjaunes.fr/pros/…&#10;https://www.facebook.com/…"><?= e($gv('seo_same_as')) ?></textarea>
       <small style="color:#888;">Bing Places, PagesJaunes, Facebook, Apple Plans, Houzz… La fiche Google est déjà reprise depuis la page Avis. Les lignes qui ne commencent pas par https:// sont ignorées.</small></label>

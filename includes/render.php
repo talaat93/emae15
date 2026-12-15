@@ -560,7 +560,7 @@ function render_assurance_block(): string
     $o .= '</ul>'.(tarifs_enabled() ? '<a class="assur-link" href="'.e(route_url('tarifs')).'">Voir nos tarifs →</a>' : '').'</div>';
     $o .= '<div class="assur-card"><div class="assur-ico" aria-hidden="true">🏢</div><h3>Qui intervient</h3>'
         . '<p>'.e(implode(' · ', $id)).'</p>'
-        . ($L['base'] !== '' ? '<p>Base d\'intervention : '.e($L['base']).'</p>' : '')
+        . (($_b = company_bases_text()) !== '' ? '<p>Bases d\'intervention : '.e($_b).'</p>' : '')
         . '<a class="assur-link" href="'.e(route_url('mentions-legales')).'">Mentions légales →</a></div>';
     return $o.'</div></div></section>';
 }

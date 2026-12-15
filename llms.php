@@ -16,7 +16,7 @@ foreach (array_keys(city_pages()) as $s) { $c = city_page($s); $parDep[$c['dep']
 
 $o  = "# {$name} — Entreprise Multi-technique Avancée\n\n";
 $o .= "> Dépannage, installation et entretien en électricité, plomberie, chauffage et climatisation pour les particuliers et les professionnels. "
-    . "Zone d'intervention : la Côte-d'Or (21), le Jura (39) et le Doubs (25), en Bourgogne-Franche-Comté, depuis notre base de Dole.\n\n";
+    . "Zone d'intervention : la Côte-d'Or (21), le Jura (39) et le Doubs (25), en Bourgogne-Franche-Comté, depuis nos bases de ".company_bases_text().".\n\n";
 $o .= "- ".hours_text()."\n";
 $o .= "- ".intervention_terms_text()."\n";
 $o .= "- Prix annoncé avant tout déplacement ; travaux sur devis gratuit et sans engagement.\n";

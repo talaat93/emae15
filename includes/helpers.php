@@ -495,7 +495,7 @@ function legal_info(): array
         'rcs'          => $g('ml_rcs', 'RCS Paris'),   // Kbis du 20/04/2026
         'tva'          => $g('ml_tva'),          // numéro de TVA intracommunautaire, s'il existe
         'directeur'    => $g('ml_directeur'),    // personne physique (nom et prénom)
-        'base'         => $g('ml_base', 'Dole (Jura)'),
+        'base'         => $g('ml_base', ''),   // ancien champ : les bases viennent de company_bases()
         'mediateur'    => $g('ml_mediateur'),    // nom et site du médiateur de la consommation
         // Attestation APRIL / ERGO du 04/05/2026 fournie par le propriétaire (10/11/2026).
         'assurance'    => $g('ml_assurance', 'Responsabilité civile professionnelle et responsabilité décennale obligatoire : ERGO (contrat souscrit par l\'intermédiaire d\'APRIL), contrat n° 26036641771, attestation valable du 30/04/2026 au 31/12/2026. Activités couvertes : électricité et télécommunications (alarmes comprises), installations thermiques de génie climatique (chauffage, climatisation, pompes à chaleur).'),
@@ -622,9 +622,9 @@ function faq_answer_display(string $q, string $a): string
     $qn = function_exists('text_ascii_lower') ? text_ascii_lower($q) : mb_strtolower($q);
     if (preg_match('/quelles? (sont )?(vos )?zones|ou intervenez|quelles villes/', $qn) && !(function_exists('zone_context') && zone_context())
         && function_exists('city_pages') && function_exists('geo_enumerer')) {
-        $base = trim((string)(legal_info()['base'] ?? ''));
+        $base = company_bases_text();
         $villes = array_map(static fn(string $s): string => (string)city_page($s)['nom'], array_keys(city_pages()));
-        return geo_replace('Nous intervenons {en_region}'.($base !== '' ? ', depuis notre base de '.$base : '').' : '.geo_enumerer($villes)
+        return geo_replace('Nous intervenons {en_region}'.($base !== '' ? ', depuis nos bases de '.$base : '').' : '.geo_enumerer($villes)
             .' et les communes voisines. La liste complète est sur la page Zones d\'intervention ; votre commune n\'est pas citée ? Appelez-nous pour vérifier.');
     }
     return (string)preg_replace('/\s+([,.])/u', '$1', $a);   // « Jura , Doubs » → « Jura, Doubs »
@@ -686,29 +686,57 @@ function site_services(): array
     ];
 }
 
-/** Adresse de la base d'intervention (réglages globaux seo_*) ; null si aucune ville n'est réglée. */
-function schema_postal_address(): ?array
+/**
+ * Bases d'intervention, dans l'ordre (la première sert d'adresse principale de l'entreprise).
+ * Réglage global seo_bases, une base par ligne : « Ville ; code postal ; rue ; latitude ; longitude »
+ * (rue et position facultatives : rien n'est publié qui n'a pas été saisi).
+ * @return list<array{slug:string,city:string,postal_code:string,street:string,lat:?float,lng:?float}>
+ */
+function company_bases(): array
 {
-    $city = trim(global_setting('seo_city', 'Dole'));
-    if ($city === '') return null;
+    $raw = global_setting('seo_bases', "Dole ; 39100\nBesançon ; 25000\nDijon ; 21000");
+    $out = [];
+    foreach (preg_split('/\R/', $raw) ?: [] as $line) {
+        $f = array_map('trim', explode(';', $line));
+        if (($f[0] ?? '') === '') continue;
+        $lat = str_replace(',', '.', $f[3] ?? ''); $lng = str_replace(',', '.', $f[4] ?? '');
+        $geo = is_numeric($lat) && is_numeric($lng) && (float)$lat >= 41 && (float)$lat <= 52 && (float)$lng >= -6 && (float)$lng <= 10;
+        $out[] = ['slug' => slugify_base($f[0]), 'city' => $f[0], 'postal_code' => $f[1] ?? '', 'street' => $f[2] ?? '',
+                  'lat' => $geo ? round((float)$lat, 6) : null, 'lng' => $geo ? round((float)$lng, 6) : null];
+    }
+    return $out;
+}
+
+/** « Besançon » → « besancon » : même forme que les adresses des pages ville. */
+function slugify_base(string $s): string
+{
+    $s = strtr(mb_strtolower($s, 'UTF-8'), ['à'=>'a','â'=>'a','ä'=>'a','ç'=>'c','é'=>'e','è'=>'e','ê'=>'e','ë'=>'e','î'=>'i','ï'=>'i','ô'=>'o','ö'=>'o','ù'=>'u','û'=>'u','ü'=>'u','œ'=>'oe']);
+    return trim((string)preg_replace('/[^a-z0-9]+/', '-', $s), '-');
+}
+
+/** « Dole, Besançon et Dijon » */
+function company_bases_text(): string
+{
+    $n = array_column(company_bases(), 'city');
+    return count($n) > 1 ? implode(', ', array_slice($n, 0, -1)).' et '.end($n) : (string)($n[0] ?? '');
+}
+
+/** PostalAddress schema.org d'une base. */
+function schema_postal_address(array $b): array
+{
     $a = ['@type' => 'PostalAddress'];
-    if (($st = trim(global_setting('seo_street', ''))) !== '') $a['streetAddress'] = $st;
-    $a['addressLocality'] = $city;
-    if (($cp = trim(global_setting('seo_postal_code', $city === 'Dole' ? '39100' : ''))) !== '') $a['postalCode'] = $cp;
-    $a['addressRegion'] = trim(global_setting('seo_region', 'Bourgogne-Franche-Comté'));
+    if ($b['street'] !== '') $a['streetAddress'] = $b['street'];
+    $a['addressLocality'] = $b['city'];
+    if ($b['postal_code'] !== '') $a['postalCode'] = $b['postal_code'];
+    $a['addressRegion'] = 'Bourgogne-Franche-Comté';
     $a['addressCountry'] = 'FR';
     return $a;
 }
 
-/** Position GPS de la base, seulement si elle est réglée et plausible (France métropolitaine). */
-function schema_geo(): ?array
+/** Position GPS d'une base, seulement si elle est réglée. */
+function schema_geo(array $b): ?array
 {
-    $lat = str_replace(',', '.', trim(global_setting('seo_lat', '')));
-    $lng = str_replace(',', '.', trim(global_setting('seo_lng', '')));
-    if (!is_numeric($lat) || !is_numeric($lng)) return null;
-    $lat = (float)$lat; $lng = (float)$lng;
-    if ($lat < 41 || $lat > 52 || $lng < -6 || $lng > 10) return null;
-    return ['@type' => 'GeoCoordinates', 'latitude' => round($lat, 6), 'longitude' => round($lng, 6)];
+    return $b['lat'] === null ? null : ['@type' => 'GeoCoordinates', 'latitude' => $b['lat'], 'longitude' => $b['lng']];
 }
 
 /** Fiche Google + profils publics réglés dans l'admin (une adresse https par ligne), sans doublon. */
@@ -723,9 +751,10 @@ function schema_same_as(): array
  * Une seule entité pour tout le site (même @id sur chaque page, zones comprises).
  * - types officiels schema.org des quatre métiers (Electrician, Plumber, HVACBusiness) :
  *   « ElectricalContractor » n'existe pas dans schema.org et pouvait être ignoré ;
- * - adresse : la base de Dole (ville et code postal), jamais le siège parisien de domiciliation,
- *   qui n'accueille pas de public ; la rue et la position GPS seulement si elles sont réglées
- *   dans l'admin (Identité, « Référencement ») ; areaServed décrit le secteur couvert ;
+ * - adresses : les bases d'intervention (Dole, Besançon, Dijon : company_bases()), jamais le siège
+ *   parisien de domiciliation, qui n'accueille pas de public ; la première base est l'adresse
+ *   principale, chacune est un établissement (department) ; rue et position GPS seulement si
+ *   elles sont réglées dans l'admin (Identité, « Référencement ») ; areaServed décrit le secteur ;
  * - pas de note (aggregateRating) : des avis sur sa propre entreprise ne donnent pas
  *   droit aux étoiles dans Google, et aucune note sourcée n'est enregistrée ;
  * - sameAs : la fiche Google publique et les profils réglés dans l'admin (Bing Places,
@@ -762,8 +791,19 @@ function schema_local_business(): string
     }
     $siret = preg_replace('/\D/', '', company_siret());
     if (strlen((string)$siret) === 14) $data['identifier'] = ['@type' => 'PropertyValue', 'propertyID' => 'SIRET', 'value' => $siret];
-    if (($adr = schema_postal_address()) !== null) $data['address'] = $adr;
-    if (($geo = schema_geo()) !== null) $data['geo'] = $geo;
+    // Trois bases : la première sert d'adresse principale, chacune est aussi décrite comme
+    // établissement (department) avec sa propre adresse, rattaché à l'entreprise.
+    $bases = company_bases();
+    if ($bases) {
+        $data['address'] = schema_postal_address($bases[0]);
+        if (($geo = schema_geo($bases[0])) !== null) $data['geo'] = $geo;
+        $data['department'] = array_map(static function (array $b) use ($origin, $data): array {
+            $d = ['@type' => $data['@type'], '@id' => $origin.'/#base-'.$b['slug'], 'name' => $data['name'].' '.$b['city'],
+                  'telephone' => $data['telephone'], 'url' => $data['url'], 'address' => schema_postal_address($b)];
+            if (($g = schema_geo($b)) !== null) $d['geo'] = $g;
+            return $d;
+        }, $bases);
+    }
     if (($same = schema_same_as()) !== []) $data['sameAs'] = $same;
     $data['hasOfferCatalog'] = [
         '@type' => 'OfferCatalog',

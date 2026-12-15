@@ -71,7 +71,7 @@ function render_city_index(): void
 <section class="page-hero"><div class="wrap">
   <div class="ph-eyebrow">Nos villes</div>
   <h1 class="ph-h1">Électricien, plombier, chauffagiste <em>près de chez vous</em></h1>
-  <p class="ph-lead">Nous intervenons en Côte-d'Or, dans le Jura et le Doubs, depuis notre base de Dole. Choisissez votre ville.</p>
+  <p class="ph-lead">Nous intervenons en Côte-d'Or, dans le Jura et le Doubs, depuis nos bases de <?= e(company_bases_text()) ?>. Choisissez votre ville.</p>
 </div></section>
 <section class="sec sec-navy"><div class="wrap">
   <?php foreach ($parDep as $dep => $villes): ?>
@@ -179,7 +179,7 @@ function render_city_page(array $c): void
   <div class="prox-grid"><div>
   <div class="svc-label">Proximité</div>
   <h2 class="section-title"><?= e($nom) ?> <em>et ses environs</em></h2>
-  <p class="section-lead"><?= city_near_base($c['slug']) ? 'Nos techniciens partent de notre base de Dole et interviennent' : 'Nos techniciens interviennent' ?> <?= e($c['a']) ?> comme dans les communes voisines. <?= e(intervention_terms_text()) ?></p>
+  <p class="section-lead"><?= ($bp = city_base_proche($c['slug'])) !== '' ? 'Nos techniciens partent de notre base de '.e($bp).' et interviennent' : 'Nos techniciens interviennent' ?> <?= e($c['a']) ?> comme dans les communes voisines. <?= e(intervention_terms_text()) ?></p>
   <?= render_city_travel($c) ?>
   <div class="zone-chips" style="margin-top:1rem;">
     <span class="zone-chip" style="font-weight:700;">📍 <?= e($nom) ?> (<?= e($c['cp']) ?>)</span>

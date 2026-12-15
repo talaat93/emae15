@@ -552,7 +552,7 @@ function render_city_trade_page(array $c, string $tslug): void
   <h2 class="section-title"><?= e($nom) ?> <em>et ses environs</em></h2>
   <?php if ($txt && claim_clean((string)($txt['intro'] ?? ''), '') !== ''): ?><p class="section-lead"><?= e((string)$txt['intro']) ?></p><?php endif; ?>
   <div class="prox-grid"><div>
-    <p class="section-lead">Notre <?= e($metier) ?> <?= city_near_base($c['slug']) ? 'part de notre base de Dole et intervient' : 'intervient' ?> <?= e($c['a']) ?> comme dans les communes voisines. <?= e(city_trade_delay_text()) ?></p>
+    <p class="section-lead">Notre <?= e($metier) ?> <?= ($bp = city_base_proche($c['slug'])) !== '' ? 'part de notre base de '.e($bp).' et intervient' : 'intervient' ?> <?= e($c['a']) ?> comme dans les communes voisines. <?= e(city_trade_delay_text()) ?></p>
     <?= render_city_travel($c) ?>
     <div class="zone-chips" style="margin-top:1rem;">
       <span class="zone-chip" style="font-weight:700;">📍 <?= e($nom) ?> (<?= e($c['cp']) ?>)</span>
