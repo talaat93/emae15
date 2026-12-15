@@ -42,6 +42,11 @@ foreach (city_texts_seed() as $ville => $pages) {
         if (mb_strlen((string)$t['intro'], 'UTF-8') < 300) $bad[] = "$id : texte trop court";
         // Notre base de Dole : seulement pour les villes proches (l'aéroport Dole-Jura reste un nom de lieu).
         if (!city_near_base($ville) && preg_match('/\bDole\b(?!-Jura)/u', $all)) $bad[] = "$id : cite Dole";
+        // Bases de Besançon et de Dijon : citées seulement par les villes à 25 min au plus de cette base.
+        foreach (['besancon' => 'Besançon', 'dijon' => 'Dijon'] as $_bs => $_bn) {
+            $_min = city_travel_table()[$_bs][$ville] ?? null;
+            if (preg_match('/bases? de (?:[A-Z][\w-]+ et (?:de )?)?'.$_bn.'|une de nos bases|l\'une de nos bases/u', $all) && str_contains($all, $_bn) && ($_min === null || $_min > 25)) $bad[] = "$id : cite la base de $_bn";
+        }
         if ($m === 'plombier' && preg_match('/d[ée]cennale/iu', $all)) $bad[] = "$id : décennale en plomberie";
         if (preg_match('/\d+\s*(?:€|euros?)/u', $all)) $bad[] = "$id : prix écrit en dur";
         if (($t['title'] ?? '') !== '') $titles[] = $t['title'];
@@ -85,7 +90,22 @@ check('base proche : Saint-Vit part de Besançon', city_base_proche('saint-vit')
 check('base proche : aucune pour Beaune', city_base_proche('beaune'), '');
 check('présenté comme une estimation', str_contains($bs, 'Estimation selon la distance') && str_contains($bs, 'confirmons au téléphone'), true);
 
-echo "\n4. Base de Dole : seulement les villes à une vingtaine de km\n";
+echo "\n4. Pages qui citent leur base (Besançon, Dijon)\n";
+$_cite = static fn(string $v, string $b): bool => (bool)array_filter(city_texts_seed()[$v], fn($t) => str_contains($t['intro'], 'base de '.$b) || str_contains($t['intro'], 'bases de '.$b) || str_contains($t['intro'], 'une de nos bases'));
+foreach (['besancon', 'saone', 'saint-vit'] as $_v) check("$_v : base de Besançon citée sur chaque page", array_values(array_filter(array_keys(city_texts_seed()[$_v]), fn($m) => !str_contains(city_texts_seed()[$_v][$m]['intro'], 'Besançon'))), []);
+foreach (['dijon', 'chenove', 'fontaine-les-dijon', 'quetigny', 'genlis', 'nuits-saint-georges'] as $_v)
+    check("$_v : base de Dijon citée sur chaque page", array_values(array_filter(array_keys(city_texts_seed()[$_v]), fn($m) => !preg_match('/base de Dijon|nos bases/u', city_texts_seed()[$_v][$m]['intro']))), []);
+check('Beaune : aucune base citée', $_cite('beaune', 'Dijon'), false);
+require $R.'/includes/city_texts_bases.php';
+$_vieux = [];
+foreach (city_texts_bases_patch() as [$_v, $_m, $_c, $_o, $_n]) {
+    $_t = city_texts_seed()[$_v][$_m === '' ? 'ville' : $_m];
+    $_txt = $_c === 'faq' ? json_encode($_t['faq'], JSON_UNESCAPED_UNICODE) : $_t[$_c];
+    if (str_contains($_txt, $_o) && !str_contains($_txt, $_n)) $_vieux[] = "$_v/$_m/$_c";
+}
+check('textes d\'origine déjà corrigés (lot de la migration v15.75)', $_vieux, []);
+
+echo "\n5. Base de Dole : seulement les villes à une vingtaine de km\n";
 check('villes proches', array_values(array_filter(array_keys(city_pages()), 'city_near_base')), ['auxonne', 'dole', 'tavaux', 'saint-vit']);
 
 echo "\n";

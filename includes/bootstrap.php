@@ -45,6 +45,7 @@ require_once __DIR__ . '/city_pages.php';
 require_once __DIR__ . '/city_trade_pages.php';
 require_once __DIR__ . '/city_trade_content.php';
 require_once __DIR__ . '/city_texts.php';
+require_once __DIR__ . '/city_texts_bases.php';
 require_once __DIR__ . '/zone_map.php';
 require_once __DIR__ . '/content_pages.php';
 require_once __DIR__ . '/automations.php';
@@ -1377,6 +1378,17 @@ if ((int)global_setting('city_texts_seed_v', '0') < CITY_TEXTS_SEED_V) {
     } catch (Throwable $_me) { error_log('Textes des pages ville : '.$_me->getMessage()); }
     unset($_n, $_me);
 }
+// Auto-migration v15.75 (15/12/2026) : trois bases, textes des pages ville déjà en base
+// (Besançon, Saône, Saint-Vit, Dijon, Chenôve, Fontaine-lès-Dijon, Quetigny, Genlis, Nuits).
+// Passage par passage : un passage réécrit dans l'admin n'est pas touché (city_texts_bases.php).
+$_mf75 = __DIR__.'/../storage/.mig_v15_trois_bases_textes';
+if (!file_exists($_mf75)) {
+    @file_put_contents($_mf75, date('c'));
+    try { $_n = city_texts_bases_apply(); if ($_n > 0) error_log('[EMAE] trois bases : '.$_n.' page(s) ville mise(s) à jour'); }
+    catch (Throwable $_me) { error_log('Migration v15.75 : '.$_me->getMessage()); }
+    unset($_n, $_me);
+}
+unset($_mf75);
 // Contexte zone de l'admin — défini avant toute logique de page (traitements POST inclus)
 if (str_contains(str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? '')), '/admin/')) {
     boot_session();
