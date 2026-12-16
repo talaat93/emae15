@@ -16,7 +16,7 @@ foreach (array_keys(city_pages()) as $s) { $c = city_page($s); $parDep[$c['dep']
 
 $o  = "# {$name} — Entreprise Multi-technique Avancée\n\n";
 $o .= "> Dépannage, installation et entretien en électricité, plomberie, chauffage et climatisation pour les particuliers et les professionnels. "
-    . "Zone d'intervention : la Côte-d'Or (21), le Jura (39) et le Doubs (25), en Bourgogne-Franche-Comté, depuis notre base de Dole.\n\n";
+    . "Zone d'intervention : la Côte-d'Or (21), le Jura (39) et le Doubs (25), en Bourgogne-Franche-Comté, depuis nos bases de ".company_bases_text().".\n\n";
 $o .= "- ".hours_text()."\n";
 $o .= "- ".intervention_terms_text()."\n";
 $o .= "- Prix annoncé avant tout déplacement ; travaux sur devis gratuit et sans engagement.\n";
@@ -32,13 +32,8 @@ foreach ($parDep as $dep => $villes) {
 }
 
 $o .= "## Services\n\n";
-foreach ([['electricite', 'Électricité : panne, tableau électrique, mise aux normes'],
-          ['plomberie', 'Plomberie : fuite, débouchage, chauffe-eau'],
-          ['chauffage', 'Chauffage : chaudière, pompe à chaleur, radiateurs'],
-          ['climatisation', 'Climatisation'],
-          ['vmc', 'VMC'],
-          ['portail', 'Portail automatique et visiophone']] as [$r, $l]) {
-    $o .= "- [{$l}](".$abs(route_url($r)).")\n";
+foreach (site_services() as $s) {
+    $o .= "- [{$s['name']} : {$s['desc']}](".$abs(route_url($s['route'])).")\n";
 }
 $o .= "\n## Pages utiles\n\n";
 if (tarifs_enabled()) $o .= "- [Tarifs](".$abs(route_url('tarifs'))."): déplacement, diagnostic et main-d'œuvre TTC\n";

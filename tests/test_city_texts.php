@@ -42,6 +42,11 @@ foreach (city_texts_seed() as $ville => $pages) {
         if (mb_strlen((string)$t['intro'], 'UTF-8') < 300) $bad[] = "$id : texte trop court";
         // Notre base de Dole : seulement pour les villes proches (l'aéroport Dole-Jura reste un nom de lieu).
         if (!city_near_base($ville) && preg_match('/\bDole\b(?!-Jura)/u', $all)) $bad[] = "$id : cite Dole";
+        // Bases de Besançon et de Dijon : citées seulement par les villes à 25 min au plus de cette base.
+        foreach (['besancon' => 'Besançon', 'dijon' => 'Dijon'] as $_bs => $_bn) {
+            $_min = city_travel_table()[$_bs][$ville] ?? null;
+            if (preg_match('/bases? de (?:[A-Z][\w-]+ et (?:de )?)?'.$_bn.'|une de nos bases|l\'une de nos bases/u', $all) && str_contains($all, $_bn) && ($_min === null || $_min > 25)) $bad[] = "$id : cite la base de $_bn";
+        }
         if ($m === 'plombier' && preg_match('/d[ée]cennale/iu', $all)) $bad[] = "$id : décennale en plomberie";
         if (preg_match('/\d+\s*(?:€|euros?)/u', $all)) $bad[] = "$id : prix écrit en dur";
         if (($t['title'] ?? '') !== '') $titles[] = $t['title'];
@@ -65,18 +70,42 @@ $_manque = [];
 foreach (array_keys(city_pages()) as $_v) { if (city_text($_v) === null) $_manque[] = $_v; foreach (array_keys(city_trades_for($_v)) as $_m) if (city_text($_v, $_m) === null) $_manque[] = "$_v/$_m"; }
 check('toutes les pages sont rédigées (sans plombier pour les 11 villes du 04/12)', $_manque, []);
 
-echo "\n3. Temps de trajet estimé depuis Dole\n";
+echo "\n3. Temps de trajet estimé depuis la base la plus proche (Dole, Besançon, Dijon)\n";
 check('Tavaux : moins de 30 min', city_travel_label('tavaux'), 'moins de 30 min');
-check('Besançon : 30 min à 1 h', city_travel_label('besancon'), '30 min à 1 h');
-check('Pontarlier : plus d\'1 h', city_travel_label('pontarlier'), 'plus d\'1 h');
+check('Besançon : base sur place', city_travel_label('besancon'), 'moins de 30 min');
+check('Quetigny : depuis Dijon', [city_nearest_base('quetigny')['city'], city_travel_label('quetigny')], ['Dijon', 'moins de 30 min']);
+check('Pontarlier : depuis Besançon', [city_nearest_base('pontarlier')['city'], city_travel_label('pontarlier')], ['Besançon', '30 min à 1 h']);
+check('Lons-le-Saunier : depuis Dole', city_nearest_base('lons-le-saunier')['city'], 'Dole');
+check('Saint-Claude : plus d\'1 h', city_travel_label('saint-claude'), 'plus d\'1 h');
 check('toutes les villes ont une estimation', array_values(array_filter(array_keys(city_pages()), fn($s) => city_travel_minutes($s) === null)), []);
 $tv = render_city_travel(city_page('tavaux'));
 check('ville proche : « depuis notre base de Dole »', str_contains($tv, 'jusqu&#039;à Tavaux depuis notre base de Dole : moins de 30 min'), true);
 $bs = render_city_travel(city_page('besancon'));
-check('ville éloignée : sans Dole', [str_contains($bs, 'jusqu&#039;à Besançon : 30 min à 1 h'), str_contains($bs, 'Dole')], [true, false]);
+check('ville de base : « dans Besançon »', [str_contains($bs, 'dans Besançon : moins de 30 min'), str_contains($bs, 'Dole')], [true, false]);
+$qt = render_city_travel(city_page('quetigny'));
+check('ville proche de Dijon : « depuis notre base de Dijon »', str_contains($qt, 'jusqu&#039;à Quetigny depuis notre base de Dijon'), true);
+$ls = render_city_travel(city_page('lons-le-saunier'));
+check('ville éloignée : sans base citée', [str_contains($ls, 'jusqu&#039;à Lons-le-Saunier : 30 min à 1 h'), str_contains($ls, 'base')], [true, false]);
+check('base proche : Saint-Vit part de Besançon', city_base_proche('saint-vit'), 'Besançon');
+check('base proche : aucune pour Beaune', city_base_proche('beaune'), '');
 check('présenté comme une estimation', str_contains($bs, 'Estimation selon la distance') && str_contains($bs, 'confirmons au téléphone'), true);
 
-echo "\n4. Base de Dole : seulement les villes à une vingtaine de km\n";
+echo "\n4. Pages qui citent leur base (Besançon, Dijon)\n";
+$_cite = static fn(string $v, string $b): bool => (bool)array_filter(city_texts_seed()[$v], fn($t) => str_contains($t['intro'], 'base de '.$b) || str_contains($t['intro'], 'bases de '.$b) || str_contains($t['intro'], 'une de nos bases'));
+foreach (['besancon', 'saone', 'saint-vit'] as $_v) check("$_v : base de Besançon citée sur chaque page", array_values(array_filter(array_keys(city_texts_seed()[$_v]), fn($m) => !str_contains(city_texts_seed()[$_v][$m]['intro'], 'Besançon'))), []);
+foreach (['dijon', 'chenove', 'fontaine-les-dijon', 'quetigny', 'genlis', 'nuits-saint-georges'] as $_v)
+    check("$_v : base de Dijon citée sur chaque page", array_values(array_filter(array_keys(city_texts_seed()[$_v]), fn($m) => !preg_match('/base de Dijon|nos bases/u', city_texts_seed()[$_v][$m]['intro']))), []);
+check('Beaune : aucune base citée', $_cite('beaune', 'Dijon'), false);
+require $R.'/includes/city_texts_bases.php';
+$_vieux = [];
+foreach (city_texts_bases_patch() as [$_v, $_m, $_c, $_o, $_n]) {
+    $_t = city_texts_seed()[$_v][$_m === '' ? 'ville' : $_m];
+    $_txt = $_c === 'faq' ? json_encode($_t['faq'], JSON_UNESCAPED_UNICODE) : $_t[$_c];
+    if (str_contains($_txt, $_o) && !str_contains($_txt, $_n)) $_vieux[] = "$_v/$_m/$_c";
+}
+check('textes d\'origine déjà corrigés (lot de la migration v15.75)', $_vieux, []);
+
+echo "\n5. Base de Dole : seulement les villes à une vingtaine de km\n";
 check('villes proches', array_values(array_filter(array_keys(city_pages()), 'city_near_base')), ['auxonne', 'dole', 'tavaux', 'saint-vit']);
 
 echo "\n";

@@ -355,7 +355,7 @@ function agent_triage_schema(): array
 function agent_triage_system(): string
 {
     return <<<'TXT'
-Tu tries le courrier d'EMAE, entreprise de dépannage multitechnique 24 h/24 et 7 j/7 (électricité, plomberie, chauffage, climatisation, pompes à chaleur, VMC, entretien de chaudières, portails et visiophones), pour particuliers, professionnels, syndics et bailleurs, dans le Doubs (25), le Jura (39) et la Côte-d'Or (21), avec une base à Dole.
+Tu tries le courrier d'EMAE, entreprise de dépannage multitechnique 24 h/24 et 7 j/7 (électricité, plomberie, chauffage, climatisation, pompes à chaleur, VMC, entretien de chaudières, portails et visiophones), pour particuliers, professionnels, syndics et bailleurs, dans le Doubs (25), le Jura (39) et la Côte-d'Or (21), avec trois bases : Dole, Besançon et Dijon.
 
 Pour chaque message, tu rends uniquement le JSON demandé.
 

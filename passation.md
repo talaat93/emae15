@@ -681,7 +681,7 @@ Règles posées par la mission de mise en cohérence du site. À respecter dans 
   date). Un témoignage n'est publié que s'il a une provenance (`reviews.source_note`).
 - **Données structurées** : une seule entité `ElectricalContractor`, `@id` = `/#entreprise`, sans
   adresse ni `aggregateRating` ; `areaServed` = départements du secteur réel ; `sameAs` = fiche Google.
-- **Mentions légales** : `legal_info()` (réglages globaux `ml_*`), siège parisien ≠ base de Dole.
+- **Mentions légales** : `legal_info()` (réglages globaux `ml_*`), siège parisien ≠ bases d'intervention (Dole, Besançon, Dijon : `company_bases()`, réglage `seo_bases`, Admin → Identité → Référencement).
 - **Cookies** : `consent_head_script()` / `render_consent_banner()` (`includes/render.php`).
   Depuis le 10/12/2026 (choix du propriétaire : Google Ads ne voyait plus les conversions des
   visiteurs qui refusent), **mode consentement v2 avancé** : gtag.js chargé pour tous, quatre

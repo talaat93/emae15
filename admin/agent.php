@@ -199,7 +199,7 @@ $claudeOk = claude_is_configured();
   <div class="admin-panel__body">
     <label class="admin-field"><span>Tarifs que l'agent peut annoncer</span><textarea name="agent_prices" rows="9"><?= e($g('agent_prices')) ?></textarea>
       <small style="color:#b45309;">⚠️ Pré-rempli avec les « tarifs habituels » de votre outil Pennylane. Vérifiez-les : la grille de l'espace dispatcher (Tarifs) contient d'autres montants.</small></label>
-    <label class="admin-field"><span>Délais et disponibilités que l'agent peut annoncer</span><textarea name="agent_delays" rows="4" placeholder="Exemple : urgence à Dole et alentours : technicien sur place en général sous 1 h 30"><?= e($g('agent_delays')) ?></textarea></label>
+    <label class="admin-field"><span>Délais et disponibilités que l'agent peut annoncer</span><textarea name="agent_delays" rows="4" placeholder="Exemple : urgence autour de Dole, Besançon et Dijon : technicien sur place en général sous 1 h 30"><?= e($g('agent_delays')) ?></textarea></label>
   </div>
 </section>
 

@@ -45,6 +45,7 @@ require_once __DIR__ . '/city_pages.php';
 require_once __DIR__ . '/city_trade_pages.php';
 require_once __DIR__ . '/city_trade_content.php';
 require_once __DIR__ . '/city_texts.php';
+require_once __DIR__ . '/city_texts_bases.php';
 require_once __DIR__ . '/zone_map.php';
 require_once __DIR__ . '/content_pages.php';
 require_once __DIR__ . '/automations.php';
@@ -1331,6 +1332,41 @@ if (!file_exists($_mf73)) {
     unset($_me);
 }
 unset($_mf73);
+// Auto-migration v15.74 (15/12/2026, demande du propriétaire) : trois bases d'intervention, Dole,
+// Besançon et Dijon. Les textes de l'accueil écrits par la v15.42 (« basés à Dole », « Nous partons
+// de Dole ») sont remplacés, seulement s'ils n'ont pas été modifiés depuis dans l'admin (zones comprises).
+// Valeurs d'avant sauvegardées dans geo_sauvegarde (lot « trois-bases-… », geo_annuler()).
+$_mf74 = __DIR__.'/../storage/.mig_v15_trois_bases';
+if (!file_exists($_mf74)) {
+    @file_put_contents($_mf74, date('c'));
+    try {
+        geo_sauvegarde_table();
+        $_lot = 'trois-bases-'.date('Ymd-His').'-'.bin2hex(random_bytes(2));
+        $_old_lead = 'Dépannage et installation à Dole, Dijon, Besançon, Lons-le-Saunier et dans les villages autour. Nous partons de Dole : disponibilité, délai et prix du déplacement confirmés au téléphone avant de venir. Devis gratuit.';
+        $_new_lead = 'Dépannage et installation à Dole, Dijon, Besançon, Lons-le-Saunier et dans les villages autour. Nous partons de nos bases de Dole, Besançon et Dijon : disponibilité, délai et prix du déplacement confirmés au téléphone avant de venir. Devis gratuit.';
+        foreach (db_fetch_all("SELECT setting_key, setting_value FROM settings WHERE setting_key REGEXP '^(z:[^:]+:)?(home_lead|why_us_settings)$'") as $_r) {
+            $_k = (string)$_r['setting_key']; $_v = (string)$_r['setting_value']; $_nv = $_v;
+            if (str_ends_with($_k, 'home_lead')) {
+                if ($_v === $_old_lead) $_nv = $_new_lead;
+            } else {
+                $_why = json_decode($_v, true);
+                if (is_array($_why)) {
+                    if (($_why['title'] ?? '') === 'Un dépanneur local, basé à Dole') $_why['title'] = 'Un dépanneur local, basé à Dole, Besançon et Dijon';
+                    if (($_why['items'][0]['title'] ?? '') === 'Basés à Dole' && str_starts_with((string)($_why['items'][0]['text'] ?? ''), 'Nous partons de Dole vers')) {
+                        $_why['items'][0]['title'] = 'Trois bases : Dole, Besançon, Dijon';
+                        $_why['items'][0]['text']  = 'Nous partons de nos bases de Dole, Besançon et Dijon vers le Jura, la Côte-d\'Or et le Doubs : de Beaune à Pontarlier, de Dijon à Lons-le-Saunier. Pour un village, appelez : nous vous disons tout de suite si nous venons.';
+                    }
+                    $_nv = (string)json_encode($_why, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                    if (json_decode($_nv, true) == json_decode($_v, true)) $_nv = $_v;
+                }
+            }
+            if ($_nv !== $_v) { geo_sauvegarder($_lot, 'setting:'.$_k, $_v); geo_ecrire_brut($_k, $_nv); }
+        }
+        settings_cache(true);
+    } catch (Throwable $_me) { error_log('Migration v15.74 : '.$_me->getMessage()); }
+    unset($_me, $_lot, $_old_lead, $_new_lead, $_r, $_k, $_v, $_nv, $_why);
+}
+unset($_mf74);
 // Textes des pages ville et métier × ville en base (table city_texts) : les pages des textes
 // d'origine absentes de la base y sont créées ; une page modifiée dans l'admin n'est pas touchée.
 if ((int)global_setting('city_texts_seed_v', '0') < CITY_TEXTS_SEED_V) {
@@ -1342,6 +1378,17 @@ if ((int)global_setting('city_texts_seed_v', '0') < CITY_TEXTS_SEED_V) {
     } catch (Throwable $_me) { error_log('Textes des pages ville : '.$_me->getMessage()); }
     unset($_n, $_me);
 }
+// Auto-migration v15.75 (15/12/2026) : trois bases, textes des pages ville déjà en base
+// (Besançon, Saône, Saint-Vit, Dijon, Chenôve, Fontaine-lès-Dijon, Quetigny, Genlis, Nuits).
+// Passage par passage : un passage réécrit dans l'admin n'est pas touché (city_texts_bases.php).
+$_mf75 = __DIR__.'/../storage/.mig_v15_trois_bases_textes';
+if (!file_exists($_mf75)) {
+    @file_put_contents($_mf75, date('c'));
+    try { $_n = city_texts_bases_apply(); if ($_n > 0) error_log('[EMAE] trois bases : '.$_n.' page(s) ville mise(s) à jour'); }
+    catch (Throwable $_me) { error_log('Migration v15.75 : '.$_me->getMessage()); }
+    unset($_n, $_me);
+}
+unset($_mf75);
 // Contexte zone de l'admin — défini avant toute logique de page (traitements POST inclus)
 if (str_contains(str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? '')), '/admin/')) {
     boot_session();

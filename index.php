@@ -1550,8 +1550,8 @@ if ($route === 'mentions-legales' || $route === 'mentions_legales') {
   <?php if ($L['tva'] !== ''): ?>N° de TVA intracommunautaire : <?= e($L['tva']) ?><br><?php endif; ?>
   Téléphone : <a href="<?= e(company_phone_link()) ?>"><?= e(company_phone()) ?></a><br>
   Email : <a href="mailto:<?= e(company_email()) ?>"><?= e(company_email()) ?></a></p>
-  <?php if ($L['base'] !== ''): ?>
-  <p>Base d'intervention : <?= e($L['base']) ?>. Zones desservies : <?= e(geo_replace('{region}')) ?>. Le siège social est une adresse administrative ; les interventions ont lieu chez les clients, sur rendez-vous ou en urgence.</p>
+  <?php if (($_bases = company_bases_text()) !== ''): ?>
+  <p>Bases d'intervention : <?= e($_bases) ?>. Zones desservies : <?= e(geo_replace('{region}')) ?>. Le siège social est une adresse administrative ; les interventions ont lieu chez les clients, sur rendez-vous ou en urgence.</p>
   <?php endif; ?>
 
   <h2>Directeur de la publication</h2>
