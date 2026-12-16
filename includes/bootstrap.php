@@ -1389,6 +1389,28 @@ if (!file_exists($_mf75)) {
     unset($_n, $_me);
 }
 unset($_mf75);
+// Auto-migration v15.76 (16/12/2026) : description de l'entreprise (reprise par Google, Bing et
+// ChatGPT) enregistrée sans accents. Remplacée seulement si elle est exactement ce texte, sans
+// accent (zones comprises) ; ancienne valeur sauvegardée (lot « accents-… », geo_annuler()).
+$_mf76 = __DIR__.'/../storage/.mig_v15_description_accents';
+if (!file_exists($_mf76)) {
+    @file_put_contents($_mf76, date('c'));
+    try {
+        geo_sauvegarde_table();
+        $_lot = 'accents-'.date('Ymd-His').'-'.bin2hex(random_bytes(2));
+        $_bon = 'Entreprise multitechnique spécialisée dans le dépannage électrique, plomberie, chauffage, PAC et climatisation.';
+        foreach (db_fetch_all("SELECT setting_key, setting_value FROM settings WHERE setting_key REGEXP '^(z:[^:]+:)?company_description$'") as $_r) {
+            $_v = (string)$_r['setting_value'];
+            if ($_v !== $_bon && !preg_match('/[^\x00-\x7F]/', $_v) && text_ascii_lower(trim($_v)) === text_ascii_lower($_bon)) {
+                geo_sauvegarder($_lot, 'setting:'.$_r['setting_key'], $_v);
+                geo_ecrire_brut((string)$_r['setting_key'], $_bon);
+            }
+        }
+        settings_cache(true);
+    } catch (Throwable $_me) { error_log('Migration v15.76 : '.$_me->getMessage()); }
+    unset($_me, $_lot, $_bon, $_r, $_v);
+}
+unset($_mf76);
 // Contexte zone de l'admin — défini avant toute logique de page (traitements POST inclus)
 if (str_contains(str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? '')), '/admin/')) {
     boot_session();
