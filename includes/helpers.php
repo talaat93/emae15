@@ -721,6 +721,41 @@ function company_bases_text(): string
     return count($n) > 1 ? implode(', ', array_slice($n, 0, -1)).' et '.end($n) : (string)($n[0] ?? '');
 }
 
+/**
+ * Fourchette de prix pour Google (priceRange) : reprise de la grille « Déplacement et main-d'œuvre »
+ * de la page Tarifs, telle qu'elle est publiée ; '' si la page Tarifs est fermée ou sans prix.
+ */
+function schema_price_range(): string
+{
+    if (!tarifs_enabled()) return '';
+    $rows = json_decode(setting_plain('tarifs_base'), true);
+    if (!is_array($rows) || $rows === []) $rows = tarifs_default_rows()['base'] ?? [];
+    $depl = $heure = '';
+    foreach ($rows as $r) {
+        [$l, $p] = array_map(static fn($x): string => trim((string)$x), array_pad(array_values((array)$r), 2, ''));
+        if (!preg_match('/\d/', $p)) continue;
+        $ll = text_ascii_lower($l);
+        if ($depl === '' && str_contains($ll, 'deplacement')) $depl = $p;
+        elseif ($heure === '' && str_contains($p, '/h')) $heure = $p;
+    }
+    $out = implode(', ', array_filter([$depl !== '' ? 'Déplacement et diagnostic : '.$depl : '', $heure !== '' ? 'main-d\'œuvre : '.$heure : '']));
+    return $out !== '' ? ucfirst($out) : '';
+}
+
+/** Photos de l'entreprise pour Google (image) : photos de terrain des pages ville, sinon le logo. */
+function schema_images(): array
+{
+    $out = [];
+    if (function_exists('city_trade_photo')) {
+        foreach (['vehicule', 'intervention', 'equipe'] as $slot) {
+            $p = city_trade_photo($slot, '');
+            if ($p) $out[] = absolute_url(asset_url($p['path']));
+        }
+    }
+    if ($out === [] && ($logo = site_logo_path()) !== '' && file_exists(__DIR__.'/../'.$logo)) $out[] = absolute_url(asset_url($logo));
+    return array_values(array_unique($out));
+}
+
 /** PostalAddress schema.org d'une base. */
 function schema_postal_address(array $b): array
 {
@@ -759,7 +794,9 @@ function schema_same_as(): array
  *   droit aux étoiles dans Google, et aucune note sourcée n'est enregistrée ;
  * - sameAs : la fiche Google publique et les profils réglés dans l'admin (Bing Places,
  *   PagesJaunes, Facebook…) : Bing, Google et ChatGPT recoupent ces sources ;
- * - hasOfferCatalog : un Service par métier, sur le même secteur.
+ * - hasOfferCatalog : un Service par métier, sur le même secteur ;
+ * - image : photos de terrain des pages ville (véhicule, technicien, équipe), sinon le logo ;
+ * - priceRange : déplacement et main-d'œuvre, repris de la page Tarifs publiée (rien si elle est fermée).
  */
 function schema_local_business(): string
 {
@@ -805,6 +842,8 @@ function schema_local_business(): string
         }, $bases);
     }
     if (($same = schema_same_as()) !== []) $data['sameAs'] = $same;
+    if (($img = schema_images()) !== []) $data['image'] = count($img) === 1 ? $img[0] : $img;
+    if (($pr = schema_price_range()) !== '') $data['priceRange'] = $pr;
     $data['hasOfferCatalog'] = [
         '@type' => 'OfferCatalog',
         'name'  => 'Dépannage, installation et entretien',

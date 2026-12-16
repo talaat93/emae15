@@ -180,6 +180,16 @@ check('GPS réglé (virgule acceptée)', [$j2['geo']['latitude'], $j2['geo']['lo
 check('profils : https seulement, sans doublon', $j2['sameAs'], ['https://www.pagesjaunes.fr/pros/exemple']);
 set('seo_bases', 'Dole ; 39100 ; ; 148 ; 5.4'); check('GPS hors de France : ignoré', isset(json_decode(schema_local_business(), true)['geo']), false);
 set('seo_bases', ''); set('seo_same_as', '');
+set('tarifs_enabled', '0');
+check('page Tarifs fermée : pas de priceRange', isset(json_decode(schema_local_business(), true)['priceRange']), false);
+set('tarifs_enabled', '1');
+check('priceRange repris de la page Tarifs', json_decode(schema_local_business(), true)['priceRange'] ?? null,
+      'Déplacement et diagnostic : 119 € à 152,90 € TTC, main-d\'œuvre : 75,90 €/h TTC');
+check('priceRange court (moins de 100 caractères)', mb_strlen(schema_price_range()) < 100, true);
+set('tarifs_base', json_encode([['Pièces', 'Sur devis'], ['Déplacement', '50 € TTC']]));
+check('priceRange : grille modifiée dans l\'admin, sans taux horaire', schema_price_range(), 'Déplacement et diagnostic : 50 € TTC');
+set('tarifs_base', ''); set('tarifs_enabled', '0');
+check('image : logo à défaut de photo de terrain', str_ends_with((string)(json_decode(schema_local_business(), true)['image'] ?? ''), 'logo-emae-default.svg'), true);
 check('dénomination légale (Kbis)', $j['legalName'], 'Entreprise Multi-technique Avancée (EMAE)');
 check('secteur réel', array_column($j['areaServed'], 'name'), ['Doubs', 'Jura', "Côte-d'Or"]);
 check('téléphone international', $j['telephone'], '+33356570303');
