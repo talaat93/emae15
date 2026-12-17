@@ -31,6 +31,7 @@ jobs:
             config/config.local.php
             storage/uploads/**
             storage/.mig_*
+            storage/.visit_salt
             storage/logs/**
             **/.ftp-deploy-sync-state.json
             **/.DS_Store
