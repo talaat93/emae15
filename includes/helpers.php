@@ -2089,20 +2089,43 @@ function picture_html(string $path, string $alt, array $attrs = []): string
 }
 
 /**
+ * Photo de fond d'un en-tête de page (style="…" sans les guillemets extérieurs) : copies réduites
+ * au lieu de l'original (la photo de la page Chauffage faisait 4 Mo, téléchargée par chaque
+ * visiteur venu d'une annonce). Téléphone : 800 px ; ordinateur : 1920 px ; qualité 60 ; WebP si possible.
+ * Les règles qui choisissent la bonne copie sont dans style.css (.svc-hero-img).
+ * Sans réduction possible (pas de GD), l'original est servi comme avant.
+ */
+function hero_bg_style(string $path): string
+{
+    $q = static fn(string $p): string => 'url(&quot;'.e(asset_url($p)).'&quot;)';
+    $set = static function (?array $v, string $orig) use ($q): array {
+        $jpg = $v['src'] ?? $orig;
+        $w   = $v['webp'] ?? null;
+        return [$q($jpg), $w !== null ? 'image-set('.$q($w).' type(&quot;image/webp&quot;), '.$q($jpg).' type(&quot;image/jpeg&quot;))' : $q($jpg)];
+    };
+    // Photo sous un voile sombre : une qualité de 60 ne se voit pas, et divise encore le poids.
+    [$dj, $dw] = $set(image_resized_variant($path, 1920, 60), $path);
+    [$mj, $mw] = $set(image_resized_variant($path, 800, 60), $path);
+    return '--hero-j:'.$dj.';--hero-w:'.$dw.';--hero-mj:'.$mj.';--hero-mw:'.$mw.';';
+}
+
+/**
  * Copie réduite d'une image envoyée sur le site (largeur maximale $maxW), créée à la
  * première demande puis réutilisée : « photo.jpg » → « photo-w1200.jpg » et
  * « photo-w1200.webp ». Retour : ['src', 'webp' (ou null), 'w', 'h'], ou null quand
  * l'image est déjà légère, n'est pas un JPEG/PNG du site, ou que le serveur ne sait
  * pas réduire les images (l'original est alors affiché, comme avant).
  */
-function image_resized_variant(string $path, int $maxW = 1200): ?array
+function image_resized_variant(string $path, int $maxW = 1200, int $quality = 80): ?array
 {
     $rel = ltrim($path, '/');
     if ($maxW < 64 || !preg_match('#^storage/uploads/[A-Za-z0-9_/.-]+\.(jpe?g|png)$#i', $rel) || str_contains($rel, '..')) return null;
     $src = __DIR__.'/../'.$rel;
     if (!is_file($src)) return null;
+    $quality = max(30, min(95, $quality));
     $ext  = strtolower(pathinfo($rel, PATHINFO_EXTENSION)) === 'png' ? 'png' : 'jpg';
-    $base = preg_replace('/\.[a-z]+$/i', '', $rel).'-w'.$maxW;
+    // Qualité autre que 80 : nom de fichier distinct, pour ne pas réutiliser une copie d'une autre qualité.
+    $base = preg_replace('/\.[a-z]+$/i', '', $rel).'-w'.$maxW.($quality !== 80 ? '-q'.$quality : '');
     $out  = $base.'.'.$ext;
     $webp = $base.'.webp';
     $skip = __DIR__.'/../'.$base.'.skip';
@@ -2129,8 +2152,8 @@ function image_resized_variant(string $path, int $maxW = 1200): ?array
         $dst = imagecreatetruecolor($nw, $nh);
         if ($ext === 'png') { imagealphablending($dst, false); imagesavealpha($dst, true); }
         imagecopyresampled($dst, $im, 0, 0, 0, 0, $nw, $nh, $w, $h);
-        $ok = $ext === 'png' ? imagepng($dst, __DIR__.'/../'.$out, 8) : imagejpeg($dst, __DIR__.'/../'.$out, 80);
-        if ($ok && function_exists('imagewebp')) @imagewebp($dst, __DIR__.'/../'.$webp, 80);
+        $ok = $ext === 'png' ? imagepng($dst, __DIR__.'/../'.$out, 8) : imagejpeg($dst, __DIR__.'/../'.$out, $quality);
+        if ($ok && function_exists('imagewebp')) @imagewebp($dst, __DIR__.'/../'.$webp, $quality);
         imagedestroy($im); imagedestroy($dst);
         if (!$ok) { @touch($skip); return null; }
         return ['src' => $out, 'webp' => is_file(__DIR__.'/../'.$webp) ? $webp : null, 'w' => $nw, 'h' => $nh];

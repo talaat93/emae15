@@ -248,6 +248,17 @@ function journey_track_view(string $route = ''): void
     journey_add('page', journey_page($uri), $landing, $arrival);
 }
 
+/**
+ * Page introuvable (404) : notée dans la visite. Les robots qui cherchent des failles enchaînent
+ * des adresses inventées (?route=zzaaaa, ?route=-1…) avec un navigateur ordinaire ; deux 404 dans
+ * la même visite, sans contact, et la visite est classée « robot » (voir visit_outcome()).
+ */
+function journey_track_missing(): void
+{
+    if (!stats_should_count() || visit_opted_out()) return;
+    journey_add('introuvable', journey_page((string)($_SERVER['REQUEST_URI'] ?? '/')));
+}
+
 /** Clic ou saisie signalé par le navigateur (api/track.php). */
 function journey_track_click(string $type, string $label = ''): void
 {
@@ -288,7 +299,7 @@ function journey_duration(int $s): string
 function journey_html(array $j): string
 {
     $labels = ['visite' => '🚪 Arrivée', 'page' => '📄 Page vue', 'appel' => '📞 Clic sur le numéro', 'whatsapp' => '💬 Clic WhatsApp',
-               'clic' => '👆 Clic sur', 'formulaire' => '✍️ Commence à remplir le formulaire', 'demande' => '✅ Demande envoyée',
+               'clic' => '👆 Clic sur', 'introuvable' => '⚠️ Page introuvable', 'formulaire' => '✍️ Commence à remplir le formulaire', 'demande' => '✅ Demande envoyée',
                'ck_accepte' => '🍪 Cookies acceptés', 'ck_refuse' => '🍪 Cookies refusés', 'ck_choix' => '🍪 Cookies : choix personnalisé'];
     $t0 = (int)($j['t0'] ?? 0);
     $ev = $j['ev'] ?? [];
@@ -306,7 +317,7 @@ function journey_html(array $j): string
 function journey_timeline_html(array $ev): string
 {
     $labels = ['visite' => '🚪 Arrivée', 'page' => '📄 Page vue', 'appel' => '📞 Clic sur le numéro', 'whatsapp' => '💬 Clic WhatsApp',
-               'clic' => '👆 Clic sur', 'formulaire' => '✍️ Commence à remplir le formulaire', 'demande' => '✅ Demande envoyée',
+               'clic' => '👆 Clic sur', 'introuvable' => '⚠️ Page introuvable', 'formulaire' => '✍️ Commence à remplir le formulaire', 'demande' => '✅ Demande envoyée',
                'ck_accepte' => '🍪 Cookies acceptés', 'ck_refuse' => '🍪 Cookies refusés', 'ck_choix' => '🍪 Cookies : choix personnalisé'];
     $out = '<ol style="list-style:none;margin:0;padding:0;border-left:3px solid #e3e8f2;">';
     foreach ($ev as [$t, $type, $txt]) {
@@ -350,6 +361,7 @@ function visit_outcome(array $events): string
     if (in_array('demande', $types, true)) return 'demande';
     if (in_array('appel', $types, true)) return 'appel';
     if (in_array('whatsapp', $types, true)) return 'whatsapp';
+    if (visit_looks_robot($events)) return 'robot';
     if (in_array('formulaire', $types, true)) return 'abandon';
     return 'rien';
 }
@@ -359,8 +371,13 @@ function visit_add(int $now, string $type, string $text, bool $isLanding, array 
 {
     $v = is_array($_SESSION['vis'] ?? null) ? $_SESSION['vis'] : [];
     $vid = visitor_id(false);
+    $fp = visit_fingerprint();
     // Session perdue (expirée, navigateur rouvert) : la visite récente du même visiteur continue.
     if (!$v && $vid !== '') $v = visit_resume($vid, $now);
+    // Navigateur qui ne renvoie aucun cookie (ni session, ni « emae_v ») : sans cela, chaque page
+    // vue créait une nouvelle ligne. On reprend la visite récente du même appareil, même réseau.
+    // Un navigateur qui a renvoyé son cookie n'est jamais rattaché ainsi (deux personnes du même foyer).
+    if (!$v && $fp !== '' && !str_contains((string)($_SERVER['HTTP_COOKIE'] ?? ''), 'emae_v=')) $v = visit_resume($fp, $now, 'fp');
     if (!$v || ($isLanding && $now - (int)($v['last'] ?? 0) > JOURNEY_NEW_VISIT) || ($type === 'page' && $now - (int)($v['last'] ?? 0) > JOURNEY_NEW_VISIT)) {
         $v = ['id' => 0, 't0' => $now, 'ev' => [],
               'src' => (string)($arrival['src'] ?? 'Suite d\'une visite précédente'),
@@ -376,13 +393,13 @@ function visit_add(int $now, string $type, string $text, bool $isLanding, array 
         date('Y-m-d H:i:s', $v['t0']), date('Y-m-d H:i:s', $now), mb_substr($v['src'], 0, 120), mb_substr($v['camp'], 0, 80), mb_substr($v['kw'], 0, 80),
         $v['dev'], (string)($pages[0][2] ?? ''), (string)(end($pages)[2] ?? ''), count($pages), visit_outcome($v['ev']),
         (int)($v['quote'] ?? 0) ?: null, json_encode($v['ev'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-        $vid !== '' ? $vid : null,
+        $vid !== '' ? $vid : null, $fp !== '' ? $fp : null,
     ];
     try {
         if ((int)$v['id'] > 0) {
-            db_execute('UPDATE site_visits SET started_at=?, last_at=?, source=?, campaign=?, keyword=?, device=?, entry_page=?, exit_page=?, pages=?, outcome=?, quote_id=?, events=?, visitor=? WHERE id = ?', [...$row, (int)$v['id']]);
+            db_execute('UPDATE site_visits SET started_at=?, last_at=?, source=?, campaign=?, keyword=?, device=?, entry_page=?, exit_page=?, pages=?, outcome=?, quote_id=?, events=?, visitor=?, fp=? WHERE id = ?', [...$row, (int)$v['id']]);
         } else {
-            db_execute('INSERT INTO site_visits (started_at, last_at, source, campaign, keyword, device, entry_page, exit_page, pages, outcome, quote_id, events, visitor) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', $row);
+            db_execute('INSERT INTO site_visits (started_at, last_at, source, campaign, keyword, device, entry_page, exit_page, pages, outcome, quote_id, events, visitor, fp) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)', $row);
             $v['id'] = (int)db_last_id();
             // De temps en temps, ménage des visites trop anciennes.
             if (random_int(1, 200) === 1) db_execute('DELETE FROM site_visits WHERE started_at < ?', [date('Y-m-d H:i:s', $now - VISIT_KEEP_DAYS * 86400)]);
@@ -406,16 +423,105 @@ function visitor_id(bool $create = true): string
     return $id;
 }
 
-/** Reprend la dernière visite de ce visiteur si elle date de moins de 30 minutes. */
-function visit_resume(string $vid, int $now): array
+/**
+ * Empreinte anonyme du jour : même réseau + même navigateur, passés dans un hachage dont la clé
+ * change chaque nuit. Ni l'adresse IP ni le navigateur ne sont gardés, et deux jours différents
+ * donnent deux empreintes sans lien. Sert seulement à regrouper sur une ligne les pages vues
+ * par un navigateur qui refuse les cookies, ou qui les perd (navigation privée, application).
+ */
+function visit_fingerprint(): string
 {
+    $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+    $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
+    if ($ip === '' || $ua === '') return '';
+    // IPv6 : les téléphones changent souvent la fin de l'adresse ; on garde le réseau (/64).
+    if (str_contains($ip, ':')) {
+        $bin = @inet_pton($ip);
+        if ($bin !== false && strlen($bin) === 16) $ip = bin2hex(substr($bin, 0, 8));
+    }
+    return substr(hash_hmac('sha256', $ip.'|'.$ua, visit_salt(date('Y-m-d'))), 0, 16);
+}
+
+/** Clé secrète du jour (tirée au hasard une fois, gardée dans storage/, jamais affichée). */
+function visit_salt(string $day): string
+{
+    static $base = null;
+    if ($base === null) {
+        $f = __DIR__.'/../storage/.visit_salt';
+        $base = is_readable($f) ? trim((string)@file_get_contents($f)) : '';
+        if (strlen($base) < 32) {
+            $base = bin2hex(random_bytes(32));
+            if (@file_put_contents($f, $base, LOCK_EX) === false) $base = hash('sha256', __DIR__.php_uname());
+        }
+    }
+    return hash('sha256', $base.'|'.$day);
+}
+
+/** Reprend la dernière visite de ce visiteur (cookie, ou empreinte du jour) si elle date de moins de 30 minutes. */
+function visit_resume(string $vid, int $now, string $col = 'visitor'): array
+{
+    $col = $col === 'fp' ? 'fp' : 'visitor';
     try {
-        $r = db_fetch('SELECT * FROM site_visits WHERE visitor = ? AND last_at >= ? ORDER BY id DESC LIMIT 1', [$vid, date('Y-m-d H:i:s', $now - JOURNEY_NEW_VISIT)]);
+        $r = db_fetch('SELECT * FROM site_visits WHERE '.$col.' = ? AND last_at >= ? ORDER BY id DESC LIMIT 1', [$vid, date('Y-m-d H:i:s', $now - JOURNEY_NEW_VISIT)]);
     } catch (Throwable $e) { $r = null; }
     if (!$r) return [];
     return ['id' => (int)$r['id'], 't0' => (int)strtotime((string)$r['started_at']), 'last' => (int)strtotime((string)$r['last_at']),
             'ev' => (array)json_decode((string)$r['events'], true), 'src' => (string)$r['source'], 'camp' => (string)$r['campaign'],
             'kw' => (string)$r['keyword'], 'dev' => (string)$r['device'], 'quote' => (int)($r['quote_id'] ?? 0)];
+}
+
+/**
+ * Clé de regroupement « une personne » pour chaque visite (id => clé). Les visites qui partagent
+ * le cookie anonyme ou l'empreinte du jour sont réunies, de proche en proche.
+ */
+function visit_group_keys(array $visits): array
+{
+    $parent = [];
+    $find = static function (string $x) use (&$parent, &$find): string {
+        if (($parent[$x] ?? $x) === $x) return $x;
+        return $parent[$x] = $find($parent[$x]);
+    };
+    $union = static function (string $a, string $b) use (&$parent, $find): void {
+        $ra = $find($a); $rb = $find($b);
+        if ($ra !== $rb) $parent[$rb] = $ra;
+    };
+    foreach ($visits as $v) {
+        $id = 'v'.(int)$v['id'];
+        $parent[$id] ??= $id;
+        if (!empty($v['visitor'])) { $parent['p'.$v['visitor']] ??= 'p'.$v['visitor']; $union('p'.$v['visitor'], $id); }
+        if (!empty($v['fp']))      { $parent['f'.$v['fp']] ??= 'f'.$v['fp'];             $union('f'.$v['fp'], $id); }
+    }
+    $out = [];
+    foreach ($visits as $v) $out[(int)$v['id']] = $find('v'.(int)$v['id']);
+    return $out;
+}
+
+/**
+ * Visite d'un robot qui teste le site : au moins deux pages introuvables, ou deux adresses
+ * inventées typiques des outils d'analyse de failles (vaut aussi pour les visites enregistrées
+ * avant le 17/12/2026, qui n'ont pas la marque « introuvable »). Une visite avec contact n'en est jamais une.
+ */
+function visit_looks_robot(array $events): bool
+{
+    $missing = 0; $probes = []; $pages = 0;
+    foreach ($events as $e) {
+        $t = (string)($e[1] ?? ''); $x = (string)($e[2] ?? '');
+        if (in_array($t, ['demande', 'appel', 'whatsapp'], true)) return false;
+        if ($t === 'introuvable') $missing++;
+        if ($t === 'page') {
+            $pages++;
+            if (preg_match('/[?&]route=(zz[a-z0-9]*|-?\d+|)$/i', $x)) $probes[$x] = true;
+        }
+    }
+    return $missing >= 2 || count($probes) >= 2 || ($missing >= 1 && $pages === 0);
+}
+
+/** Visite à écarter des chiffres (robot), d'après son résultat ou ses évènements. */
+function visit_is_robot(array $v): bool
+{
+    if (($v['outcome'] ?? '') === 'robot') return true;
+    if (in_array($v['outcome'] ?? '', ['demande', 'appel', 'whatsapp'], true)) return false;
+    return visit_looks_robot((array)json_decode((string)($v['events'] ?? ''), true));
 }
 
 /** Libellés et couleurs des résultats de visite. */

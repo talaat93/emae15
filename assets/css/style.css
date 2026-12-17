@@ -1077,6 +1077,13 @@ body{background:var(--navy-2);}
 
 /* ── HERO IMAGE FOND — pages service ── */
 .svc-hero-img{position:relative;overflow:hidden;background-size:cover;background-position:center;background-repeat:no-repeat;}
+/* Photo de fond servie en copie réduite (hero_bg_style()) : 800 px sur téléphone, 1920 px sinon, WebP si le navigateur sait le choisir. */
+.svc-hero-img{background-image:var(--hero-j);}
+@supports (background-image:image-set(url("a.webp") type("image/webp"))){.svc-hero-img{background-image:var(--hero-w);}}
+@media(max-width:639px){
+  .svc-hero-img{background-image:var(--hero-mj);}
+  @supports (background-image:image-set(url("a.webp") type("image/webp"))){.svc-hero-img{background-image:var(--hero-mw);}}
+}
 /* Filtre sur la photo (29/11/2026) : bleu marine du haut de page à 85 % → 78 %, avec la lueur orange.
    Texte blanc lisible quelle que soit la photo (contraste ≥ 7:1 même sur une photo blanche) ; le bouton orange ressort. */
 .svc-hero-overlay{position:absolute;inset:0;z-index:0;pointer-events:none;
@@ -1591,15 +1598,21 @@ a.px-card:hover{border-color:rgba(240,123,29,.35);transform:translateY(-3px);}
 .ck-btn--no{background:#061029;color:#fff;}
 .ck-btn--no:hover{background:#16243f;}
 .ck-link{flex:0 0 100%;background:none;border:0;padding:.1rem;color:#3a4660;font-size:.84rem;text-decoration:underline;cursor:pointer;}
-/* Téléphone : encart posé AU-DESSUS de la barre « Appeler / Devis » (68px), qui reste visible et cliquable. */
+.ck-text--short{display:none;}
+/* Téléphone : bandeau COMPACT (17/12/2026) — l'ancien encart cachait la moitié de la page d'arrivée
+   des annonces et 80 % des visiteurs n'y touchaient pas. Texte court sur une ligne ou deux, les deux
+   boutons côte à côte, de même taille (refuser aussi simple qu'accepter), posé au-dessus de la barre
+   « Appeler / Devis » (68px), qui reste visible et cliquable. Le texte complet revient avec « Paramétrer ». */
 @media(max-width:639px){
-  .ck-banner{bottom:calc(68px + .5rem);padding:0 .5rem;}
-  .ck-in{padding:.85rem .9rem .8rem;gap:.5rem;border-radius:14px;max-height:calc(100vh - 68px - 5rem);overflow:auto;}
-  .ck-ico{font-size:1.3rem;}
-  .ck-title{font-size:1rem;}
-  .ck-text{font-size:.8rem;line-height:1.45;}
-  .ck-btns{gap:.4rem;}
-  .ck-btn{flex:1 1 0;min-height:44px;padding:.4rem .4rem;font-size:.88rem;}
+  .ck-banner{bottom:calc(68px + .35rem);padding:0 .4rem;}
+  .ck-in{padding:.55rem .7rem .45rem;gap:.4rem;border-radius:12px;border-top-width:3px;box-shadow:0 8px 28px rgba(6,16,41,.35);max-height:calc(100vh - 68px - 5rem);overflow:auto;}
+  .ck-head,.ck-text:not(.ck-text--short){display:none;}
+  .ck-text--short{display:block;font-size:.78rem;line-height:1.4;}
+  .ck-btns{gap:.35rem;}
+  .ck-btn{flex:1 1 0;min-height:40px;padding:.3rem .4rem;font-size:.86rem;border-radius:8px;}
+  .ck-link{font-size:.76rem;padding:0;}
+  .ck-banner:has(.ck-opts:not([hidden])) .ck-text:not(.ck-text--short){display:block;font-size:.8rem;line-height:1.45;}
+  .ck-banner:has(.ck-opts:not([hidden])) .ck-text--short{display:none;}
   .ck-banner:has(.ck-opts:not([hidden])) .ck-btn{flex-basis:100%;}
 }
 .ck-btn:focus-visible,.f-input:focus-visible,.cf-input:focus-visible,.btn:focus-visible,.mob-bar a:focus-visible{outline:3px solid #F7A55E;outline-offset:2px;}

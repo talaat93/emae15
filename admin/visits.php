@@ -15,6 +15,10 @@ $since = date('Y-m-d 00:00:00', time() - ($days - 1) * 86400);
 try {
     $visits = db_fetch_all('SELECT * FROM site_visits WHERE started_at >= ? ORDER BY started_at DESC LIMIT 5000', [$since]);
 } catch (Throwable $e) { $visits = []; }
+// Robots qui testent le site (adresses inventées, pages introuvables) : écartés de tous les chiffres.
+$nbAll = count($visits);
+$visits = array_values(array_filter($visits, static fn(array $v): bool => !visit_is_robot($v)));
+$nbRobots = $nbAll - count($visits);
 
 $contact = static fn(array $v): bool => in_array($v['outcome'], ['demande', 'appel', 'whatsapp'], true);
 $total = count($visits);
@@ -37,11 +41,13 @@ foreach ($visits as $v) {
     $e = (string)$v['entry_page'];
     if ($e !== '') { $entries[$e] ??= [0, 0]; $entries[$e][0]++; if ($ok) $entries[$e][1]++; }
 }
-// Regroupement par personne (cookie anonyme « emae_v ») ; une visite sans identifiant reste seule.
+// Regroupement par personne : même cookie anonyme « emae_v », OU même empreinte du jour (navigateur
+// qui ne garde pas les cookies). Deux visites qui partagent l'un ou l'autre vont sur la même ligne.
 $rank = ['demande' => 5, 'appel' => 4, 'whatsapp' => 3, 'abandon' => 2, 'rien' => 1];
+$groupOf = visit_group_keys($visits);
 $people = [];
 foreach ($visits as $v) {
-    $k = !empty($v['visitor']) ? 'p'.$v['visitor'] : 'v'.$v['id'];
+    $k = $groupOf[(int)$v['id']];
     $people[$k] ??= ['visits' => [], 'best' => 'rien', 'pages' => 0, 'last' => '', 'quotes' => []];
     $P = &$people[$k];
     $P['visits'][] = $v;
@@ -82,7 +88,7 @@ $link = static function (array $over) use ($days, $filter): string {
 </div>
 
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.75rem;margin-bottom:1.25rem;">
-  <?= $kpi('Visiteurs', (string)$nbPeople, $total.' visite(s) — vos passages et les robots exclus') ?>
+  <?= $kpi('Visiteurs', (string)$nbPeople, $total.' visite(s) — vos passages et les robots exclus'.($nbRobots ? ' ('.$nbRobots.' visite(s) de robots écartée(s))' : '')) ?>
   <?= $kpi('Ont envoyé une demande', $pct($pByOutcome['demande'], $nbPeople), $pByOutcome['demande'].' visiteur(s)') ?>
   <?= $kpi('Ont cliqué sur le numéro', $pct($pByOutcome['appel'], $nbPeople), $pByOutcome['appel'].' visiteur(s), sans demande') ?>
   <?= $kpi('Formulaire abandonné', (string)$pByOutcome['abandon'], 'visiteur(s) qui ont commencé à écrire sans envoyer') ?>

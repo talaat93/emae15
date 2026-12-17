@@ -21,3 +21,6 @@ storage/uploads/demandes/
 # Horodatage et verrou des tâches automatiques (includes/automations.php)
 storage/.automations_*
 storage/.agent_lock
+
+# Clé secrète de l'empreinte anonyme des visites (générée sur le serveur)
+storage/.visit_salt
