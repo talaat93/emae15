@@ -37,11 +37,13 @@ foreach ($visits as $v) {
     $e = (string)$v['entry_page'];
     if ($e !== '') { $entries[$e] ??= [0, 0]; $entries[$e][0]++; if ($ok) $entries[$e][1]++; }
 }
-// Regroupement par personne (cookie anonyme « emae_v ») ; une visite sans identifiant reste seule.
+// Regroupement par personne : même cookie anonyme « emae_v », OU même empreinte du jour (navigateur
+// qui ne garde pas les cookies). Deux visites qui partagent l'un ou l'autre vont sur la même ligne.
 $rank = ['demande' => 5, 'appel' => 4, 'whatsapp' => 3, 'abandon' => 2, 'rien' => 1];
+$groupOf = visit_group_keys($visits);
 $people = [];
 foreach ($visits as $v) {
-    $k = !empty($v['visitor']) ? 'p'.$v['visitor'] : 'v'.$v['id'];
+    $k = $groupOf[(int)$v['id']];
     $people[$k] ??= ['visits' => [], 'best' => 'rien', 'pages' => 0, 'last' => '', 'quotes' => []];
     $P = &$people[$k];
     $P['visits'][] = $v;

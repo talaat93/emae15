@@ -134,6 +134,46 @@ check('pages cumulées', $p[8], 2);
 unset($GLOBALS['fetch']);
 check('identifiant douteux refusé', (function () { $_COOKIE['emae_v'] = "x'; DROP"; return preg_match('/^[a-f0-9]{16}$/', (string)$_COOKIE['emae_v']); })(), 0);
 
+echo "\n8. Navigateur sans cookie : une seule ligne quand même\n";
+unset($_SESSION['jr'], $_SESSION['vis'], $_COOKIE['emae_v']); $GLOBALS['sql'] = [];
+$_SERVER['REMOTE_ADDR'] = '203.0.113.9'; $_SERVER['HTTP_COOKIE'] = '';
+$_SERVER['REQUEST_URI'] = '/'; $_SERVER['HTTP_REFERER'] = ''; $_GET = [];
+$fp = visit_fingerprint();
+check('empreinte calculée', strlen($fp), 16);
+check('ni IP ni navigateur en clair', str_contains($fp, '203') || str_contains(json_encode($GLOBALS['sql']), '203.0.113.9'), false);
+$_SERVER['REMOTE_ADDR'] = '2a01:cb00:1:2:aaaa::1'; $a = visit_fingerprint();
+$_SERVER['REMOTE_ADDR'] = '2a01:cb00:1:2:bbbb::7'; $b = visit_fingerprint();
+check('IPv6 : même réseau, même empreinte', $a, $b);
+$_SERVER['REMOTE_ADDR'] = '203.0.113.9';
+check('empreinte qui change chaque jour', visit_salt('2026-12-17') !== visit_salt('2026-12-18'), true);
+// La 2e page arrive sans session ni cookie : la visite récente de la même empreinte continue.
+$GLOBALS['fetch'] = ['id'=>9,'started_at'=>date('Y-m-d H:i:s', time()-120),'last_at'=>date('Y-m-d H:i:s', time()-60),'events'=>json_encode([[time()-120,'page','/']]),
+                     'source'=>'Google Ads (annonce)','campaign'=>'','keyword'=>'','device'=>'mobile','quote_id'=>null];
+$_SERVER['REQUEST_URI'] = '/tarifs'; $_SERVER['HTTP_REFERER'] = 'https://www.emaee.fr/';
+journey_track_view('tarifs');
+[$req, $p] = end($GLOBALS['sql']);
+check('pas de nouvelle ligne sans cookie', str_starts_with($req, 'UPDATE site_visits') && end($p) === 9, true);
+check('provenance d\'origine gardée', $p[2], 'Google Ads (annonce)');
+check('empreinte enregistrée', $p[13], $fp);
+// Navigateur qui a bien renvoyé son cookie : jamais rattaché par l'empreinte (même foyer, même téléphone).
+unset($_SESSION['jr'], $_SESSION['vis']); $GLOBALS['sql'] = [];
+$_COOKIE['emae_v'] = '1111222233334444'; $_SERVER['HTTP_COOKIE'] = 'emae_v=1111222233334444';
+$_SERVER['REQUEST_URI'] = '/'; $_SERVER['HTTP_REFERER'] = '';
+$GLOBALS['fetch'] = null;
+journey_track_view('home');
+check('cookie présent : pas de rattachement par empreinte', str_starts_with(end($GLOBALS['sql'])[0], 'INSERT INTO site_visits'), true);
+unset($GLOBALS['fetch'], $_COOKIE['emae_v'], $_SERVER['HTTP_COOKIE']);
+// Regroupement dans l'admin : cookie OU empreinte, de proche en proche.
+$g = visit_group_keys([
+    ['id'=>1, 'visitor'=>'aaaa', 'fp'=>'f1'],
+    ['id'=>2, 'visitor'=>'bbbb', 'fp'=>'f1'],   // même appareil, cookie perdu
+    ['id'=>3, 'visitor'=>'bbbb', 'fp'=>'f2'],   // même cookie, autre réseau (4G puis wifi)
+    ['id'=>4, 'visitor'=>'cccc', 'fp'=>'f9'],   // une autre personne
+    ['id'=>5, 'visitor'=>null,   'fp'=>null],
+]);
+check('1, 2 et 3 = une seule personne', $g[1] === $g[2] && $g[2] === $g[3], true);
+check('4 et 5 à part', count(array_unique($g)), 3);
+
 echo "\n";
 echo $fail === 0 ? "$pass assertions PASSENT\n" : "$fail ÉCHECS sur ".($pass+$fail)."\n";
 exit($fail === 0 ? 0 : 1);

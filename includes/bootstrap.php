@@ -1389,6 +1389,17 @@ if (!file_exists($_mf75)) {
     unset($_n, $_me);
 }
 unset($_mf75);
+// Auto-migration v15.76 (17/12/2026, demande du propriétaire) : un même client apparaissait sur
+// plusieurs lignes quand son navigateur ne renvoie pas le cookie « emae_v ». Empreinte du jour
+// (ni adresse IP ni navigateur en clair, change chaque nuit) pour le rattacher : voir visit_fingerprint().
+$_mf76 = __DIR__.'/../storage/.mig_v15_empreinte';
+if (!file_exists($_mf76)) {
+    try { db_execute('ALTER TABLE site_visits ADD COLUMN fp CHAR(16) NULL'); } catch (Throwable $_me) {}
+    try { db_execute('ALTER TABLE site_visits ADD INDEX idx_empreinte (fp, last_at)'); } catch (Throwable $_me) {}
+    @file_put_contents($_mf76, date('c'));
+    unset($_me);
+}
+unset($_mf76);
 // Contexte zone de l'admin — défini avant toute logique de page (traitements POST inclus)
 if (str_contains(str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? '')), '/admin/')) {
     boot_session();
