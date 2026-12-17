@@ -15,6 +15,10 @@ $since = date('Y-m-d 00:00:00', time() - ($days - 1) * 86400);
 try {
     $visits = db_fetch_all('SELECT * FROM site_visits WHERE started_at >= ? ORDER BY started_at DESC LIMIT 5000', [$since]);
 } catch (Throwable $e) { $visits = []; }
+// Robots qui testent le site (adresses inventées, pages introuvables) : écartés de tous les chiffres.
+$nbAll = count($visits);
+$visits = array_values(array_filter($visits, static fn(array $v): bool => !visit_is_robot($v)));
+$nbRobots = $nbAll - count($visits);
 
 $contact = static fn(array $v): bool => in_array($v['outcome'], ['demande', 'appel', 'whatsapp'], true);
 $total = count($visits);
@@ -84,7 +88,7 @@ $link = static function (array $over) use ($days, $filter): string {
 </div>
 
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.75rem;margin-bottom:1.25rem;">
-  <?= $kpi('Visiteurs', (string)$nbPeople, $total.' visite(s) — vos passages et les robots exclus') ?>
+  <?= $kpi('Visiteurs', (string)$nbPeople, $total.' visite(s) — vos passages et les robots exclus'.($nbRobots ? ' ('.$nbRobots.' visite(s) de robots écartée(s))' : '')) ?>
   <?= $kpi('Ont envoyé une demande', $pct($pByOutcome['demande'], $nbPeople), $pByOutcome['demande'].' visiteur(s)') ?>
   <?= $kpi('Ont cliqué sur le numéro', $pct($pByOutcome['appel'], $nbPeople), $pByOutcome['appel'].' visiteur(s), sans demande') ?>
   <?= $kpi('Formulaire abandonné', (string)$pByOutcome['abandon'], 'visiteur(s) qui ont commencé à écrire sans envoyer') ?>

@@ -174,6 +174,21 @@ $g = visit_group_keys([
 check('1, 2 et 3 = une seule personne', $g[1] === $g[2] && $g[2] === $g[3], true);
 check('4 et 5 à part', count(array_unique($g)), 3);
 
+echo "\n9. Robots qui testent le site\n";
+unset($_SESSION['jr'], $_SESSION['vis']); $GLOBALS['sql'] = [];
+$_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120';
+$_SERVER['REQUEST_URI'] = '/'; $_SERVER['HTTP_REFERER'] = ''; $_GET = [];
+journey_track_view('home');
+$_SERVER['REQUEST_URI'] = '/index.php?route=zzwb4qou'; journey_track_missing();
+check('une 404 seule : visiteur normal', end($GLOBALS['sql'])[1][9], 'rien');
+$_SERVER['REQUEST_URI'] = '/index.php?route=zz7yrckl'; journey_track_missing();
+check('deux 404 : robot', end($GLOBALS['sql'])[1][9], 'robot');
+check('anciennes visites : adresses inventées', visit_is_robot(['outcome'=>'rien','events'=>json_encode([[1,'page','/index.php?route=-1'],[2,'page','/index.php?route=zzaaaa'],[3,'page','/']])]), true);
+check('visiteur ordinaire gardé', visit_is_robot(['outcome'=>'rien','events'=>json_encode([[1,'page','/index.php?route=chauffage'],[2,'page','/']])]), false);
+check('contact = jamais robot', visit_is_robot(['outcome'=>'appel','events'=>json_encode([[1,'introuvable','/x'],[2,'introuvable','/y'],[3,'appel','']])]), false);
+check('404 sans aucune page : écartée', visit_looks_robot([[1,'introuvable','/wp-login.php']]), true);
+check('libellé dans la frise', str_contains(journey_timeline_html([[time(),'introuvable','/x']]), 'Page introuvable'), true);
+
 echo "\n";
 echo $fail === 0 ? "$pass assertions PASSENT\n" : "$fail ÉCHECS sur ".($pass+$fail)."\n";
 exit($fail === 0 ? 0 : 1);

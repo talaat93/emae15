@@ -248,6 +248,17 @@ function journey_track_view(string $route = ''): void
     journey_add('page', journey_page($uri), $landing, $arrival);
 }
 
+/**
+ * Page introuvable (404) : notée dans la visite. Les robots qui cherchent des failles enchaînent
+ * des adresses inventées (?route=zzaaaa, ?route=-1…) avec un navigateur ordinaire ; deux 404 dans
+ * la même visite, sans contact, et la visite est classée « robot » (voir visit_outcome()).
+ */
+function journey_track_missing(): void
+{
+    if (!stats_should_count() || visit_opted_out()) return;
+    journey_add('introuvable', journey_page((string)($_SERVER['REQUEST_URI'] ?? '/')));
+}
+
 /** Clic ou saisie signalé par le navigateur (api/track.php). */
 function journey_track_click(string $type, string $label = ''): void
 {
@@ -288,7 +299,7 @@ function journey_duration(int $s): string
 function journey_html(array $j): string
 {
     $labels = ['visite' => '🚪 Arrivée', 'page' => '📄 Page vue', 'appel' => '📞 Clic sur le numéro', 'whatsapp' => '💬 Clic WhatsApp',
-               'clic' => '👆 Clic sur', 'formulaire' => '✍️ Commence à remplir le formulaire', 'demande' => '✅ Demande envoyée',
+               'clic' => '👆 Clic sur', 'introuvable' => '⚠️ Page introuvable', 'formulaire' => '✍️ Commence à remplir le formulaire', 'demande' => '✅ Demande envoyée',
                'ck_accepte' => '🍪 Cookies acceptés', 'ck_refuse' => '🍪 Cookies refusés', 'ck_choix' => '🍪 Cookies : choix personnalisé'];
     $t0 = (int)($j['t0'] ?? 0);
     $ev = $j['ev'] ?? [];
@@ -306,7 +317,7 @@ function journey_html(array $j): string
 function journey_timeline_html(array $ev): string
 {
     $labels = ['visite' => '🚪 Arrivée', 'page' => '📄 Page vue', 'appel' => '📞 Clic sur le numéro', 'whatsapp' => '💬 Clic WhatsApp',
-               'clic' => '👆 Clic sur', 'formulaire' => '✍️ Commence à remplir le formulaire', 'demande' => '✅ Demande envoyée',
+               'clic' => '👆 Clic sur', 'introuvable' => '⚠️ Page introuvable', 'formulaire' => '✍️ Commence à remplir le formulaire', 'demande' => '✅ Demande envoyée',
                'ck_accepte' => '🍪 Cookies acceptés', 'ck_refuse' => '🍪 Cookies refusés', 'ck_choix' => '🍪 Cookies : choix personnalisé'];
     $out = '<ol style="list-style:none;margin:0;padding:0;border-left:3px solid #e3e8f2;">';
     foreach ($ev as [$t, $type, $txt]) {
@@ -350,6 +361,7 @@ function visit_outcome(array $events): string
     if (in_array('demande', $types, true)) return 'demande';
     if (in_array('appel', $types, true)) return 'appel';
     if (in_array('whatsapp', $types, true)) return 'whatsapp';
+    if (visit_looks_robot($events)) return 'robot';
     if (in_array('formulaire', $types, true)) return 'abandon';
     return 'rien';
 }
@@ -482,6 +494,34 @@ function visit_group_keys(array $visits): array
     $out = [];
     foreach ($visits as $v) $out[(int)$v['id']] = $find('v'.(int)$v['id']);
     return $out;
+}
+
+/**
+ * Visite d'un robot qui teste le site : au moins deux pages introuvables, ou deux adresses
+ * inventées typiques des outils d'analyse de failles (vaut aussi pour les visites enregistrées
+ * avant le 17/12/2026, qui n'ont pas la marque « introuvable »). Une visite avec contact n'en est jamais une.
+ */
+function visit_looks_robot(array $events): bool
+{
+    $missing = 0; $probes = []; $pages = 0;
+    foreach ($events as $e) {
+        $t = (string)($e[1] ?? ''); $x = (string)($e[2] ?? '');
+        if (in_array($t, ['demande', 'appel', 'whatsapp'], true)) return false;
+        if ($t === 'introuvable') $missing++;
+        if ($t === 'page') {
+            $pages++;
+            if (preg_match('/[?&]route=(zz[a-z0-9]*|-?\d+|)$/i', $x)) $probes[$x] = true;
+        }
+    }
+    return $missing >= 2 || count($probes) >= 2 || ($missing >= 1 && $pages === 0);
+}
+
+/** Visite à écarter des chiffres (robot), d'après son résultat ou ses évènements. */
+function visit_is_robot(array $v): bool
+{
+    if (($v['outcome'] ?? '') === 'robot') return true;
+    if (in_array($v['outcome'] ?? '', ['demande', 'appel', 'whatsapp'], true)) return false;
+    return visit_looks_robot((array)json_decode((string)($v['events'] ?? ''), true));
 }
 
 /** Libellés et couleurs des résultats de visite. */

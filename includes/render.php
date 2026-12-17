@@ -107,6 +107,8 @@ function render_consent_banner(): void
       <p class="ck-title" id="ck-title">Aidez-nous à garder des prix justes</p>
     </div>
     <p class="ck-text" id="ck-text">Avec votre accord, des cookies Google nous indiquent <?= $t['ads'] !== '' ? 'quelle annonce vous a amené ici' : 'comment notre site est utilisé' ?><?= $t['ga'] !== '' && $t['ads'] !== '' ? ' et comment notre site est utilisé' : '' ?>. Nous dépensons ainsi moins en publicité, et c'est autant de moins sur vos factures. Nous ne vendons aucune donnée. <a href="<?= e(route_url('mentions-legales')) ?>#cookies">En savoir plus</a></p>
+    <?php /* Version courte, affichée seule sur téléphone : le bandeau ne doit pas cacher la page d'arrivée. */ ?>
+    <p class="ck-text ck-text--short" id="ck-text-s">🍪 Cookies Google, avec votre accord : ils nous disent <?= $t['ads'] !== '' ? 'quelle annonce vous a amené ici' : 'comment notre site est utilisé' ?>, pour dépenser moins en publicité. <a href="<?= e(route_url('mentions-legales')) ?>#cookies">En savoir plus</a></p>
     <div class="ck-opts" id="ck-opts" hidden>
       <?php if ($t['ga'] !== ''): ?><label class="ck-opt"><input type="checkbox" id="ck-stats"> <span><strong>Mesure d'audience</strong> (Google Analytics) : pages vues, parcours.</span></label><?php endif; ?>
       <?php if ($t['ads'] !== ''): ?><label class="ck-opt"><input type="checkbox" id="ck-ads"> <span><strong>Publicité</strong> (Google Ads) : savoir si une visite venue d'une annonce aboutit à un appel ou une demande.</span></label><?php endif; ?>

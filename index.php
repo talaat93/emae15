@@ -55,6 +55,7 @@ set_zone_context($currentZone);
 // aucune donnée personnelle. Ignorée pour les robots et pour vous-même.
 require_once __DIR__ . '/includes/stats.php';
 if ($route !== '__introuvable__') { stats_track_view($route, $currentZone['slug'] ?? ''); journey_track_view($route); }
+else journey_track_missing();
 
 /* ── POST FORM ── */
 // Envoi plus lourd que la limite du serveur : PHP vide alors tout le formulaire.
@@ -1612,6 +1613,8 @@ if ($route === 'mentions-legales' || $route === 'mentions_legales') {
 
 // 404
 http_response_code(404);
+// Adresse inexistante : noté dans la visite. Plusieurs à la suite = robot qui teste le site (exclu du suivi).
+journey_track_missing();
 $meta = ['title'=>'Page introuvable | '.company_name(),'description'=>'404.','canonical'=>route_url($route)];
 render_head($meta); render_header('');
 echo '<section class="page-hero"><div class="wrap"><div class="ph-eyebrow">Erreur 404</div><h1 class="ph-h1">Page introuvable</h1><p class="ph-lead">La page demandée n\'existe pas ou a été déplacée.</p><div class="btn-row" style="margin-top:1.75rem;"><a class="btn btn-p" href="'.e(company_phone_link()).'">📞 '.e(company_phone()).'</a><a class="btn btn-outline" href="'.e(route_url('')).'">Retour à l\'accueil</a><a class="btn btn-outline" href="'.e(route_url('services')).'">Nos services</a></div></div></section>';
