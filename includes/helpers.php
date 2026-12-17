@@ -76,8 +76,34 @@ function route_url(string $slug = ''): string
     if ($z !== '') {
         return url_for($z . (($slug === '' || $slug === 'home') ? '/' : '/' . rawurlencode($slug)));
     }
-    if ($slug === '' || $slug === 'home') return url_for('index.php');
-    return url_for('index.php?route=' . rawurlencode($slug));
+    // Adresses propres (17/12/2026, demande du gérant) : « /chauffage » au lieu de
+    // « /index.php?route=chauffage ». Les anciennes adresses sont redirigées (index.php).
+    if ($slug === '' || $slug === 'home') return url_for('');
+    // Nom d'un vrai dossier du site (admin, api…) : l'adresse propre n'arriverait pas jusqu'à la page.
+    if (in_array(strtolower($slug), route_reserved_segments(), true)) return url_for('index.php?route=' . rawurlencode($slug));
+    return url_for(rawurlencode($slug));
+}
+
+/** Premiers segments d'adresse qui ne peuvent pas être une page (dossiers et fichiers du site). */
+function route_reserved_segments(): array
+{
+    return ['admin', 'tech', 'dispatcher', 'api', 'assets', 'includes', 'config', 'storage', 'index.php', 'intervention',
+            'docs', 'outils', 'cron', 'tests', 'vendor', 'robots.txt', 'sitemap.xml', 'llms.txt', 'favicon.ico'];
+}
+
+/**
+ * Ancienne adresse « /index.php?route=chauffage » ou « /index.php » : adresse propre vers laquelle
+ * rediriger (autres paramètres gardés : gclid, utm… des annonces), ou null s'il n'y a rien à faire.
+ */
+function legacy_route_redirect(string $uri, array $get): ?string
+{
+    $path = (string)parse_url($uri, PHP_URL_PATH);
+    if ($path !== base_path().'/index.php') return null;
+    $route = trim((string)($get['route'] ?? ''), '/');
+    unset($get['route']);
+    $to = route_url($route);
+    if (str_contains($to, 'index.php')) return null;   // dossier réservé : l'ancienne adresse reste la bonne
+    return $get ? $to.'?'.http_build_query($get) : $to;
 }
 
 function current_year(): string { return date('Y'); }
