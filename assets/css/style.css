@@ -1077,6 +1077,13 @@ body{background:var(--navy-2);}
 
 /* ── HERO IMAGE FOND — pages service ── */
 .svc-hero-img{position:relative;overflow:hidden;background-size:cover;background-position:center;background-repeat:no-repeat;}
+/* Photo de fond servie en copie réduite (hero_bg_style()) : 800 px sur téléphone, 1920 px sinon, WebP si le navigateur sait le choisir. */
+.svc-hero-img{background-image:var(--hero-j);}
+@supports (background-image:image-set(url("a.webp") type("image/webp"))){.svc-hero-img{background-image:var(--hero-w);}}
+@media(max-width:639px){
+  .svc-hero-img{background-image:var(--hero-mj);}
+  @supports (background-image:image-set(url("a.webp") type("image/webp"))){.svc-hero-img{background-image:var(--hero-mw);}}
+}
 /* Filtre sur la photo (29/11/2026) : bleu marine du haut de page à 85 % → 78 %, avec la lueur orange.
    Texte blanc lisible quelle que soit la photo (contraste ≥ 7:1 même sur une photo blanche) ; le bouton orange ressort. */
 .svc-hero-overlay{position:absolute;inset:0;z-index:0;pointer-events:none;

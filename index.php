@@ -1342,7 +1342,7 @@ if ($tpl !== null || $page) {
         $heroImg = service_hero_image($sk);
         $hasHeroImg = $heroImg !== '' && file_exists(__DIR__.'/'.ltrim($heroImg,'/'));
 ?>
-<section class="page-hero hero-glow<?= $hasHeroImg ? ' svc-hero-img' : '' ?>"<?= $hasHeroImg ? ' style="background-image:url('.e(asset_url($heroImg)).');background-size:cover;background-position:center;"' : '' ?>>
+<section class="page-hero hero-glow<?= $hasHeroImg ? ' svc-hero-img' : '' ?>"<?= $hasHeroImg ? ' style="'.hero_bg_style($heroImg).'background-size:cover;background-position:center;"' : '' ?>>
   <?php if ($hasHeroImg): ?><div class="svc-hero-overlay"></div><?php endif; ?>
   <div class="wrap svc-hero-grid" style="position:relative;z-index:1;">
   <div class="svc-hero-content">

@@ -453,7 +453,7 @@ function render_city_trade_page(array $c, string $tslug): void
               3 => ['Réparation aux normes', 'Réparation ou installation dans les règles de l\'art, puis facture détaillée en fin d\'intervention.']];
     ?>
 <?php $heroPhoto = service_hero_photo($trade); ?>
-<section class="page-hero hero-glow<?= $heroPhoto !== '' ? ' svc-hero-img' : '' ?>"<?= $heroPhoto !== '' ? ' style="background-image:url('.e(asset_url($heroPhoto)).');"' : '' ?>>
+<section class="page-hero hero-glow<?= $heroPhoto !== '' ? ' svc-hero-img' : '' ?>"<?= $heroPhoto !== '' ? ' style="'.hero_bg_style($heroPhoto).'"' : '' ?>>
 <?php if ($heroPhoto !== ''): ?><div class="svc-hero-overlay"></div><?php endif; ?>
 <div class="wrap svc-hero-grid">
   <div class="svc-hero-content">
