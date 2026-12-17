@@ -92,7 +92,7 @@ function payment_by_token(string $token): ?array
 
 function payment_url(string $token): string
 {
-    return notif_abs_url('index.php?route=paiement&t='.$token);
+    return notif_abs_url('paiement?t='.$token);
 }
 
 function payments_list(int $limit = 100): array

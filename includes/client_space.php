@@ -37,7 +37,7 @@ function intervention_track_url(int $ivId): string
 {
     if (!track_enabled()) return '';
     $t = intervention_track_token($ivId);
-    return $t === '' ? '' : notif_abs_url('index.php?route=suivi&t='.$t);
+    return $t === '' ? '' : notif_abs_url('suivi?t='.$t);
 }
 
 /** Étapes du suivi : [libellé, heure ou '', état (done|cur|'')]. */
@@ -319,7 +319,7 @@ function render_client_space_content(array $d): void
         foreach ($d['interventions'] as $iv) {
             $what = trim((string)($iv['type_label'] ?? '')) ?: (intervention_category_config()[$iv['category'] ?? '']['label'] ?? 'Intervention');
             $lab  = $status[(string)$iv['status']]['label'] ?? (string)$iv['status'];
-            $trk  = preg_match('/^[a-f0-9]{24}$/', (string)($iv['track_token'] ?? '')) ? '<a class="btn btn-ghost-p btn-sm" href="'.e(url_for('index.php?route=suivi&t='.$iv['track_token'])).'">Suivre</a>' : '';
+            $trk  = preg_match('/^[a-f0-9]{24}$/', (string)($iv['track_token'] ?? '')) ? '<a class="btn btn-ghost-p btn-sm" href="'.e(url_for('suivi?t='.$iv['track_token'])).'">Suivre</a>' : '';
             echo '<li><span>'.e($what).'<small>'.e(trim($date($iv['scheduled_date']).' · '.$lab, ' ·')).'</small></span>'.$trk.'</li>';
         }
         echo '</ul>';

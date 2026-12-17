@@ -5,6 +5,14 @@ require_once __DIR__ . '/includes/render.php';
 
 $route = trim((string)($_GET['route'] ?? ''), '/');
 
+// Ancienne adresse (/index.php?route=chauffage, /index.php) → adresse propre (/chauffage, /), redirection
+// permanente : Google remplace l'adresse, les annonces et liens déjà envoyés continuent de marcher.
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && ($_legacy = legacy_route_redirect((string)($_SERVER['REQUEST_URI'] ?? '/'), $_GET)) !== null) {
+    header('Location: '.absolute_url($_legacy), true, 301);
+    exit;
+}
+unset($_legacy);
+
 // ── Zone detection from clean URL path (e.g. /paris-ile-de-france/) ──
 $currentZone = null;
 $_zuri = ltrim(rtrim((string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/'), '/');
@@ -36,15 +44,13 @@ if ($_zs0 === 'intervention' && $currentZone === null && count($_zsegs) <= 3) {
         exit;
     }
 }
-// Adresse qui ne correspond à rien (/tests/x.php, /ancienne-page…) : avant, l'accueil
-// s'affichait avec un code 200, et Google voyait des doublons de l'accueil. Une
-// ancienne adresse « propre » d'une page qui existe (/plomberie) est redirigée.
+// Adresse propre d'une page (/chauffage, /tarifs…) : la page est servie directement.
+// Adresse qui ne ressemble pas à une page (/tests/x.php, /wp-login.php, /a/b) : introuvable.
+// Une adresse propre inconnue (/ancienne-page) finit en page 404, plus bas.
 if ($_zs0 !== '' && $_zs0 !== 'index.php' && $currentZone === null && $route === '') {
-    if (count($_zsegs) === 1 && public_route_exists($_zs0)) {
-        header('Location: '.absolute_url(route_url($_zs0)), true, 301);
-        exit;
-    }
-    $route = '__introuvable__';
+    $_seg = rawurldecode($_zs0);
+    $route = count($_zsegs) === 1 && preg_match('/^[\p{L}0-9][\p{L}0-9_-]{0,119}$/u', $_seg) ? $_seg : '__introuvable__';
+    unset($_seg);
 }
 unset($_zuri, $_zbase, $_zsegs, $_zs0);
 // Active le contexte : tous les réglages et contenus deviennent ceux de la zone,

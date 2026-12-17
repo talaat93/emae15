@@ -56,8 +56,19 @@ function check(string $l, mixed $g, mixed $w): void {
 
 echo "\n1. Génération des liens du menu\n";
 set_zone_context(null);
-check('global : accueil',  route_url(''),      '/index.php');
-check('global : nos zones', route_url('zones'), '/index.php?route=zones');
+check('global : accueil',  route_url(''),      '/');
+check('global : nos zones', route_url('zones'), '/zones');
+check('global : chauffage', route_url('chauffage'), '/chauffage');
+check('dossier réservé : ancienne forme', route_url('admin'), '/index.php?route=admin');
+
+echo "\n1 bis. Anciennes adresses redirigées vers les adresses propres\n";
+check('page métier', legacy_route_redirect('/index.php?route=chauffage', ['route' => 'chauffage']), '/chauffage');
+check('paramètres d\'annonce gardés', legacy_route_redirect('/index.php?route=chauffage&gclid=abc&utm_campaign=Dole', ['route' => 'chauffage', 'gclid' => 'abc', 'utm_campaign' => 'Dole']), '/chauffage?gclid=abc&utm_campaign=Dole');
+check('suivi avec jeton', legacy_route_redirect('/index.php?route=suivi&t=ab12', ['route' => 'suivi', 't' => 'ab12']), '/suivi?t=ab12');
+check('accueil', legacy_route_redirect('/index.php', []), '/');
+check('adresse propre : rien à faire', legacy_route_redirect('/chauffage', []), null);
+check('racine : rien à faire', legacy_route_redirect('/?gclid=x', ['gclid' => 'x']), null);
+check('dossier réservé : pas de boucle', legacy_route_redirect('/index.php?route=admin', ['route' => 'admin']), null);
 set_zone_context(get_zone_by_slug('paris-ile-de-france'));
 check('IDF : accueil',   route_url(''),      '/paris-ile-de-france/');
 check('IDF : nos zones', route_url('zones'), '/paris-ile-de-france/zones');
