@@ -113,6 +113,43 @@ function stats_event_total(string $event, int $jours = 30, int $decalage = 0): i
     } catch (Throwable $e) { return 0; }
 }
 
+/** Total d'un évènement entre deux dates incluses (AAAA-MM-JJ). */
+function stats_event_total_range(string $event, string $from, string $to): int
+{
+    try {
+        $r = db_fetch('SELECT COALESCE(SUM(total),0) AS n FROM site_events WHERE event_key = ? AND stat_date >= ? AND stat_date <= ?', [$event, $from, $to]);
+        return (int)($r['n'] ?? 0);
+    } catch (Throwable $e) { return 0; }
+}
+
+/**
+ * Période choisie sur « Parcours des visiteurs » (fonction pure). Paramètres acceptés :
+ * j = 1, 7, 30 ou 90 jours (jusqu'à aujourd'hui) ; p = hier ; du / au = période exacte
+ * (AAAA-MM-JJ, dans l'ordre ou non, bornée aux $keep derniers jours et à aujourd'hui).
+ * Retour : from, to (dates incluses), key (1|7|30|90|hier|exacte), label, query (pour les liens).
+ */
+function visit_period(array $get, int $now, int $keep = 90): array
+{
+    $today = date('Y-m-d', $now);
+    $min = date('Y-m-d', $now - ($keep - 1) * 86400);
+    $valid = static fn($d): bool => is_string($d) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && checkdate((int)substr($d, 5, 2), (int)substr($d, 8, 2), (int)substr($d, 0, 4));
+    $du = $get['du'] ?? ''; $au = $get['au'] ?? '';
+    if ($valid($du) || $valid($au)) {
+        $from = $valid($du) ? $du : $au; $to = $valid($au) ? $au : $du;
+        if ($from > $to) [$from, $to] = [$to, $from];
+        $from = max($from, $min); $to = min(max($to, $min), $today); $from = min($from, $to);
+        $fr = static fn(string $d): string => substr($d, 8, 2).'/'.substr($d, 5, 2).'/'.substr($d, 0, 4);
+        return ['from' => $from, 'to' => $to, 'key' => 'exacte', 'label' => $from === $to ? 'le '.$fr($from) : 'du '.$fr($from).' au '.$fr($to), 'query' => ['du' => $from, 'au' => $to]];
+    }
+    if (($get['p'] ?? '') === 'hier') {
+        $y = date('Y-m-d', $now - 86400);
+        return ['from' => $y, 'to' => $y, 'key' => 'hier', 'label' => 'hier', 'query' => ['p' => 'hier']];
+    }
+    $j = in_array((int)($get['j'] ?? 7), [1, 7, 30, 90], true) ? (int)($get['j'] ?? 7) : 7;
+    $labels = [1 => 'aujourd\'hui', 7 => '7 derniers jours', 30 => '30 derniers jours', 90 => '3 derniers mois'];
+    return ['from' => date('Y-m-d', $now - ($j - 1) * 86400), 'to' => $today, 'key' => (string)$j, 'label' => $labels[$j], 'query' => ['j' => $j]];
+}
+
 /** Pages les plus consultées. */
 function stats_top_pages(int $jours = 30, int $limit = 8): array
 {

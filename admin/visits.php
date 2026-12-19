@@ -8,12 +8,13 @@ $adminSection = 'visits';
 require __DIR__ . '/partials/header.php';
 require_once __DIR__ . '/../includes/stats.php';
 
-$days = in_array((int)($_GET['j'] ?? 7), [1, 7, 30, 90], true) ? (int)($_GET['j'] ?? 7) : 7;
+// Période : 1, 7, 30 ou 90 jours, hier, ou dates exactes « du / au » (visit_period()).
+$period = visit_period($_GET, time(), VISIT_KEEP_DAYS);
 $labels = visit_outcome_labels();
 $filter = isset($labels[$_GET['f'] ?? '']) ? (string)$_GET['f'] : '';
-$since = date('Y-m-d 00:00:00', time() - ($days - 1) * 86400);
 try {
-    $visits = db_fetch_all('SELECT * FROM site_visits WHERE started_at >= ? ORDER BY started_at DESC LIMIT 5000', [$since]);
+    $visits = db_fetch_all('SELECT * FROM site_visits WHERE started_at >= ? AND started_at < ? ORDER BY started_at DESC LIMIT 5000',
+        [$period['from'].' 00:00:00', date('Y-m-d', strtotime($period['to'].' +1 day')).' 00:00:00']);
 } catch (Throwable $e) { $visits = []; }
 // Robots qui testent le site (adresses inventées, pages introuvables) : écartés de tous les chiffres.
 $nbAll = count($visits);
@@ -69,8 +70,8 @@ foreach ($people as $P) {
 $pct = static fn(int $a, int $b): string => $b > 0 ? round($a / $b * 100).' %' : '—';
 $kpi = static fn(string $label, string $value, string $sub = ''): string =>
     '<div style="background:#fff;border:1px solid #e3e8f2;border-radius:12px;padding:1rem 1.1rem;"><div style="font-size:.78rem;color:#6b7a99;text-transform:uppercase;letter-spacing:.05em;">'.e($label).'</div><div style="font-size:1.7rem;font-weight:800;color:#16243f;margin:.2rem 0;">'.e($value).'</div><div style="font-size:.8rem;color:#6b7a99;">'.e($sub).'</div></div>';
-$link = static function (array $over) use ($days, $filter): string {
-    $q = array_merge(['j' => $days, 'f' => $filter], $over);
+$link = static function (array $over) use ($period, $filter): string {
+    $q = array_merge(['f' => $filter], isset($over['j']) || isset($over['p']) ? [] : $period['query'], $over);
     return url_for('admin/visits.php?'.http_build_query(array_filter($q, static fn($x) => $x !== '' && $x !== null)));
 };
 ?>
@@ -80,12 +81,23 @@ $link = static function (array $over) use ($days, $filter): string {
     <h1 class="admin-page-title">Parcours des visiteurs</h1>
     <p class="admin-page-subtitle">Chaque visite du site, d'où elle vient, ce qui a été regardé et cliqué, et la page où le visiteur est parti. Anonyme : ni nom, ni numéro, ni adresse IP. Gardé <?= VISIT_KEEP_DAYS ?> jours.</p>
   </div>
-  <div style="display:flex;gap:.4rem;flex-wrap:wrap;">
-    <?php foreach ([1 => 'Aujourd\'hui', 7 => '7 jours', 30 => '30 jours', 90 => '3 mois'] as $j => $lab): ?>
-    <a class="admin-btn <?= $j === $days ? 'admin-btn--primary' : 'admin-btn--secondary' ?>" href="<?= e($link(['j' => $j])) ?>"><?= e($lab) ?></a>
-    <?php endforeach; ?>
-  </div>
 </div>
+<div style="display:flex;gap:.6rem 1rem;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid #e3e8f2;border-radius:12px;padding:.7rem .9rem;margin-bottom:1rem;">
+    <div style="display:flex;gap:.4rem;flex-wrap:wrap;">
+      <?php foreach (['1' => ['Aujourd\'hui', ['j' => 1]], 'hier' => ['Hier', ['p' => 'hier']], '7' => ['7 jours', ['j' => 7]], '30' => ['30 jours', ['j' => 30]], '90' => ['3 mois', ['j' => 90]]] as $k => [$lab, $q]): ?>
+      <a class="admin-btn <?= $period['key'] === (string)$k ? 'admin-btn--primary' : 'admin-btn--secondary' ?>" href="<?= e($link($q)) ?>"><?= e($lab) ?></a>
+      <?php endforeach; ?>
+    </div>
+    <form method="get" action="<?= e(url_for('admin/visits.php')) ?>" style="display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;font-size:.85rem;color:#4b5875;">
+      <?php if ($filter !== ''): ?><input type="hidden" name="f" value="<?= e($filter) ?>"><?php endif; ?>
+      <label for="f-du">Du</label>
+      <input id="f-du" type="date" name="du" value="<?= e($period['from']) ?>" min="<?= e(date('Y-m-d', time() - (VISIT_KEEP_DAYS - 1) * 86400)) ?>" max="<?= e(date('Y-m-d')) ?>" style="padding:.35rem .5rem;border:1px solid #d5dbe7;border-radius:8px;">
+      <label for="f-au">au</label>
+      <input id="f-au" type="date" name="au" value="<?= e($period['to']) ?>" min="<?= e(date('Y-m-d', time() - (VISIT_KEEP_DAYS - 1) * 86400)) ?>" max="<?= e(date('Y-m-d')) ?>" style="padding:.35rem .5rem;border:1px solid #d5dbe7;border-radius:8px;">
+      <button type="submit" class="admin-btn <?= $period['key'] === 'exacte' ? 'admin-btn--primary' : 'admin-btn--secondary' ?>">Voir cette période</button>
+    </form>
+    <div style="font-size:.8rem;color:#6b7a99;">Période affichée : <b><?= e($period['label']) ?></b></div>
+  </div>
 
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.75rem;margin-bottom:1.25rem;">
   <?= $kpi('Visiteurs', (string)$nbPeople, $total.' visite(s) — vos passages et les robots exclus'.($nbRobots ? ' ('.$nbRobots.' visite(s) de robots écartée(s))' : '')) ?>
@@ -94,7 +106,7 @@ $link = static function (array $over) use ($days, $filter): string {
   <?= $kpi('Formulaire abandonné', (string)$pByOutcome['abandon'], 'visiteur(s) qui ont commencé à écrire sans envoyer') ?>
   <?= $kpi('Partis dès la 1re page', $pct($pBounce, $nbPeople), $pBounce.' visiteur(s) sans contact') ?>
 </div>
-<?php $ckA = stats_event_total('ck_accepte', $days); $ckR = stats_event_total('ck_refuse', $days); $ckC = stats_event_total('ck_choix', $days);
+<?php $ckA = stats_event_total_range('ck_accepte', $period['from'], $period['to']); $ckR = stats_event_total_range('ck_refuse', $period['from'], $period['to']); $ckC = stats_event_total_range('ck_choix', $period['from'], $period['to']);
 $ckNone = max(0, $nbPeople - $ckA - $ckR - $ckC); ?>
 <section class="admin-panel">
   <div class="admin-panel__head"><h2>🍪 Réponses au bandeau cookies</h2><p>Plus de « Tout accepter » = plus de données complètes pour Google Ads. Les visiteurs qui refusent ou ne répondent pas envoient seulement des signaux anonymes à Google.</p></div>
