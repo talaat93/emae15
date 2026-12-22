@@ -20,6 +20,7 @@ require_once __DIR__ . '/notifications.php';
 require_once __DIR__ . '/workflow.php';
 require_once __DIR__ . '/integrations.php';
 require_once __DIR__ . '/claude.php';
+require_once __DIR__ . '/prompt_master.php';
 require_once __DIR__ . '/pennylane.php';
 require_once __DIR__ . '/pricing.php';
 require_once __DIR__ . '/qualification.php';

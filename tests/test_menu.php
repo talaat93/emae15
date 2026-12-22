@@ -19,7 +19,7 @@ $declares = array_merge(
     admin_screen_files(),
     array_keys(admin_hidden_screens()),
     admin_super_only(),
-    ['login.php','logout.php','zone_context.php','inline_save.php']
+    ['login.php','logout.php','zone_context.php','inline_save.php','prompt_master.php']
 );
 $sur_disque = array_map('basename', glob(dirname(__DIR__).'/admin/*.php'));
 $orphelins  = array_values(array_diff($sur_disque, $declares));

@@ -470,6 +470,15 @@ modifier ce fichier ensuite ne change plus rien en base.
   Claude (`integration_secret('claude_api_key')`) : l'ancien emplacement est
   vidé à chaque enregistrement de la clé.
 
+### Prompt Master (admin) — `includes/prompt_master.php`
+
+Bouton « ✨ Prompt Master » en haut de tous les écrans de l'admin
+(`admin/partials/prompt_master.php`) : une idée en vrac devient un prompt prêt à
+copier. Réponse JSON par `admin/prompt_master.php` (tout compte admin connecté),
+via `claude_structured()` : clé et modèle des Réglages → Claude, donc payant à
+chaque clic. Rien n'est enregistré, sauf une ligne au journal sans le texte.
+Case « Tenir compte de l'entreprise » : seulement des informations déjà publiques.
+
 ### Notifications du dispatcher — `includes/disp_notify.php`, `dispatcher/notifications.php`
 
 Table `disp_notifications` (migration v15.55), un seul fil pour le bureau.
@@ -826,6 +835,7 @@ sur les 231 fichiers PHP.
 | `test_correction.php` | rapport corrigé par Claude : garde-fous (nombres, longueur), texte d'origine jamais réécrit, correction écartée signalée |
 | `test_devis_tech.php` | devis à faire demandé par le technicien : brouillon sans prix, numéro, pas de doublon, dispatcher prévenu |
 | `test_notifications_disp.php` | notifications du dispatcher : ajout, dédoublonnage, liens sûrs, fin estimée dépassée |
+| `test_prompt_master.php` | Prompt Master : idée encadrée comme une donnée, contexte entreprise facultatif, erreurs claires, aucun appel sans clé ou sans texte |
 | `test_aide.php` | aide au technicien : texte envoyé à Claude (sans données personnelles, question encadrée), clé du PC, file d'attente, relais, bureau prévenu |
 
 Le reste du circuit d'intervention automatisé (§4bis : qualification,

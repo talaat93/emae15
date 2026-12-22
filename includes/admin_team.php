@@ -110,7 +110,7 @@ function admin_super_only(): array
 /** Écrans accessibles à tout admin connecté, hors système de droits. */
 function admin_always_allowed(): array
 {
-    $out = ['login.php', 'logout.php', 'zone_context.php', 'inline_save.php'];
+    $out = ['login.php', 'logout.php', 'zone_context.php', 'inline_save.php', 'prompt_master.php'];
     foreach (admin_screens() as $group) {
         foreach ($group as $file => $def) if (!empty($def[1])) $out[] = $file;
     }

@@ -74,10 +74,14 @@ function admin_zone_url(int $zoneId): string {
   </nav>
 </aside>
 <main class="admin-main">
+<div class="admin-topline">
 <form class="admin-search" method="get" action="<?= e(url_for('admin/search.php')) ?>" role="search">
   <input type="text" name="q" value="<?= e((string)($_GET['q'] ?? '')) ?>" placeholder="🔎 Chercher un texte du site — ex : un seul interlocuteur">
   <button type="submit">Chercher</button>
 </form>
+<button type="button" class="pm-open" id="pm-open">✨ Prompt Master</button>
+</div>
+<?php require __DIR__ . '/prompt_master.php'; ?>
 <style>
 .admin-search{display:flex;gap:.5rem;margin-bottom:1.1rem;}
 .admin-search input{flex:1;min-width:0;padding:.6rem .85rem;border:1px solid #dde5f3;border-radius:12px;font-size:.9rem;background:#fff;}
