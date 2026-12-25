@@ -309,20 +309,25 @@ function service_intro_fixed(string $sk): ?string
 }
 
 /**
- * Texte sous le grand titre de la page Chauffage (25/12/2026, texte du gérant).
+ * Texte sous le grand titre des pages Chauffage et Électricité (25/12/2026, texte du gérant).
  * Site principal : le texte exact du gérant (Doubs, Jura, Côte-d'Or). Sous-sites de zone :
  * même texte, avec le secteur et les villes de la zone, pour ne pas annoncer la Bourgogne
  * ailleurs. Les questions du début ressortent en gras (service_hero_lead_html).
  */
 function service_hero_lead_fixed(string $sk): ?string
 {
-    if ($sk !== 'chauffage') return null;
+    // [questions du début, fin de phrase] par métier (chauffage et électricité : textes du gérant)
+    $txt = [
+        'chauffage'   => ["Plus de chauffage ? Plus d'eau chaude ?", 'pour dépanner vos chaudières et pompes à chaleur.'],
+        'electricite' => ['Plus de courant ? Un disjoncteur qui saute ?', 'pour dépanner, sécuriser et mettre aux normes votre installation électrique.'],
+    ][$sk] ?? null;
+    if ($txt === null) return null;
     if (zone_ctx_slug() === '') {
-        return "Plus de chauffage ? Plus d'eau chaude ? Grâce à nos techniciens répartis dans le Doubs (25), le Jura (39) et la Côte-d'Or (21), "
-             ."EMAE intervient vite près de chez vous — Besançon, Dole, Dijon, Beaune, Pontarlier, Lons-le-Saunier, Montbéliard et alentours — pour dépanner vos chaudières et pompes à chaleur.";
+        return $txt[0]." Grâce à nos techniciens répartis dans le Doubs (25), le Jura (39) et la Côte-d'Or (21), "
+             ."EMAE intervient vite près de chez vous — Besançon, Dole, Dijon, Beaune, Pontarlier, Lons-le-Saunier, Montbéliard et alentours — ".$txt[1];
     }
-    return geo_replace("Plus de chauffage ? Plus d'eau chaude ? Grâce à nos techniciens répartis {en_region}, "
-             ."EMAE intervient vite près de chez vous — {ville} et alentours — pour dépanner vos chaudières et pompes à chaleur.");
+    return geo_replace($txt[0]." Grâce à nos techniciens répartis {en_region}, "
+             ."EMAE intervient vite près de chez vous — {ville} et alentours — ".$txt[1]);
 }
 
 /** Ligne d'entretien, de remplacement ou d'installation (pas une panne urgente). */
