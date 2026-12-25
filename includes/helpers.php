@@ -2061,6 +2061,47 @@ function upload_image_field(string $field, string $dir = 'gallery'): ?string
 }
 
 /**
+ * Pourquoi une photo envoyée n'a pas été prise (25/12/2026) : l'admin l'affiche au lieu
+ * d'annoncer « enregistré » sans rien changer. '' si aucun fichier n'a été choisi.
+ */
+function upload_refus_raison(string $field): string
+{
+    $f = $_FILES[$field] ?? null;
+    if (!$f || empty($f['name'])) return '';
+    $nom = (string)$f['name'];
+    $err = (int)($f['error'] ?? UPLOAD_ERR_NO_FILE);
+    if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) {
+        return '« '.$nom.' » est trop lourde (maximum '.ini_get('upload_max_filesize').' sur le serveur) : envoyez une photo plus légère.';
+    }
+    if ($err !== UPLOAD_ERR_OK) return '« '.$nom.' » n\'a pas pu être envoyée (code '.$err.'), réessayez.';
+    if (preg_match('/\.(heic|heif)$/i', $nom)) {
+        return '« '.$nom.' » est au format iPhone (HEIC), que les navigateurs n\'affichent pas. Sur l\'iPhone : Réglages › Appareil photo › Formats › « Le plus compatible », ou envoyez une capture d\'écran de la photo.';
+    }
+    return '« '.$nom.' » n\'est pas une photo JPG, PNG ou WebP.';
+}
+
+/**
+ * Photos déjà envoyées sur le site (haut de page, photos de terrain, réalisations…), les plus
+ * récentes d'abord, sans les copies réduites : pour en choisir une sans la renvoyer.
+ * @return list<string> chemins « storage/uploads/… »
+ */
+function uploaded_photos(int $max = 48): array
+{
+    $root = dirname(__DIR__).'/';
+    $out = [];
+    foreach (['services', 'terrain', 'realisations', 'hero', 'gallery'] as $d) {
+        foreach (glob($root.'storage/uploads/'.$d.'/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}', GLOB_BRACE) ?: [] as $f) {
+            $b = basename($f);
+            if (preg_match('/-w\d+(-q\d+)?\.[a-z]+$/i', $b)) continue;                        // copie réduite
+            if (preg_match('/\.webp$/i', $b) && glob(substr($f, 0, -5).'.{jpg,jpeg,png}', GLOB_BRACE)) continue; // jumelle WebP
+            $out[substr($f, strlen($root))] = (int)@filemtime($f);
+        }
+    }
+    arsort($out);
+    return array_slice(array_keys($out), 0, $max);
+}
+
+/**
  * Génère une copie .webp à côté de l'image originale (JPEG/PNG) pour que
  * les gabarits puissent proposer WebP avec repli sur le format d'origine.
  * N'échoue jamais l'upload : simple optimisation best-effort via GD.

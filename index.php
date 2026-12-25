@@ -1516,7 +1516,9 @@ if ($tpl !== null || $page) {
   </div>
 </div></section>
 
-<?php if (trim((string)($page['content_html']??''))!==''): ?>
+<?php /* Électricité (25/12/2026, demande du gérant) : le long texte de la fiche n'est plus affiché, l'encadré
+         « Pannes & prestations » en haut de page le remplace (comme sur la page Chauffage). */
+      if ($sk !== 'electricite' && trim((string)($page['content_html']??''))!==''): ?>
 <section class="sec sec-card"><div class="wrap"><div class="rich" style="max-width:860px;"><?= page_html_without_third_party((string)$page['content_html']) ?></div></div></section>
 <?php endif;
         render_footer(); exit;

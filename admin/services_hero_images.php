@@ -15,17 +15,26 @@ $services = [
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
 
+    $deja = uploaded_photos(500);
+    $n = 0; $refus = [];
     foreach ($services as $sk => $svc) {
         $img = upload_image_field('hero_'.$sk, 'services');
-        if ($img) {
-            set_setting('svc_'.$sk.'_hero_image', $img);
+        if ($img && !str_ends_with($img, '.svg')) {
+            set_setting('svc_'.$sk.'_hero_image', $img); $n++;
+        } elseif (($r = upload_refus_raison('hero_'.$sk)) !== '') {
+            $refus[] = $svc['label'].' : '.$r;
+        } elseif (($pick = (string)($_POST['pick_'.$sk] ?? '')) !== '' && in_array($pick, $deja, true)) {
+            // Photo déjà envoyée sur le site, choisie dans la liste
+            set_setting('svc_'.$sk.'_hero_image', $pick); $n++;
         }
         if (!empty($_POST['clear_'.$sk])) {
-            set_setting('svc_'.$sk.'_hero_image', '');
+            set_setting('svc_'.$sk.'_hero_image', ''); $n++;
         }
     }
 
-    flash('success', 'Images hero enregistrées.');
+    // Plus de « enregistré » quand rien n'a changé : la raison du refus est affichée.
+    if ($refus) flash('error', 'Photo non enregistrée — '.implode(' ', $refus));
+    if ($n || !$refus) flash('success', $n ? 'Images enregistrées ('.$n.' modification'.($n > 1 ? 's' : '').').' : 'Aucune modification.');
     redirect_to('admin/services_hero_images.php');
 }
 ?>
@@ -37,6 +46,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   </div>
 </div>
 
+<style>
+.hp-pick{margin-top:.9rem;}
+.hp-pick summary{cursor:pointer;font-size:.85rem;font-weight:600;color:#F07B1D;}
+.hp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:.5rem;margin-top:.75rem;}
+.hp-opt{position:relative;display:block;border:2px solid transparent;border-radius:10px;overflow:hidden;cursor:pointer;aspect-ratio:4/3;}
+.hp-opt input{position:absolute;opacity:0;}
+.hp-opt img{width:100%;height:100%;object-fit:cover;display:block;}
+.hp-opt:has(input:checked){border-color:#F07B1D;box-shadow:0 0 0 2px rgba(240,123,29,.35);}
+</style>
+<?php $photos = uploaded_photos(); ?>
 <form method="post" enctype="multipart/form-data" class="admin-stack">
 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
 
@@ -82,7 +101,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       </label>
       <?php endif; ?>
     </div>
-    <p style="font-size:.75rem;color:rgba(255,255,255,.3);margin-top:.25rem;">Taille recommandée : 1920×600 px minimum.</p>
+    <p style="font-size:.75rem;color:rgba(255,255,255,.3);margin-top:.25rem;">Taille recommandée : 1920×600 px minimum. Poids maximum accepté par le serveur : <?= e((string)ini_get('upload_max_filesize')) ?>.</p>
+    <?php if ($photos): ?>
+    <details class="hp-pick">
+      <summary>Ou choisir une photo déjà envoyée sur le site (<?= count($photos) ?>)</summary>
+      <div class="hp-grid">
+        <?php foreach ($photos as $ph): ?>
+        <label class="hp-opt<?= $ph === $own ? ' is-on' : '' ?>">
+          <input type="radio" name="pick_<?= e($sk) ?>" value="<?= e($ph) ?>"<?= $ph === $own ? ' checked' : '' ?>>
+          <img src="<?= e(asset_url($ph)) ?>" alt="" loading="lazy">
+        </label>
+        <?php endforeach; ?>
+      </div>
+    </details>
+    <?php endif; ?>
   </div>
 </section>
 <?php endforeach; ?>

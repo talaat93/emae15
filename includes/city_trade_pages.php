@@ -836,6 +836,21 @@ function service_equipment_groups(string $sk): array
                 ['thermometre', 'Thermostat & régulation'],
             ],
         ],
+        // Électricité (25/12/2026, demande du gérant) : même encadré que le chauffage, à la place du long texte.
+        'electricite' => [
+            'Pannes' => [
+                ['eclair', 'Plus de courant'], ['urgence', 'Disjoncteur qui saute'],
+                ['diagnostic', 'Court-circuit'], ['prise', 'Prise qui chauffe'],
+            ],
+            'Tableau & circuits' => [
+                ['tableau', 'Tableau électrique'], ['tableau', 'Différentiels'],
+                ['cablage', 'Câblage & circuits'], ['conformite', 'Mise aux normes'],
+            ],
+            'Équipements' => [
+                ['prise', 'Prises & interrupteurs'], ['ampoule', 'Éclairage'], ['radiateur', 'Radiateurs électriques'],
+                ['chauffe-eau', 'Chauffe-eau électrique'], ['interphone', 'Interphone & sonnette'],
+            ],
+        ],
     ][$sk] ?? [];
 }
 
@@ -847,6 +862,11 @@ function service_equipment_prestations(string $sk): array
             ['urgence', 'Dépannage & urgence', 'Diagnostic et remise en route : panne, code erreur, pression, bruit.'],
             ['entretien', 'Entretien annuel', 'Visite obligatoire : contrôles, réglages et rapport.'],
             ['installation', 'Installation & remplacement', 'Pose, remplacement (chaudière → PAC) et mise en service.'],
+        ],
+        'electricite' => [
+            ['urgence', 'Dépannage & urgence', 'Recherche de la panne et remise en service, de jour comme de nuit.'],
+            ['tableau', 'Tableau & mise aux normes', 'Remplacement du tableau et des différentiels, norme NF C 15-100.'],
+            ['installation', 'Installation & rénovation', 'Prises, circuits, éclairage, rénovation complète.'],
         ],
     ][$sk] ?? [];
 }
@@ -865,8 +885,8 @@ function render_service_equipment(string $sk): string
 <section class="sec sec-navy eqp-sec" aria-labelledby="eqp-titre"><div class="wrap">
   <div class="eqp">
     <div class="eqp-head">
-      <div class="svc-label">Appareils &amp; prestations</div>
-      <h2 class="section-title" id="eqp-titre">Les appareils que nous <em>dépannons et entretenons</em></h2>
+      <div class="svc-label"><?= $sk === 'electricite' ? 'Pannes &amp; prestations' : 'Appareils &amp; prestations' ?></div>
+      <h2 class="section-title" id="eqp-titre"><?= $sk === 'electricite' ? 'Les pannes et équipements que nous <em>dépannons</em>' : 'Les appareils que nous <em>dépannons et entretenons</em>' ?></h2>
     </div>
     <div class="eqp-grid">
       <div class="eqp-app">
@@ -888,7 +908,7 @@ function render_service_equipment(string $sk): string
       <?php endif; ?>
     </div>
     <div class="eqp-more">
-      <p>Un autre appareil ? Nous couvrons d'autres cas sur demande.</p>
+      <p><?= $sk === 'electricite' ? 'Une autre panne ? Décrivez-la-nous, nous vous disons tout de suite si nous pouvons intervenir.' : 'Un autre appareil ? Nous couvrons d\'autres cas sur demande.' ?></p>
       <div class="eqp-acts">
         <a class="eqp-btn eqp-btn--call" href="<?= e(company_phone_link()) ?>"><?= icon_svg('phone') ?> Appeler</a>
         <a class="eqp-btn eqp-btn--alt" href="#etre-rappele">Être rappelé</a>

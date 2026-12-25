@@ -14,17 +14,17 @@ $key = static fn(string $s, string $t): string => 'ct_photo_'.$s.($t !== '' ? '_
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
-    $n = 0; $refus = 0;
+    $n = 0; $refus = 0; $raisons = [];
     foreach ($slots as $s => $_) foreach ($metiers as $t => $_l) {
         $k = $key($s, $t);
         if (!empty($_POST['clear_'.$k])) { set_setting($k, ''); $n++; }
         if (!empty($_FILES['up_'.$k]['name'])) {
             $img = upload_image_field('up_'.$k, 'terrain');
             if ($img && !str_ends_with($img, '.svg')) { set_setting($k, $img); $n++; }
-            else $refus++;
+            else { $refus++; $raisons[] = upload_refus_raison('up_'.$k); }
         }
     }
-    if ($refus) flash('error', $refus.' fichier(s) refusé(s) : envoyez une photo JPG, PNG ou WebP.');
+    if ($refus) flash('error', 'Photo non enregistrée — '.implode(' ', array_unique(array_filter($raisons))));
     flash('success', $n ? 'Photos enregistrées ('.$n.' modification'.($n > 1 ? 's' : '').').' : 'Aucune modification.');
     redirect_to('admin/terrain_photos.php');
 }
