@@ -250,9 +250,22 @@ function service_hero_h1_html(string $h1): string
 function service_hero_lead_html(string $desc): string
 {
     if (preg_match('/^((?:[^?.!]{2,80}\?\s*)+)(\S.*)$/su', trim($desc), $m)) {
-        return '<strong style="color:#fff;font-weight:700;">'.e(trim($m[1])).'</strong><br>'.e($m[2]);
+        return '<strong style="color:#fff;font-weight:700;">'.e(trim($m[1])).'</strong><br>'.service_lead_depts_html(e($m[2]));
     }
-    return e($desc);
+    return service_lead_depts_html(e($desc));
+}
+
+/**
+ * « Doubs (25) » dans l'accroche (25/12/2026, demande du gérant) : le nom du département
+ * en blanc, son numéro entre parenthèses en orange. Reçoit du texte déjà échappé.
+ */
+function service_lead_depts_html(string $html): string
+{
+    return (string)preg_replace(
+        "/(\\p{Lu}[\\p{L}]*(?:(?:-|&#039;)\\p{L}+)*) \\((\\d{2,3}|2A|2B)\\)/u",
+        '<span style="color:#fff;">$1</span> <span style="color:#F07B1D;">($2)</span>',
+        $html
+    );
 }
 
 /**
