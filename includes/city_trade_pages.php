@@ -163,6 +163,9 @@ function render_city_trade_photo(string $slot, array $c, string $trade, string $
 function render_service_photo(string $slot, string $trade): string
 {
     $p = city_trade_photo($slot, $trade);
+    // Électricité (25/12/2026) : jamais la photo commune « toutes les pages » (une clim/PAC) ;
+    // seulement une photo propre à l'électricité, envoyée dans l'admin (Photos des pages ville).
+    if ($p && $trade === 'electricite' && $p['key'] !== 'ct_photo_'.$slot.'_electricite') return '';
     if (!$p) return '';
     $small = image_resized_variant($p['path'], 1200);
     $sz = $small ? [$small['w'], $small['h']] : @getimagesize(dirname(__DIR__).'/'.$p['path']);
