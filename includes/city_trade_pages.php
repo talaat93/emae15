@@ -257,13 +257,13 @@ function service_hero_lead_html(string $desc): string
 
 /**
  * « Doubs (25) » dans l'accroche (25/12/2026, demande du gérant) : le nom du département
- * en blanc, son numéro entre parenthèses en orange. Reçoit du texte déjà échappé.
+ * en blanc, son numéro entre parenthèses en orange et en gras. Reçoit du texte déjà échappé.
  */
 function service_lead_depts_html(string $html): string
 {
     return (string)preg_replace(
         "/(\\p{Lu}[\\p{L}]*(?:(?:-|&#039;)\\p{L}+)*) \\((\\d{2,3}|2A|2B)\\)/u",
-        '<span style="color:#fff;">$1</span> <span style="color:#F07B1D;">($2)</span>',
+        '<span style="color:#fff;">$1</span> <strong style="color:#F07B1D;font-weight:700;">($2)</strong>',
         $html
     );
 }
@@ -319,7 +319,7 @@ function service_hero_lead_fixed(string $sk): ?string
     if ($sk !== 'chauffage') return null;
     if (zone_ctx_slug() === '') {
         return "Plus de chauffage ? Plus d'eau chaude ? Grâce à nos techniciens répartis dans le Doubs (25), le Jura (39) et la Côte-d'Or (21), "
-             ."EMAE intervient vite près de chez vous — Besançon, Dole, Dijon, Beaune et alentours — pour dépanner vos chaudières et pompes à chaleur.";
+             ."EMAE intervient vite près de chez vous — Besançon, Dole, Dijon, Beaune, Pontarlier, Lons-le-Saunier, Montbéliard et alentours — pour dépanner vos chaudières et pompes à chaleur.";
     }
     return geo_replace("Plus de chauffage ? Plus d'eau chaude ? Grâce à nos techniciens répartis {en_region}, "
              ."EMAE intervient vite près de chez vous — {ville} et alentours — pour dépanner vos chaudières et pompes à chaleur.");
