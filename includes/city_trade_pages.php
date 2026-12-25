@@ -295,6 +295,23 @@ function service_intro_fixed(string $sk): ?string
          ."Contactez-nous au ".company_phone()." ou demandez un rappel avant tout déplacement.";
 }
 
+/**
+ * Texte sous le grand titre de la page Chauffage (25/12/2026, texte du gérant).
+ * Site principal : le texte exact du gérant (Doubs, Jura, Côte-d'Or). Sous-sites de zone :
+ * même texte, avec le secteur et les villes de la zone, pour ne pas annoncer la Bourgogne
+ * ailleurs. Les questions du début ressortent en gras (service_hero_lead_html).
+ */
+function service_hero_lead_fixed(string $sk): ?string
+{
+    if ($sk !== 'chauffage') return null;
+    if (zone_ctx_slug() === '') {
+        return "Plus de chauffage ? Plus d'eau chaude ? Grâce à nos techniciens répartis dans le Doubs (25), le Jura (39) et la Côte-d'Or (21), "
+             ."EMAE intervient vite près de chez vous — Besançon, Dole, Dijon, Beaune et alentours — pour dépanner vos chaudières et pompes à chaleur.";
+    }
+    return geo_replace("Plus de chauffage ? Plus d'eau chaude ? Grâce à nos techniciens répartis {en_region}, "
+             ."EMAE intervient vite près de chez vous — {ville} et alentours — pour dépanner vos chaudières et pompes à chaleur.");
+}
+
 /** Ligne d'entretien, de remplacement ou d'installation (pas une panne urgente). */
 function city_trade_is_projet(string $p): bool
 {
