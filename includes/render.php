@@ -481,9 +481,11 @@ function trust_band_items(string $trade = ''): array
     $ass = ($L['assurance_fin'] === '' || date('Y-m-d') <= $L['assurance_fin']) ? mb_strtolower($L['assurance'], 'UTF-8') : '';
     if ($trade !== '' && !in_array($trade, $L['assurance_metiers'], true)) $ass = '';   // métier non déclaré à l'assureur (ex. plomberie)
     if (str_contains($ass, 'décennale') || str_contains($ass, 'decennale')) {
-        $b[] = ['shield-check', 'Assurance décennale', $trade === '' ? 'Électricité, génie climatique' : 'Attestation en cours de validité', ''];
+        // « Attestation sur demande » plutôt que « en cours de validité » (25/12/2026) : un fait vérifiable,
+        // et le bandeau disparaît déjà de lui-même à la fin de l'attestation (assurance_fin).
+        $b[] = ['shield-check', 'Assurance décennale', $trade === '' ? 'Électricité, génie climatique' : 'Attestation sur demande', ''];
     } elseif (preg_match('/responsabilit[ée] civile|\brc\s*pro/u', $ass)) {
-        $b[] = ['shield-check', 'RC professionnelle', 'Attestation en cours de validité', ''];
+        $b[] = ['shield-check', 'RC professionnelle', 'Attestation sur demande', ''];
     }
     if (($rs = review_summary()) !== null) {
         $b[] = ['star', number_format($rs['rating'], 1, ',', '').'/5', $rs['label'], $rs['url']];

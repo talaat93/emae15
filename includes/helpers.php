@@ -3920,8 +3920,9 @@ function service_trade_seo_defaults(): array
     $n   = company_name();
     $fin = ' Intervention rapide autour de {ville}, devis gratuit.';
     return [
-        'electricite'   => ['Électricien {en_region}', 'Électricien {en_ville} — Dépannage 24h/7j | '.$n,
-                            'Électricien {en_region} : dépannage en urgence, tableau électrique, mise aux normes NF C 15-100, rénovation.'.$fin],
+        // Alignés sur les recherches d'urgence (25/12/2026) : « électricien urgence », « panne de courant », « disjoncteur qui saute ».
+        'electricite'   => ['Électricien en urgence {en_region}', 'Électricien urgence {en_ville} — Panne de courant 24h/7j | '.$n,
+                            'Panne de courant, disjoncteur qui saute, tableau qui chauffe : électricien en urgence {en_region}, 24h/24 et 7j/7. Prix annoncé avant de partir.'.$fin],
         'plomberie'     => ['Plombier {en_region}', 'Plombier {en_ville} — Fuite, débouchage, chauffe-eau | '.$n,
                             'Plombier {en_region} : recherche de fuite, débouchage, sanitaires et chauffe-eau.'.$fin],
         'chauffage'     => ['Chauffagiste {en_region}', 'Chauffagiste {en_ville} — Chaudière, pompe à chaleur | '.$n,

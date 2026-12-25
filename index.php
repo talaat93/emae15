@@ -858,7 +858,7 @@ if ($route === 'landing') {
       <span class="ph-badge">📍 <?= e($p_ville) ?> et alentours</span>
     </div>
     <div class="btn-row" style="margin-top:1.75rem;">
-      <a class="btn btn-p btn-lg" href="<?= e(company_phone_link()) ?>">📞 <?= e(company_phone()) ?></a>
+      <a class="btn btn-p btn-lg" href="<?= e(company_phone_link()) ?>"><?= icon_svg('phone') ?> <?= e(company_phone()) ?></a>
       <a class="btn btn-outline btn-lg" href="#lp-form">📋 Devis gratuit</a>
     </div>
   </div>
@@ -1004,7 +1004,7 @@ if ($route === 'faq') {
     <h2><?= e($faq['cta_title']) ?></h2><p><?= e($faq['cta_lead']) ?></p>
     <div class="acts">
       <a class="btn btn-outline btn-lg" href="<?= e(route_url($faq['cta_url'])) ?>"><?= e($faq['cta_button']) ?></a>
-      <a class="btn btn-p btn-lg" href="<?= e(company_phone_link()) ?>">📞 <?= e(company_phone()) ?></a>
+      <a class="btn btn-p btn-lg" href="<?= e(company_phone_link()) ?>"><?= icon_svg('phone') ?> <?= e(company_phone()) ?></a>
     </div>
   </div>
 </div></section>
@@ -1231,7 +1231,7 @@ if ($route === 'tarifs' && (tarifs_enabled() || admin_logged_in())) {
     <p><?= e(setting('tarifs_cta_lead','Décrivez votre besoin, nous vous répondons avec un chiffrage clair et sans engagement.')) ?></p>
     <div class="acts">
       <a class="btn btn-outline btn-lg" href="<?= e(route_url('quote')) ?>"><?= e(setting('tarifs_cta_btn','Demander un devis gratuit')) ?></a>
-      <a class="btn btn-p btn-lg" href="<?= e(company_phone_link()) ?>">📞 <?= e(company_phone()) ?></a>
+      <a class="btn btn-p btn-lg" href="<?= e(company_phone_link()) ?>"><?= icon_svg('phone') ?> <?= e(company_phone()) ?></a>
     </div>
   </div>
 </div></section>
@@ -1278,7 +1278,7 @@ if ($route === 'services') {
     <p><?= e(setting('services_cta_lead','Décrivez votre besoin, nous vous rappelons sous 5 minutes avec un chiffrage clair. Devis gratuit et sans engagement.')) ?></p>
     <div class="sp-acts">
       <a class="btn btn-outline btn-lg" href="<?= e(route_url('quote')) ?>"><?= e(setting('services_cta_btn','Devis gratuit en 2 min')) ?></a>
-      <a class="btn btn-p btn-lg" href="<?= e(company_phone_link()) ?>">📞 <?= e(company_phone()) ?></a>
+      <a class="btn btn-p btn-lg" href="<?= e(company_phone_link()) ?>"><?= icon_svg('phone') ?> <?= e(company_phone()) ?></a>
     </div>
   </div>
 </div></section>
@@ -1348,7 +1348,7 @@ if ($tpl !== null || $page) {
         $heroImg = service_hero_image($sk);
         $hasHeroImg = $heroImg !== '' && file_exists(__DIR__.'/'.ltrim($heroImg,'/'));
 ?>
-<section class="page-hero hero-glow<?= $hasHeroImg ? ' svc-hero-img' : '' ?>"<?= $hasHeroImg ? ' style="'.hero_bg_style($heroImg).'background-size:cover;background-position:center;"' : '' ?>>
+<section class="page-hero hero-glow svc-page-hero<?= $hasHeroImg ? ' svc-hero-img' : '' ?>"<?= $hasHeroImg ? ' style="'.hero_bg_style($heroImg).'background-size:cover;background-position:center;"' : '' ?>>
   <?php if ($hasHeroImg): ?><div class="svc-hero-overlay"></div><?php endif; ?>
   <div class="wrap svc-hero-grid" style="position:relative;z-index:1;">
   <div class="svc-hero-content">
@@ -1402,7 +1402,7 @@ if ($tpl !== null || $page) {
     <?php foreach ($_signs as $_s): ?><li><?= e($_s) ?></li><?php endforeach; ?>
   </ul>
   <div class="btn-row" style="margin-top:1.5rem;">
-    <a class="btn btn-p btn-lg" href="<?= e(company_phone_link()) ?>">📞 <?= e(company_phone()) ?></a>
+    <a class="btn btn-p btn-lg" href="<?= e(company_phone_link()) ?>"><?= icon_svg('phone') ?> <?= e(company_phone()) ?></a>
     <a class="btn btn-outline btn-lg" href="#etre-rappele">Être rappelé</a>
   </div>
 </div></section>
@@ -1453,17 +1453,22 @@ if ($tpl !== null || $page) {
   <p class="section-lead svc-lead"><?= e(setting('svc_faq_lead','Les réponses aux questions que nos clients nous posent le plus souvent. Une autre question ? Appelez-nous, nous vous répondons directement.')) ?></p>
   <div class="sfaq-list" style="margin-top:1.75rem;">
     <?php $_faqLd = [];
-    foreach ($tpl['faq'] as [$q,$a]): $_a = faq_answer_fix((string)$q, (string)$a);
+    $_faq = array_values(array_filter((array)$tpl['faq'], 'is_array'));
+    // Encadré Enedis déplacé en dernière question de la FAQ (25/12/2026) : utile, mais il gênait en haut de l'offre.
+    if ($sk === 'electricite' && !preg_grep('/enedis/iu', array_map(static fn($f) => (string)($f[1] ?? ''), $_faq))) {
+        $_faq[] = [setting('svc_electricite_enedis_title', 'Coupure dans tout le quartier ou le village ?'), setting('svc_electricite_enedis_text', 'Si vos voisins n\'ont plus de courant non plus, la panne vient du réseau public : appelez Enedis au 09 72 67 50 suivi du numéro de votre département (21, 25, 39…), gratuit 24h/24. Si vous êtes le seul sans électricité, c\'est votre installation : appelez-nous.')];
+    }
+    foreach ($_faq as [$q,$a]): $_a = faq_answer_fix((string)$q, (string)$a);
         if (trim((string)$q) !== '' && trim($_a) !== '') $_faqLd[] = ['@type'=>'Question','name'=>(string)$q,'acceptedAnswer'=>['@type'=>'Answer','text'=>$_a]]; ?>
     <details class="sfaq-item"><summary><?= e($q) ?></summary><p><?= e($_a) ?></p></details>
     <?php endforeach; ?>
   </div>
   <?php /* Balisage FAQPage : exactement les questions et réponses affichées. */
-  if ($_faqLd): ?><script type="application/ld+json"><?= json_encode(['@context'=>'https://schema.org','@type'=>'FAQPage','mainEntity'=>$_faqLd], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_HEX_TAG) ?></script><?php endif; unset($_faqLd, $_a); ?>
+  if ($_faqLd): ?><script type="application/ld+json"><?= json_encode(['@context'=>'https://schema.org','@type'=>'FAQPage','mainEntity'=>$_faqLd], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_HEX_TAG) ?></script><?php endif; unset($_faqLd, $_a, $_faq); ?>
   <?php $svcPannes = pannes_for_trade($sk); if ($svcPannes): ?>
   <div class="svc-label" style="margin-top:2.25rem;">Pannes fréquentes : que faire ?</div>
   <div class="px-chips">
-    <?php foreach ($svcPannes as $_pn): ?><a class="px-chip" href="<?= e(route_url($_pn['slug'])) ?>"><?= e($_pn['icon'].' '.$_pn['h1']) ?></a><?php endforeach; unset($_pn); ?>
+    <?php foreach ($svcPannes as $_pn): ?><a class="px-chip" href="<?= e(route_url($_pn['slug'])) ?>"><img src="<?= e(tarif_trade_icon((string)$_pn['trade'])) ?>" alt="" width="18" height="18" loading="lazy"><?= e($_pn['h1']) ?></a><?php endforeach; unset($_pn); ?>
   </div>
   <?php endif; ?>
 </div></section>
@@ -1475,7 +1480,7 @@ if ($tpl !== null || $page) {
     <p class="cta-band-p"><?= e(claim_clean(setting('svc_cta_lead','Appelez-nous ou demandez à être rappelé : nous faisons le point avec vous et vous annonçons le prix avant tout déplacement.'))) ?></p>
   </div>
   <div class="cta-band-acts">
-    <a class="btn btn-p btn-lg" href="<?= e(company_phone_link()) ?>">📞 <?= e(company_phone()) ?></a>
+    <a class="btn btn-p btn-lg" href="<?= e(company_phone_link()) ?>"><?= icon_svg('phone') ?> <?= e(company_phone()) ?></a>
     <a class="btn btn-outline btn-lg" href="#etre-rappele">Être rappelé gratuitement</a>
   </div>
 </div></section>

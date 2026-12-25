@@ -137,7 +137,7 @@ set_zone_context($zone('doubs'));
 check('Doubs : texte voisin gardé', setting('home_lead'), 'Plombier à Besançon et Belfort.');
 check('Doubs : FAQ du Jura retirée', setting('faq_meta_title'), 'Questions fréquentes — Dépannage dans le Doubs');
 set_zone_context($zone('jura'));
-check('Jura : grand titre Électricité', service_template('electricite')['h1'], 'Électricien dans le Jura');
+check('Jura : grand titre Électricité', service_template('electricite')['h1'], 'Électricien en urgence dans le Jura');
 check('Jura : titre Google Plomberie', service_template('plomberie')['meta_title'], 'Plombier à Dole — Fuite, débouchage, chauffe-eau | EMAE');
 check('Jura : accroche Portail', service_template('portail')['desc'], 'Motorisation de portail, visiophone, interphone et contrôle d\'accès dans le Jura.');
 set_zone_context($zone('doubs'));

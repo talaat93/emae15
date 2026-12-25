@@ -250,9 +250,18 @@ function service_hero_h1_html(string $h1): string
 function service_hero_lead_html(string $desc): string
 {
     if (preg_match('/^((?:[^?.!]{2,80}\?\s*)+)(\S.*)$/su', trim($desc), $m)) {
-        return '<strong style="color:#fff;font-weight:700;">'.e(trim($m[1])).'</strong><br>'.service_lead_depts_html(e($m[2]));
+        return '<strong style="color:#fff;font-weight:700;">'.e(trim($m[1])).'</strong><br>'.service_lead_more_html(service_lead_depts_html(e($m[2])));
     }
-    return service_lead_depts_html(e($desc));
+    return service_lead_more_html(service_lead_depts_html(e($desc)));
+}
+
+/**
+ * Accroche plus courte sur téléphone (25/12/2026) : ce qui est entre [[ ]] (villes en plus)
+ * n'apparaît que sur ordinateur, pour que le haut de page tienne sur un écran.
+ */
+function service_lead_more_html(string $html): string
+{
+    return str_replace(['[[', ']]'], ['<span class="lead-more">', '</span>'], $html);
 }
 
 /**
@@ -324,7 +333,7 @@ function service_hero_lead_fixed(string $sk): ?string
     if ($txt === null) return null;
     if (zone_ctx_slug() === '') {
         return $txt[0]." Grâce à nos techniciens répartis dans le Doubs (25), le Jura (39) et la Côte-d'Or (21), "
-             ."EMAE intervient vite près de chez vous — Besançon, Dole, Dijon, Beaune, Pontarlier, Lons-le-Saunier, Montbéliard et alentours — ".$txt[1];
+             ."EMAE intervient vite près de chez vous — Besançon, Dole, Dijon, Beaune[[, Pontarlier, Lons-le-Saunier, Montbéliard]] et alentours — ".$txt[1];
     }
     return geo_replace($txt[0]." Grâce à nos techniciens répartis {en_region}, "
              ."EMAE intervient vite près de chez vous — {ville} et alentours — ".$txt[1]);
@@ -666,13 +675,12 @@ function render_city_trade_page(array $c, string $tslug): void
     render_footer();
 }
 
-/** Offre du métier (cartes en plus, encadré Enedis, prestations, RDV entretien) : commune à la page métier et aux pages ville × métier. */
+/** Offre du métier (cartes en plus, prestations, RDV entretien ; Enedis est en FAQ depuis le 25/12/2026) : commune à la page métier et aux pages ville × métier. */
 function render_service_offer_block(array $tpl, string $sk, bool $rdv = true): void
 {
     ?>
   <?php
   // Bloc propre à un métier : prestation recherchée sur Google (chauffe-eau).
-  // et filtre des coupures réseau, qui relèvent d'Enedis et non d'un électricien.
   $svcExtras = [
       'chauffage' => [
           ['chauffe-eau', setting('svc_chauffage_ecs_title', 'Chauffe-eau et ballon d\'eau chaude'),
@@ -687,33 +695,21 @@ function render_service_offer_block(array $tpl, string $sk, bool $rdv = true): v
     <?php endforeach; ?>
   </div>
   <?php endif; ?>
-  <?php if ($sk === 'electricite'): ?>
-  <div class="svc-intro" style="border-left:4px solid var(--primary);padding:.9rem 1.1rem;margin:0 0 2rem;">
-    <p style="margin:0;"><strong><?= e(setting('svc_electricite_enedis_title', 'Coupure dans tout le quartier ou le village ?')) ?></strong>
-    <?= e(setting('svc_electricite_enedis_text', 'Si vos voisins n\'ont plus de courant non plus, la panne vient du réseau public : appelez Enedis au 09 72 67 50 suivi du numéro de votre département (21, 25, 39…), gratuit 24h/24. Si vous êtes le seul sans électricité, c\'est votre installation : appelez-nous.')) ?></p>
-  </div>
-  <?php endif; ?>
   <div class="svc-label"><?= e(setting('svc_offer_label','Notre offre')) ?></div>
   <h2 class="section-title"><?= e($tpl['offer_title']) ?></h2>
   <p class="section-lead svc-lead"><?= e(setting('svc_offer_lead','Urgence, entretien ou projet : voici les prestations que nous réalisons le plus souvent. Pour toute autre demande, décrivez-nous votre besoin, nous vous disons rapidement si nous pouvons intervenir.')) ?></p>
   <?php $svcOffers = service_offer_cards((array)$tpl['offer_items']); ?>
-  <div class="ofr" data-ofr>
-    <div class="ofr-scroller" tabindex="0" role="region" aria-label="<?= e($tpl['offer_title']) ?>">
+  <?php /* Grille (25/12/2026) : toutes les prestations visibles d'un coup, plus de carrousel qui coupait la dernière carte. */ ?>
+  <div class="ofr ofr--grid">
+    <div class="ofr-scroller" role="list" aria-label="<?= e($tpl['offer_title']) ?>">
       <?php foreach ($svcOffers as $o): ?>
-      <article class="ofr-card">
+      <article class="ofr-card" role="listitem">
         <span class="ofr-ico"><img src="<?= e(service_icon_url($o['icon'])) ?>" alt="" width="64" height="64" loading="lazy"></span>
         <h3 class="ofr-h"><?= e($o['title']) ?></h3>
         <?php if ($o['text'] !== ''): ?><p class="ofr-p"><?= e($o['text']) ?></p><?php endif; ?>
       </article>
       <?php endforeach; unset($o); ?>
     </div>
-    <?php if (count($svcOffers) > 1): ?>
-    <div class="ofr-nav">
-      <span class="ofr-hint">Faites défiler <span aria-hidden="true">→</span></span>
-      <button type="button" class="ofr-btn" data-ofr-prev aria-label="Prestations précédentes">←</button>
-      <button type="button" class="ofr-btn" data-ofr-next aria-label="Prestations suivantes">→</button>
-    </div>
-    <?php endif; ?>
   </div>
   <?php if ($rdv && $sk === 'chauffage') echo render_rdv_prestation_cta('entretien-chaudiere'); ?>
 <?php

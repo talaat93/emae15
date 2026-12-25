@@ -1986,3 +1986,34 @@ h3.step-h{margin:0;font-size:inherit;}
   .px-cards{grid-template-columns:1fr;gap:.8rem;}
   .px-card{padding:1.1rem 1.1rem;}
 }
+
+/* ─── Pages métier, 25/12/2026 ───
+   Haut de page plus court sur téléphone (villes en plus masquées, marges réduites) pour que
+   « ou être rappelé gratuitement » reste visible au-dessus de la barre d'appel fixe ;
+   « Notre offre » en grille (plus de carrousel) ; pictogrammes simples à la place des émojis. */
+.lead-more{display:inline;}
+@media(max-width:640px){
+  .svc-page-hero{padding:1.5rem 0 2rem;}
+  .svc-page-hero .ph-eyebrow{margin-bottom:.45rem;}
+  .svc-page-hero .ph-h1{font-size:1.75rem;margin-bottom:.6rem;}
+  .svc-page-hero .ph-lead{line-height:1.55;}
+  .svc-page-hero .ph-badges{margin-top:.85rem;}
+  .svc-page-hero .call-now{margin-top:1rem;gap:.45rem;}
+  .lead-more{display:none;}
+}
+.ofr--grid .ofr-scroller{display:grid;grid-template-columns:1fr;gap:.85rem;overflow:visible;margin:0;padding:0;scroll-snap-type:none;}
+.ofr--grid .ofr-card{flex:none;}
+@media(min-width:640px){ .ofr--grid .ofr-scroller{grid-template-columns:repeat(2,minmax(0,1fr));} }
+@media(min-width:1024px){ .ofr--grid .ofr-scroller{grid-template-columns:repeat(4,minmax(0,1fr));} }
+.px-chip{display:inline-flex;align-items:center;gap:.45rem;}
+.px-chip img{width:18px;height:18px;flex-shrink:0;}
+.sign-list li::before{content:"";width:1.05rem;height:1.05rem;top:.95rem;background:var(--p);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'/%3E%3Cpath d='M12 9v4M12 17h.01'/%3E%3C/svg%3E") center/contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'/%3E%3Cpath d='M12 9v4M12 17h.01'/%3E%3C/svg%3E") center/contain no-repeat;}
+@media(max-width:639px){
+  .ofr--grid .ofr-scroller{gap:.6rem;}
+  .ofr--grid .ofr-card{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:.9rem;align-items:start;padding:1rem 1.1rem;}
+  .ofr--grid .ofr-ico{width:44px;height:44px;border-radius:12px;margin:0;grid-row:span 2;}
+  .ofr--grid .ofr-ico img{width:26px;height:26px;}
+  .ofr--grid .ofr-h{margin:.1rem 0 .25rem;}
+}
