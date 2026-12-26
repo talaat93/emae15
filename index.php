@@ -1385,7 +1385,8 @@ if ($tpl !== null || $page) {
 
 <!-- Ce que nous proposons -->
 <section class="sec sec-navy"><div class="wrap">
-  <?php $_intro = service_intro_fixed($sk) ?? $tpl['intro']; if (trim($_intro) !== ''): ?>
+  <?php /* Électricité (26/12/2026, demande du gérant) : pas de texte d'introduction, il répète l'encadré « Pannes & prestations » */
+     $_intro = $sk === 'electricite' ? '' : (service_intro_fixed($sk) ?? $tpl['intro']); if (trim($_intro) !== ''): ?>
   <div class="svc-intro">
     <?php foreach (preg_split('/\R\s*\R/', trim($_intro)) ?: [] as $para): ?><p><?= service_intro_html(trim($para)) ?></p><?php endforeach; ?>
   </div>
