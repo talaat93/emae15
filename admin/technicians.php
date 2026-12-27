@@ -56,6 +56,10 @@ if (isset($_GET['edit'])) {
       Accès portail :
       <a href="<?= e(url_for('tech/login.php')) ?>" target="_blank" style="color:#2351c5;font-weight:700;">
         <?= e(url_for('tech/login.php')) ?>
+      </a><br>
+      Lien de la formation à envoyer (même identifiant, même mot de passe) :
+      <a href="<?= e(url_for('tech/formation.php')) ?>" target="_blank" style="color:#2351c5;font-weight:700;">
+        <?= e(absolute_url(url_for('tech/formation.php'))) ?>
       </a>
     </p>
   </div>

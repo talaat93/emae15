@@ -1,0 +1,396 @@
+{
+ "pages": [
+  {
+   "id": "cover",
+   "titre": "30 pannes classiques",
+   "partie": "La méthode avant de chercher"
+  },
+  {
+   "id": "methode",
+   "titre": "Avant de chercher : quatre questions"
+  },
+  {
+   "id": "trier",
+   "titre": "Le bon réflexe : qu’est-ce qui ne marche pas ?"
+  },
+  {
+   "id": "p01",
+   "titre": "Écran éteint, rien ne marche",
+   "partie": "Électricité et commande"
+  },
+  {
+   "id": "p01b",
+   "titre": "Écran éteint, rien ne marche"
+  },
+  {
+   "id": "p01c",
+   "titre": "Écran éteint, rien ne marche"
+  },
+  {
+   "id": "p02",
+   "titre": "Le thermostat ne demande plus"
+  },
+  {
+   "id": "p02b",
+   "titre": "Le thermostat ne demande plus"
+  },
+  {
+   "id": "p02c",
+   "titre": "Le thermostat ne demande plus"
+  },
+  {
+   "id": "p03",
+   "titre": "Le gaz n’arrive pas",
+   "partie": "Gaz et flamme"
+  },
+  {
+   "id": "p03b",
+   "titre": "Le gaz n’arrive pas"
+  },
+  {
+   "id": "p03c",
+   "titre": "Le gaz n’arrive pas"
+  },
+  {
+   "id": "p04",
+   "titre": "Pas d’étincelle"
+  },
+  {
+   "id": "p04b",
+   "titre": "Pas d’étincelle"
+  },
+  {
+   "id": "p04c",
+   "titre": "Pas d’étincelle"
+  },
+  {
+   "id": "p05",
+   "titre": "La flamme s’éteint tout de suite"
+  },
+  {
+   "id": "p05b",
+   "titre": "La flamme s’éteint tout de suite"
+  },
+  {
+   "id": "p05c",
+   "titre": "La flamme s’éteint tout de suite"
+  },
+  {
+   "id": "p06",
+   "titre": "Le bloc gaz ne s’ouvre pas"
+  },
+  {
+   "id": "p06b",
+   "titre": "Le bloc gaz ne s’ouvre pas"
+  },
+  {
+   "id": "p06c",
+   "titre": "Le bloc gaz ne s’ouvre pas"
+  },
+  {
+   "id": "p07",
+   "titre": "L’extracteur ne tourne pas",
+   "partie": "Air et fumées"
+  },
+  {
+   "id": "p07b",
+   "titre": "L’extracteur ne tourne pas"
+  },
+  {
+   "id": "p07c",
+   "titre": "L’extracteur ne tourne pas"
+  },
+  {
+   "id": "p08",
+   "titre": "Le pressostat d’air bloque l’allumage"
+  },
+  {
+   "id": "p08b",
+   "titre": "Le pressostat d’air bloque l’allumage"
+  },
+  {
+   "id": "p08c",
+   "titre": "Le pressostat d’air bloque l’allumage"
+  },
+  {
+   "id": "p09",
+   "titre": "La ventouse est bouchée"
+  },
+  {
+   "id": "p09b",
+   "titre": "La ventouse est bouchée"
+  },
+  {
+   "id": "p09c",
+   "titre": "La ventouse est bouchée"
+  },
+  {
+   "id": "p10",
+   "titre": "La pression est trop basse",
+   "partie": "Eau du chauffage"
+  },
+  {
+   "id": "p10b",
+   "titre": "La pression est trop basse"
+  },
+  {
+   "id": "p10c",
+   "titre": "La pression est trop basse"
+  },
+  {
+   "id": "p11",
+   "titre": "La pression monte et la soupape coule"
+  },
+  {
+   "id": "p11b",
+   "titre": "La pression monte et la soupape coule"
+  },
+  {
+   "id": "p11c",
+   "titre": "La pression monte et la soupape coule"
+  },
+  {
+   "id": "p12",
+   "titre": "Le circulateur est bloqué"
+  },
+  {
+   "id": "p12b",
+   "titre": "Le circulateur est bloqué"
+  },
+  {
+   "id": "p12c",
+   "titre": "Le circulateur est bloqué"
+  },
+  {
+   "id": "p13",
+   "titre": "Il y a de l’air dans un radiateur"
+  },
+  {
+   "id": "p13b",
+   "titre": "Il y a de l’air dans un radiateur"
+  },
+  {
+   "id": "p13c",
+   "titre": "Il y a de l’air dans un radiateur"
+  },
+  {
+   "id": "p14",
+   "titre": "Le radiateur est froid en bas"
+  },
+  {
+   "id": "p14b",
+   "titre": "Le radiateur est froid en bas"
+  },
+  {
+   "id": "p14c",
+   "titre": "Le radiateur est froid en bas"
+  },
+  {
+   "id": "p15",
+   "titre": "Un seul radiateur reste froid"
+  },
+  {
+   "id": "p15b",
+   "titre": "Un seul radiateur reste froid"
+  },
+  {
+   "id": "p15c",
+   "titre": "Un seul radiateur reste froid"
+  },
+  {
+   "id": "p16",
+   "titre": "La chaudière surchauffe et se bloque"
+  },
+  {
+   "id": "p16b",
+   "titre": "La chaudière surchauffe et se bloque"
+  },
+  {
+   "id": "p16c",
+   "titre": "La chaudière surchauffe et se bloque"
+  },
+  {
+   "id": "p17",
+   "titre": "Le détecteur de débit ne réagit pas",
+   "partie": "Eau chaude de la douche et sonde"
+  },
+  {
+   "id": "p17b",
+   "titre": "Le détecteur de débit ne réagit pas"
+  },
+  {
+   "id": "p17c",
+   "titre": "Le détecteur de débit ne réagit pas"
+  },
+  {
+   "id": "p18",
+   "titre": "La vanne 3 voies est bloquée"
+  },
+  {
+   "id": "p18b",
+   "titre": "La vanne 3 voies est bloquée"
+  },
+  {
+   "id": "p18c",
+   "titre": "La vanne 3 voies est bloquée"
+  },
+  {
+   "id": "p19",
+   "titre": "L’échangeur à plaques est entartré"
+  },
+  {
+   "id": "p19b",
+   "titre": "L’échangeur à plaques est entartré"
+  },
+  {
+   "id": "p19c",
+   "titre": "L’échangeur à plaques est entartré"
+  },
+  {
+   "id": "p20",
+   "titre": "Une sonde de température se trompe"
+  },
+  {
+   "id": "p20b",
+   "titre": "Une sonde de température se trompe"
+  },
+  {
+   "id": "p20c",
+   "titre": "Une sonde de température se trompe"
+  },
+  {
+   "id": "p21",
+   "titre": "Le robinet de remplissage fuit",
+   "partie": "Dix pannes de plus, toutes familles"
+  },
+  {
+   "id": "p21b",
+   "titre": "Le robinet de remplissage fuit"
+  },
+  {
+   "id": "p21c",
+   "titre": "Le robinet de remplissage fuit"
+  },
+  {
+   "id": "p22",
+   "titre": "L’échangeur à plaques est percé"
+  },
+  {
+   "id": "p22b",
+   "titre": "L’échangeur à plaques est percé"
+  },
+  {
+   "id": "p22c",
+   "titre": "L’échangeur à plaques est percé"
+  },
+  {
+   "id": "p23",
+   "titre": "Le purgeur automatique fuit"
+  },
+  {
+   "id": "p23b",
+   "titre": "Le purgeur automatique fuit"
+  },
+  {
+   "id": "p23c",
+   "titre": "Le purgeur automatique fuit"
+  },
+  {
+   "id": "p24",
+   "titre": "Un joint ou un raccord fuit"
+  },
+  {
+   "id": "p24b",
+   "titre": "Un joint ou un raccord fuit"
+  },
+  {
+   "id": "p24c",
+   "titre": "Un joint ou un raccord fuit"
+  },
+  {
+   "id": "p25",
+   "titre": "Le brûleur est encrassé"
+  },
+  {
+   "id": "p25b",
+   "titre": "Le brûleur est encrassé"
+  },
+  {
+   "id": "p25c",
+   "titre": "Le brûleur est encrassé"
+  },
+  {
+   "id": "p26",
+   "titre": "Le gaz est mal réglé"
+  },
+  {
+   "id": "p26b",
+   "titre": "Le gaz est mal réglé"
+  },
+  {
+   "id": "p26c",
+   "titre": "Le gaz est mal réglé"
+  },
+  {
+   "id": "p27",
+   "titre": "La carte électronique est en panne"
+  },
+  {
+   "id": "p27b",
+   "titre": "La carte électronique est en panne"
+  },
+  {
+   "id": "p27c",
+   "titre": "La carte électronique est en panne"
+  },
+  {
+   "id": "p28",
+   "titre": "Un fil ou une prise est oxydé"
+  },
+  {
+   "id": "p28b",
+   "titre": "Un fil ou une prise est oxydé"
+  },
+  {
+   "id": "p28c",
+   "titre": "Un fil ou une prise est oxydé"
+  },
+  {
+   "id": "p29",
+   "titre": "Elle démarre et s’arrête sans cesse"
+  },
+  {
+   "id": "p29b",
+   "titre": "Elle démarre et s’arrête sans cesse"
+  },
+  {
+   "id": "p29c",
+   "titre": "Elle démarre et s’arrête sans cesse"
+  },
+  {
+   "id": "p30",
+   "titre": "Le mitigeur de la douche est usé"
+  },
+  {
+   "id": "p30b",
+   "titre": "Le mitigeur de la douche est usé"
+  },
+  {
+   "id": "p30c",
+   "titre": "Le mitigeur de la douche est usé"
+  },
+  {
+   "id": "recap1",
+   "titre": "Récapitulatif : pannes 1 à 10",
+   "partie": "Tableau récapitulatif"
+  },
+  {
+   "id": "recap2",
+   "titre": "Récapitulatif : pannes 11 à 20"
+  },
+  {
+   "id": "recap3",
+   "titre": "Récapitulatif : pannes 21 à 30"
+  }
+ ]
+}

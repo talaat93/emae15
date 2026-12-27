@@ -1,0 +1,65 @@
+{
+ "pages": [
+  {
+   "id": "cover",
+   "titre": "Le cerveau de la chaudière",
+   "partie": "Qui donne les ordres ?"
+  },
+  {
+   "id": "question",
+   "titre": "Rappel : les organes déjà vus"
+  },
+  {
+   "id": "cerveau",
+   "titre": "La carte électronique, c’est le cerveau",
+   "partie": "Les capteurs informent, la carte décide, les pièces agissent"
+  },
+  {
+   "id": "capteurs",
+   "titre": "Les capteurs répondent à des questions"
+  },
+  {
+   "id": "ordres",
+   "titre": "Les actionneurs font le travail"
+  },
+  {
+   "id": "fumees",
+   "titre": "L’extracteur fait sortir les fumées",
+   "partie": "Les fumées et l’allumage dans l’ordre"
+  },
+  {
+   "id": "allumage",
+   "titre": "L’allumage : toujours dans le même ordre"
+  },
+  {
+   "id": "probleme",
+   "titre": "Problème : et si la flamme ne s’allume pas ?",
+   "partie": "Les sécurités et la mise à l’arrêt"
+  },
+  {
+   "id": "ionisation",
+   "titre": "La sonde d’ionisation sent la flamme"
+  },
+  {
+   "id": "gardiens",
+   "titre": "Quatre sécurités surveillent l’installation"
+  },
+  {
+   "id": "arret",
+   "titre": "La chaudière se met en sécurité : que faire ?"
+  },
+  {
+   "id": "quiz",
+   "titre": "Vérifiez vos acquis",
+   "partie": "Quiz et résumé"
+  },
+  {
+   "id": "reponses",
+   "titre": "Les réponses"
+  },
+  {
+   "id": "retenir",
+   "titre": "Ce qu’il faut retenir"
+  }
+ ]
+}

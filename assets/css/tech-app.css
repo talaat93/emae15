@@ -210,7 +210,7 @@ details.ta-card:not([open]) > summary { border-bottom: 0; }
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
   height: calc(var(--nav-h) + var(--safe-b)); padding-bottom: var(--safe-b);
   background: var(--card); border-top: 1px solid var(--line);
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(5, 1fr);
 }
 .ta-nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; font-size: .72rem; font-weight: 600; color: var(--t3); position: relative; }
 .ta-nav a.on { color: var(--p); }

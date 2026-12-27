@@ -1073,3 +1073,18 @@ métiers, textes des pages métier rendus modifiables un par un.
 - Carte : positions calculées par `zone_map_project()` (centre officiel de la commune) ;
   Fontaine-lès-Dijon et Chenôve en petit (`zone_map_label_small()`, `.zmap-clab--s`) ; libellés
   Côte-d'Or et Jura déplacés pour ne plus couvrir Is-sur-Tille et Saint-Claude.
+
+## Formation des techniciens (28/12/2026) — `includes/formation.php`, `tech/formation.php`
+
+Onglet **Formation** de l'application technicien : cinq cours sur la chaudière gaz (3 leçons, 30 pannes,
+cours complet). Même compte que l'espace technicien : le lien à envoyer est `/tech/formation.php`, la
+connexion y ramène. Les comptes se créent dans `admin/technicians.php`, où ce lien est affiché.
+
+- Un cours = un dossier `includes/formation/{cours}/` : `pages.json` (ordre, titres, parties), `cours.css`,
+  une page HTML par écran, dessinée sur 1920 × 1080. `includes/` est interdit par le `.htaccess` : une page
+  ne sort que par `tech/formation.php`, après `require_tech_auth()`.
+- `assets/js/formation.js` charge les pages une à une et les isole (shadow DOM) : le style d'un cours ne
+  touche pas l'application. « Plein écran » tourne la page si le téléphone est tenu droit.
+- Ajouter un cours : son dossier, puis une ligne dans `formation_catalogue()`.
+- Prévu ensuite : toucher un organe d'un dessin pour voir la vraie pièce en photo.
+- Protégé par `tests/test_formation.php`.

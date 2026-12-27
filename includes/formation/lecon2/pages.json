@@ -1,0 +1,65 @@
+{
+ "pages": [
+  {
+   "id": "cover",
+   "titre": "D’où vient l’eau chaude de la douche ?",
+   "partie": "Rappel de la leçon 1 et question du jour"
+  },
+  {
+   "id": "rappel",
+   "titre": "Rappel : la boucle du chauffage"
+  },
+  {
+   "id": "deuxeaux",
+   "titre": "Non : ce sont deux eaux différentes",
+   "partie": "Deux eaux, un échangeur à plaques"
+  },
+  {
+   "id": "plaques",
+   "titre": "La solution : l’échangeur à plaques"
+  },
+  {
+   "id": "choix",
+   "titre": "Problème : l’eau chaude doit choisir",
+   "partie": "La vanne 3 voies choisit le chemin"
+  },
+  {
+   "id": "vanne",
+   "titre": "La vanne 3 voies : un aiguillage"
+  },
+  {
+   "id": "chauffage",
+   "titre": "Personne ne se douche : on chauffe la maison"
+  },
+  {
+   "id": "douche",
+   "titre": "Quelqu’un se douche : la vanne change de côté"
+  },
+  {
+   "id": "detecteur",
+   "titre": "Détecter une demande d’eau chaude",
+   "partie": "Le détecteur de débit et le trajet complet"
+  },
+  {
+   "id": "trajet",
+   "titre": "Ouverture du robinet : ce qui se passe"
+  },
+  {
+   "id": "attention",
+   "titre": "Prévenir le risque de brûlure",
+   "partie": "Bons réflexes, quiz et résumé"
+  },
+  {
+   "id": "quiz",
+   "titre": "Vérifiez vos acquis"
+  },
+  {
+   "id": "reponses",
+   "titre": "Les réponses"
+  },
+  {
+   "id": "retenir",
+   "titre": "Ce qu’il faut retenir"
+  }
+ ]
+}

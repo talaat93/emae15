@@ -1,0 +1,64 @@
+{
+ "pages": [
+  {
+   "id": "cover",
+   "titre": "Comment une chaudière chauffe la maison",
+   "partie": "L’idée générale"
+  },
+  {
+   "id": "idee",
+   "titre": "Trois éléments suffisent pour chauffer une maison"
+  },
+  {
+   "id": "gaz",
+   "titre": "Étape 1 : le gaz arrive",
+   "partie": "Le gaz et la flamme"
+  },
+  {
+   "id": "blocgaz",
+   "titre": "Étape 2 : le bloc gaz ouvre et ferme"
+  },
+  {
+   "id": "flamme",
+   "titre": "Étape 3 : la flamme s’allume"
+  },
+  {
+   "id": "echangeur",
+   "titre": "Étape 4 : la flamme chauffe l’eau",
+   "partie": "L’échangeur, le radiateur et le circulateur"
+  },
+  {
+   "id": "radiateur",
+   "titre": "Étape 5 : on ajoute un radiateur"
+  },
+  {
+   "id": "probleme",
+   "titre": "Problème : l’eau n’avance presque pas"
+  },
+  {
+   "id": "circulateur",
+   "titre": "Étape 6 : le circulateur pousse l’eau"
+  },
+  {
+   "id": "trajet",
+   "titre": "Tout le trajet en cinq étapes"
+  },
+  {
+   "id": "danger",
+   "titre": "Sécurité gaz : les règles à respecter",
+   "partie": "Les bons réflexes et le quiz"
+  },
+  {
+   "id": "quiz",
+   "titre": "Vérifiez vos acquis"
+  },
+  {
+   "id": "reponses",
+   "titre": "Les réponses"
+  },
+  {
+   "id": "retenir",
+   "titre": "Ce qu’il faut retenir"
+  }
+ ]
+}
