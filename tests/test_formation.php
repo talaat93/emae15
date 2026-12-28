@@ -57,6 +57,17 @@ foreach (formation_quiz() as $q => [$t, $qs]) {
     check("$q : rattaché à un cours", isset(formation_catalogue()[$q]), true);
 }
 
+echo "\n4 bis. Rubriques\n";
+$pbr = []; $ranges = ['securite'];
+foreach (formation_rubriques() as $r => $x) {
+    if ($x[2] !== '' && !isset(formation_rubriques()[$x[2]])) $pbr[] = "$r : parent inconnu";
+    foreach ($x[3] as $c) { if (!isset(formation_catalogue()[$c])) $pbr[] = "$r : cours $c inconnu"; $ranges[] = $c; }
+}
+check('parents et cours existent', $pbr, []);
+check('aucun cours oublié', array_values(array_diff(array_keys(formation_catalogue()), $ranges)), []);
+check('les quatre métiers', formation_enfants(''), ['electricite', 'chauffage', 'plomberie', 'autres']);
+check('chauffage compte les cours sans doublon', count(formation_cours_de('chauffage')), 6);
+
 echo "\n5. Pièces\n";
 $ids = array_column(formation_pages('pannes'), 'id'); $pb = [];
 $vues = [];

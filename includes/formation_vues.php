@@ -8,7 +8,7 @@ function fv_entete(string $titre, string $sous = '', string $retour = ''): void
 {
     ta_head($titre.' — Formation');
     echo '<link rel="stylesheet" href="'.e(asset_url('assets/css/formation.css')).'?v='.(int)@filemtime(__DIR__.'/../assets/css/formation.css').'">';
-    echo '<header class="ta-top"><a class="ta-icon-btn" href="'.e($retour !== '' ? $retour : fv_url()).'" aria-label="Retour">'.ta_icon('back').'</a>'
+    echo '<header class="ta-top"><a class="ta-icon-btn" href="'.e($retour !== '' ? $retour : fv_retour()).'" aria-label="Retour">'.ta_icon('back').'</a>'
         .'<div class="grow"><h1>'.e($titre).'</h1>'.($sous !== '' ? '<div class="sub">'.e($sous).'</div>' : '').'</div></header><main class="ta-main">';
 }
 function fv_pied(): void { echo '</main>'.ta_nav('formation').'</body></html>'; }
@@ -56,34 +56,87 @@ function fv_piece(string $slug): string
     return $h;
 }
 
+/** Carte d'un cours : avancement et quiz. */
+function fv_cours(string $slug, array $lect, array $res, string $r = ''): string
+{
+    [$t, $resume] = formation_catalogue()[$slug];
+    $n = count(formation_pages($slug)); $pct = $lect[$slug]['pct'] ?? 0; $q = $r !== '' ? '&r='.$r : '';
+    $h = '<div class="fo-cours"><a class="fo-item" href="'.e(fv_url('c='.$slug.$q)).'"><div class="grow"><b>'.e($t).'</b><small>'.e($resume).'</small>'
+        .'<div class="fo-jauge" role="img" aria-label="'.$pct.' % lu"><i style="width:'.$pct.'%"></i></div><small class="fo-nb">'.$n.' pages · '.($pct >= 100 ? 'terminé' : $pct.' % lu').'</small></div><span aria-hidden="true">→</span></a>';
+    if (isset(formation_quiz()[$slug])) $h .= '<a class="fo-quiz" href="'.e(fv_url('v=quiz&x='.$slug.$q)).'"><b>Quiz noté</b> '.count(formation_quiz()[$slug][1]).' questions'.fv_etat($res[$slug] ?? null).'</a>';
+    return $h.'</div>';
+}
+
+/** Cases d'une rubrique ('' = les métiers). */
+function fv_cases(string $r): string
+{
+    static $icones = [
+        'electricite' => '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+        'chauffage' => '<path d="M12 2c4 5 6.5 7.5 6.5 12a6.5 6.5 0 0 1-13 0c0-2.5 1.5-4 2.5-6 1 1.5 2 1.5 2.5.5C11.3 6.5 11 4.5 12 2z"/>',
+        'plomberie' => '<path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10 12 3 12 3z"/>',
+        'autres' => '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
+        'chaudiere' => '<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M12 9c2 2.2 3 3.3 3 5a3 3 0 0 1-6 0c0-1.7 1-2.8 3-5zM8.5 5.5h7"/>',
+        'pac' => '<rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="9.5" cy="12" r="4.5"/><path d="M9.5 7.5v9M5 12h9M17 9h2M17 12h2M17 15h2"/>',
+    ];
+    $h = '<div class="fo-cases">';
+    foreach (formation_enfants($r) as $id) {
+        [$nom, $desc] = formation_rubriques()[$id]; $n = count(formation_cours_de($id));
+        $h .= '<a class="fo-case'.($n ? '' : ' vide').'" href="'.e(fv_url('r='.$id)).'">'
+            .(isset($icones[$id]) ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$icones[$id].'</svg>' : '')
+            .'<b>'.e($nom).'</b><small>'.e($desc).'</small><em class="fo-etat '.($n ? 'ok' : 'attente').'">'.($n ? $n.' cours' : 'À venir').'</em></a>';
+    }
+    return $h.'</div>';
+}
+
 function fv_accueil(array $tech): void
 {
-    $lect = formation_lectures((int)$tech['id']); $res = formation_resultats((int)$tech['id']);
     ta_head('Formation — '.company_name());
     echo '<link rel="stylesheet" href="'.e(asset_url('assets/css/formation.css')).'?v='.(int)@filemtime(__DIR__.'/../assets/css/formation.css').'">';
-    echo '<header class="ta-top">'.ta_logo().'<div class="grow"><h1>Formation</h1><div class="sub">La chaudière gaz, de la base au dépannage</div></div></header><main class="ta-main">';
-    echo '<div class="fo-prudence">Cours de formation interne. Il ne donne ni habilitation électrique, ni qualification gaz. Sur une installation, la notice du fabricant fait foi.</div>';
-    echo '<div class="ta-h2">Les cours</div>';
-    foreach (formation_catalogue() as $slug => [$t, $resume]) {
-        $n = count(formation_pages($slug)); if (!$n) continue;
-        $pct = $lect[$slug]['pct'] ?? 0;
-        echo '<div class="fo-cours"><a class="fo-item" href="'.e(fv_url('c='.$slug)).'"><div class="grow"><b>'.e($t).'</b><small>'.e($resume).'</small>'
-            .'<div class="fo-jauge" role="img" aria-label="'.$pct.' % lu"><i style="width:'.$pct.'%"></i></div><small class="fo-nb">'.$n.' pages · '.($pct >= 100 ? 'terminé' : $pct.' % lu').'</small></div><span aria-hidden="true">→</span></a>';
-        if (isset(formation_quiz()[$slug])) echo '<a class="fo-quiz" href="'.e(fv_url('v=quiz&x='.$slug)).'"><b>Quiz noté</b> '.count(formation_quiz()[$slug][1]).' questions'.fv_etat($res[$slug] ?? null).'</a>';
-        echo '</div>';
-    }
-    echo '<div class="ta-h2">Sur le terrain</div>'
-        .fv_lien(fv_url('v=pieces'), 'Reconnaître les pièces', count(formation_pieces()).' pièces : le dessin, la vraie pièce, les signes de panne')
-        .fv_lien(fv_url('v=exercices'), 'Exercices de dépannage', count(formation_exercices()).' cas chez un client : à vous de décider')
-        .fv_lien(fv_url('v=mesures'), 'Les mesures', 'Tension, vase d\'expansion, gaz, combustion, monoxyde de carbone')
-        .fv_lien(fv_url('v=entretien'), 'Entretien annuel', 'Liste à cocher chez le client')
-        .fv_lien(fv_url('v=codes'), 'Pannes et codes défaut', 'Passer d\'une panne du cours aux codes de chaque marque');
+    echo '<header class="ta-top">'.ta_logo().'<div class="grow"><h1>Formation</h1><div class="sub">Choisissez un métier</div></div></header><main class="ta-main">';
+    echo '<div class="ta-h2">À suivre en premier</div>'.fv_cours('securite', formation_lectures((int)$tech['id']), formation_resultats((int)$tech['id']));
+    echo '<div class="ta-h2">Les métiers</div>'.fv_cases('');
+    echo '<div class="fo-prudence" style="margin-top:1rem">Cours de formation interne. Ils ne donnent ni habilitation électrique, ni qualification gaz. Sur une installation, la notice du fabricant fait foi.</div>';
     fv_pied();
+}
+
+function fv_rubrique(array $tech, string $r): void
+{
+    [$nom, $desc, $parent, $cours, $outils] = formation_rubriques()[$r];
+    fv_entete($nom, $desc, $parent !== '' ? fv_url('r='.$parent) : fv_url());
+    if (formation_enfants($r)) echo fv_cases($r);
+    if ($cours) {
+        $lect = formation_lectures((int)$tech['id']); $res = formation_resultats((int)$tech['id']);
+        echo '<div class="ta-h2">Les cours</div>';
+        foreach ($cours as $c) echo fv_cours($c, $lect, $res, $r);
+        if ($cours === ['entretien']) {
+            echo '<p class="fo-legende">Ce cours est commun à toutes les chaudières. Les cours propres à cet appareil sont à venir.</p>';
+            echo fv_lien(fv_url('v=entretien&r='.$r), 'Liste d\'entretien', 'À cocher chez le client');
+        }
+    }
+    if ($outils) {
+        echo '<div class="ta-h2">Sur le terrain</div>'
+            .fv_lien(fv_url('v=pieces'), 'Reconnaître les pièces', count(formation_pieces()).' pièces : le dessin, la vraie pièce, les signes de panne')
+            .fv_lien(fv_url('v=exercices'), 'Exercices de dépannage', count(formation_exercices()).' cas chez un client : à vous de décider')
+            .fv_lien(fv_url('v=mesures'), 'Les mesures', 'Tension, vase d\'expansion, gaz, combustion, monoxyde de carbone')
+            .fv_lien(fv_url('v=entretien'), 'Liste d\'entretien', 'À cocher chez le client')
+            .fv_lien(fv_url('v=codes'), 'Pannes et codes défaut', 'Passer d\'une panne du cours aux codes de chaque marque');
+    }
+    if (!$cours && !formation_enfants($r)) echo '<div class="ta-empty"><b>Cours à venir</b>Cette partie n\'a pas encore de cours.</div>';
+    fv_pied();
+}
+
+/** Retour d'un cours, d'un quiz ou d'un outil vers la case d'où l'on vient. */
+function fv_retour(string $cours = ''): string
+{
+    $r = (string)($_GET['r'] ?? '');
+    if (!isset(formation_rubriques()[$r])) $r = $cours !== '' ? formation_rubrique_du_cours($cours) : 'chaudiere-gaz';
+    return $r !== '' ? fv_url('r='.$r) : fv_url();
 }
 
 function fv_quiz(array $tech, string $slug): void
 {
     [$titre, $qs] = formation_quiz()[$slug];
+    $suite = isset(formation_rubriques()[(string)($_GET['r'] ?? '')]) ? '&r='.$_GET['r'] : '';
     $rendu = null; $rep = [];
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         verify_csrf();
@@ -91,7 +144,7 @@ function fv_quiz(array $tech, string $slug): void
         $rendu = formation_quiz_corriger($slug, $rep);
         formation_resultat_ajouter((int)$tech['id'], $slug, $rendu['score'], $rendu['total'], $rendu['fautes']);
     }
-    fv_entete('Quiz — '.$titre, count($qs).' questions, '.FORMATION_SEUIL.' % pour réussir');
+    fv_entete('Quiz — '.$titre, count($qs).' questions, '.FORMATION_SEUIL.' % pour réussir', fv_retour($slug));
     if ($rendu) {
         $pct = (int)floor(100 * $rendu['score'] / $rendu['total']); $ok = $pct >= FORMATION_SEUIL;
         echo '<div class="fo-note '.($ok ? 'ok' : 'non').'"><strong>'.$rendu['score'].' / '.$rendu['total'].'</strong><span>'
@@ -101,7 +154,7 @@ function fv_quiz(array $tech, string $slug): void
             echo '<div class="fo-corrige '.($juste ? 'ok' : 'non').'"><b>'.($i + 1).'. '.e($q).'</b>'
                 .($juste ? '' : '<p>Votre réponse : '.e($choix ?? 'aucune').'</p>').'<p class="bon">Bonne réponse : '.e($r[0]).'</p><p>'.e($exp).'</p></div>';
         }
-        echo '<div class="fo-boutons"><a class="ta-btn primary" href="'.e(fv_url('v=quiz&x='.$slug)).'">Refaire le quiz</a><a class="ta-btn" href="'.e(fv_url('c='.$slug)).'">Revoir le cours</a></div>';
+        echo '<div class="fo-boutons"><a class="ta-btn primary" href="'.e(fv_url('v=quiz&x='.$slug.$suite)).'">Refaire le quiz</a><a class="ta-btn" href="'.e(fv_url('c='.$slug.$suite)).'">Revoir le cours</a></div>';
     } else {
         echo '<form method="post"><input type="hidden" name="csrf_token" value="'.e(csrf_token()).'">';
         foreach ($qs as $i => [$q]) {
@@ -147,8 +200,8 @@ function fv_mesures(string $x): void
 
 function fv_entretien(): void
 {
-    fv_entete('Entretien annuel', 'Chaudière gaz de 4 à 400 kW');
-    echo '<div class="fo-prudence">Réservé à un professionnel qualifié. La notice de l\'appareil et la norme NF X50-010 fixent le détail des opérations. Cette liste ne remplace pas l\'attestation d\'entretien. Elle reste sur ce téléphone.</div><div id="fo-entretien">';
+    fv_entete('Liste d\'entretien', 'Chaudières de 4 à 400 kW');
+    echo '<div class="fo-prudence">Réservé à un professionnel qualifié. La notice de l\'appareil fixe le détail des opérations, avec la norme NF X50-010 pour le gaz. Cette liste ne remplace pas l\'attestation d\'entretien. Elle reste sur ce téléphone. <a href="'.e(fv_url('c=entretien')).'">Revoir le cours</a></div><div id="fo-entretien">';
     $n = 0;
     foreach (formation_entretien() as $partie => $ops) {
         echo '<div class="ta-h2">'.e($partie).'</div>';

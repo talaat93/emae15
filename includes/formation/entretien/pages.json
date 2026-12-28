@@ -1,0 +1,76 @@
+{
+ "pages": [
+  {
+   "id": "cover",
+   "titre": "L’entretien annuel d’une chaudière",
+   "partie": "Avant de commencer"
+  },
+  {
+   "id": "pourquoi",
+   "titre": "Pourquoi un entretien chaque année ?"
+  },
+  {
+   "id": "materiel",
+   "titre": "Ce qu’il faut dans le camion"
+  },
+  {
+   "id": "ordre",
+   "titre": "Les dix étapes, toujours dans le même ordre"
+  },
+  {
+   "id": "e1",
+   "titre": "Étape 1 : Écouter et observer",
+   "partie": "Les dix étapes"
+  },
+  {
+   "id": "e2",
+   "titre": "Étape 2 : Mettre en sécurité"
+  },
+  {
+   "id": "e3",
+   "titre": "Étape 3 : Contrôler le conduit et l’air"
+  },
+  {
+   "id": "e4",
+   "titre": "Étape 4 : Nettoyer le corps de chauffe"
+  },
+  {
+   "id": "e5",
+   "titre": "Étape 5 : Nettoyer le brûleur"
+  },
+  {
+   "id": "e6",
+   "titre": "Étape 6 : Essayer les sécurités"
+  },
+  {
+   "id": "e7",
+   "titre": "Étape 7 : Contrôler le circuit d’eau"
+  },
+  {
+   "id": "e8",
+   "titre": "Étape 8 : Remonter et remettre en route"
+  },
+  {
+   "id": "e9",
+   "titre": "Étape 9 : Régler, puis mesurer"
+  },
+  {
+   "id": "e10",
+   "titre": "Étape 10 : Essayer, expliquer, attester"
+  },
+  {
+   "id": "types",
+   "titre": "Ce qui change selon la chaudière",
+   "partie": "Selon le combustible"
+  },
+  {
+   "id": "erreurs",
+   "titre": "Les erreurs qui coûtent cher",
+   "partie": "À retenir"
+  },
+  {
+   "id": "retenir",
+   "titre": "À retenir"
+  }
+ ]
+}

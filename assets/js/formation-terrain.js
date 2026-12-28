@@ -6,7 +6,7 @@
   /* Liste d'entretien : cochée sur ce téléphone seulement. */
   var zone = $('fo-entretien');
   if (zone) {
-    var CLE = 'emae_entretien', etat = { n: [], co: '' };
+    var CLE = 'emae_entretien2', etat = { n: [], co: '' };
     try { etat = Object.assign(etat, JSON.parse(localStorage.getItem(CLE) || '{}')); } catch (e) { /* navigation privée */ }
     var cases = zone.querySelectorAll('input[type=checkbox]'), co = $('fo-co'), avis = $('fo-co-avis');
     var montrer = function () {

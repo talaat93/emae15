@@ -48,7 +48,11 @@ switch ((string)($_GET['v'] ?? '')) {
 }
 
 $pages = $cours !== '' ? formation_pages($cours) : [];
-if (!$pages) { fv_accueil($tech); exit; }
+if (!$pages) {
+    $r = (string)($_GET['r'] ?? '');
+    if (isset(formation_rubriques()[$r])) fv_rubrique($tech, $r); else fv_accueil($tech);
+    exit;
+}
 
 $css = '<link rel="stylesheet" href="'.e(asset_url('assets/css/formation.css')).'?v='.(int)@filemtime(__DIR__.'/../assets/css/formation.css').'">';
 [$titre] = $catalogue[$cours];
@@ -66,11 +70,11 @@ $css = '<link rel="stylesheet" href="'.e(asset_url('assets/css/formation.css')).
         'exceptions' => formation_etiquettes_pages(),
         'codes' => $cours === 'pannes' ? array_keys(formation_pannes_codes()) : [],
         'codesUrl' => fv_url('v=codes&x='),
-        'quiz'  => isset(formation_quiz()[$cours]) ? fv_url('v=quiz&x='.$cours) : '',
+        'quiz'  => isset(formation_quiz()[$cours]) ? fv_url('v=quiz&x='.$cours.(isset(formation_rubriques()[(string)($_GET['r'] ?? '')]) ? '&r='.$_GET['r'] : '')) : '',
     ];
 ?>
 <header class="ta-top">
-  <a class="ta-icon-btn" href="<?= e(url_for('tech/formation.php')) ?>" aria-label="Retour aux cours"><?= ta_icon('back') ?></a>
+  <a class="ta-icon-btn" href="<?= e(fv_retour($cours)) ?>" aria-label="Retour aux cours"><?= ta_icon('back') ?></a>
   <div class="grow">
     <h1><?= e($titre) ?></h1>
     <div class="sub" id="fo-titre"></div>
@@ -88,7 +92,7 @@ $css = '<link rel="stylesheet" href="'.e(asset_url('assets/css/formation.css')).
     <button type="button" id="fo-plein">Plein écran</button>
     <button type="button" id="fo-suiv" class="fo-suiv" aria-label="Page suivante">→</button>
   </div>
-  <div class="fo-suite"><a id="fo-codes" class="ta-btn" hidden>Codes défaut de cette panne</a><a id="fo-quiz" class="ta-btn primary" hidden>Passer au quiz noté</a></div>
+  <div class="fo-suite"><a id="fo-codes" class="ta-btn" hidden>Codes défaut de cette panne</a><?php if ($cours === 'entretien'): ?><a class="ta-btn" href="<?= e(fv_url('v=entretien'.(isset(formation_rubriques()[(string)($_GET['r'] ?? '')]) ? '&r='.$_GET['r'] : ''))) ?>">Liste à cocher</a><?php endif; ?><a id="fo-quiz" class="ta-btn primary" hidden>Passer au quiz noté</a></div>
   <p class="fo-astuce" id="fo-astuce" hidden>Touchez une étiquette soulignée pour voir la vraie pièce.</p>
   <p class="fo-aide">Sur téléphone, touchez « Plein écran » et tenez l'appareil à l'horizontale. Touchez le bord droit ou gauche pour changer de page.</p>
   <nav class="fo-sommaire" aria-label="Sommaire">

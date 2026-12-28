@@ -64,17 +64,20 @@ function formation_entretien(): array
             ['Demander la date du dernier ramonage', 'À noter sur l\'attestation si elle est connue.'],
         ],
         'Nettoyage' => [
-            ['Couper l\'électricité et fermer le gaz', ''],
+            ['Couper l\'électricité et fermer le combustible', 'Robinet de gaz, vanne de fioul, alimentation en granulés.'],
             ['Nettoyer le corps de chauffe', ''],
             ['Nettoyer le brûleur', ''],
             ['Nettoyer l\'extracteur', 'Si l\'appareil en a un.'],
             ['Nettoyer et contrôler l\'électrode et la sonde d\'ionisation', ''],
-            ['Nettoyer le siphon des condensats', 'Chaudière à condensation uniquement.'],
+            ['Condensation : nettoyer le siphon des condensats', 'Uniquement sur ces chaudières.'],
+            ['Fioul : contrôler le filtre et le gicleur', 'Uniquement sur ces chaudières.'],
+            ['Bois et granulés : décendrer et contrôler les joints de porte', 'Uniquement sur ces chaudières.'],
         ],
         'Sécurités' => [
             ['Vérifier la détection de flamme', ''],
             ['Vérifier le pressostat d\'air', 'Si l\'appareil en a un.'],
-            ['Contrôler l\'étanchéité gaz des raccords démontés', 'Toujours après remontage.'],
+            ['Contrôler l\'étanchéité des raccords démontés', 'Gaz ou fioul, toujours après remontage.'],
+            ['Vérifier la sécurité de surchauffe et la soupape', ''],
         ],
         'Eau du chauffage' => [
             ['Vérifier le circulateur', ''],
@@ -84,12 +87,12 @@ function formation_entretien(): array
             ['Vérifier la régulation et le thermostat', ''],
         ],
         'Mesures' => [
-            ['Régler et contrôler la combustion', 'Selon la notice.'],
+            ['Régler et contrôler la combustion', 'Selon la notice. Fioul : mesurer aussi l\'opacité des fumées.'],
             ['Mesurer le CO dans la pièce, après les réglages', 'Notez la valeur ci-dessous.'],
         ],
         'Avant de partir' => [
             ['Essayer le chauffage puis l\'eau chaude', ''],
-            ['Remplir et signer l\'attestation d\'entretien', 'Points contrôlés, appareils de mesure et résultats, valeur de CO, rendement, conseils.'],
+            ['Remplir et signer l\'attestation d\'entretien', 'Dans les 15 jours. Points contrôlés, appareils de mesure et résultats, valeur de CO, rendement, conseils.'],
             ['Expliquer au client ce qui a été fait', ''],
         ],
     ];

@@ -27,9 +27,53 @@ function formation_catalogue(): array
         'lecon1' => ['Leçon 1 — Comment une chaudière chauffe la maison', 'Le gaz, la flamme, l\'échangeur, le radiateur et le circulateur.'],
         'lecon2' => ['Leçon 2 — L\'eau chaude sanitaire', 'L\'échangeur à plaques, la vanne 3 voies et le détecteur de débit.'],
         'lecon3' => ['Leçon 3 — La carte électronique et les sécurités', 'Les capteurs, les actionneurs, l\'allumage et la mise en sécurité.'],
+        'entretien' => ['L\'entretien annuel, étape par étape', 'Les dix étapes communes à toutes les chaudières, puis ce qui change selon le combustible.'],
         'pannes' => ['30 pannes classiques', 'Pour chaque panne : la comprendre, puis la chercher pas à pas.'],
         'cours'  => ['Cours complet — La chaudière gaz à ventouse', 'La synthèse, avec le schéma de principe complet.'],
     ];
+}
+
+/**
+ * Rangement des cours : rubrique => [nom, description, rubrique parente, cours, outils de terrain ?].
+ * Une rubrique sans cours s'affiche « À venir ». Ajouter un métier ou un appareil = une ligne ici.
+ */
+function formation_rubriques(): array
+{
+    return [
+        'electricite'  => ['Électricité', 'Installation, dépannage, sécurité', '', [], false],
+        'chauffage'    => ['Chauffage', 'Chaudières et pompes à chaleur', '', [], false],
+        'plomberie'    => ['Plomberie', 'Eau froide, eau chaude, évacuation', '', [], false],
+        'autres'       => ['Autres', 'Ventilation, climatisation, portail, automatismes', '', [], false],
+        'chaudiere'    => ['Chaudière', 'Gaz, fioul, bois, granulés', 'chauffage', [], false],
+        'pac'          => ['Pompe à chaleur', 'Air/eau, air/air, géothermie', 'chauffage', [], false],
+        'chaudiere-gaz' => ['Chaudière à gaz', 'Le modèle classique à ventouse', 'chaudiere', ['lecon1', 'lecon2', 'lecon3', 'cours', 'entretien', 'pannes'], true],
+        'chaudiere-condensation' => ['Chaudière à gaz à condensation', 'Condensats, siphon, basse température', 'chaudiere', ['entretien'], false],
+        'chaudiere-fioul'    => ['Chaudière à fioul', 'Brûleur, gicleur, cuve', 'chaudiere', ['entretien'], false],
+        'chaudiere-bois'     => ['Chaudière à bois', 'Bûches et bois déchiqueté', 'chaudiere', ['entretien'], false],
+        'chaudiere-granules' => ['Chaudière à granulés', 'Silo, vis d\'alimentation, creuset', 'chaudiere', ['entretien'], false],
+        'chaudiere-electrique' => ['Chaudière électrique', 'Résistances et régulation', 'chaudiere', [], false],
+    ];
+}
+
+/** Sous-rubriques directes : identifiants. */
+function formation_enfants(string $r): array
+{
+    return array_keys(array_filter(formation_rubriques(), static fn(array $x) => $x[2] === $r));
+}
+
+/** Tous les cours d'une rubrique et de ses sous-rubriques, sans doublon. */
+function formation_cours_de(string $r): array
+{
+    $out = formation_rubriques()[$r][3] ?? [];
+    foreach (formation_enfants($r) as $e) $out = array_merge($out, formation_cours_de($e));
+    return array_values(array_unique($out));
+}
+
+/** Rubrique où un cours est rangé en premier ('' = à l'accueil). */
+function formation_rubrique_du_cours(string $cours): string
+{
+    foreach (formation_rubriques() as $r => $x) if (in_array($cours, $x[3], true)) return $r;
+    return '';
 }
 
 function formation_dir(): string { return __DIR__.'/formation'; }

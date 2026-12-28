@@ -125,3 +125,16 @@ body.fo-lecture { padding-bottom: 0; }
 .fo-fiche-h button { width: 44px; height: 44px; flex: none; border: 0; border-radius: 22px; background: var(--bg); color: var(--t1); font-size: 1rem; cursor: pointer; }
 /* Téléphone tenu droit en plein écran : la fiche suit le sens de la page. */
 .fo-voile.tourne { inset: auto; left: 50%; top: 50%; width: 100vh; width: 100dvh; height: 100vw; transform: translate(-50%, -50%) rotate(90deg); }
+
+/* Cases : métiers et appareils */
+.fo-cases { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+.fo-case { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; min-height: 128px; padding: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); color: var(--t1); text-decoration: none; min-width: 0; }
+.fo-case svg { width: 30px; height: 30px; color: var(--p-dk); margin-bottom: .3rem; }
+.fo-case b { font-size: 1.02rem; line-height: 1.25; }
+.fo-case small { color: var(--t2); font-size: .82rem; line-height: 1.35; }
+.fo-case .fo-etat { margin-top: auto; }
+.fo-case.vide { background: transparent; border-style: dashed; border-color: #c6cfdb; }
+.fo-case.vide svg { color: var(--t2); }
+.fo-etat.attente { background: #e4e8ee; color: #46556c; }
+.fo-legende + .fo-item { margin-top: .7rem; }
+.fo-prudence a { color: inherit; font-weight: 700; }

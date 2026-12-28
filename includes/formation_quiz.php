@@ -47,6 +47,17 @@ function formation_quiz(): array
             ['Quelle pièce prouve que la flamme existe ?', ['La sonde d\'ionisation', 'La sonde de départ', 'Le manomètre'], 'Un très faible courant passe dans la flamme.'],
             ['L\'extracteur tourne, mais il n\'y a pas d\'étincelle. Quelle sécurité bloque ?', ['Le pressostat d\'air', 'La soupape', 'Le thermostat d\'ambiance'], 'Il n\'a pas confirmé que l\'air passe.'],
         ]],
+        'entretien' => ['Entretien annuel', [
+            ['À quel rythme l\'entretien d\'une chaudière de 4 à 400 kW est-il obligatoire ?', ['Une fois par année civile', 'Tous les deux ans', 'Seulement en cas de panne'], 'C\'est vrai pour le gaz, le fioul, le bois et les granulés.'],
+            ['Dans quel ordre travaille-t-on ?', ['Sécuriser, nettoyer, régler, puis mesurer', 'Mesurer, régler, nettoyer, puis sécuriser', 'Nettoyer, mesurer, puis sécuriser'], 'Une mesure faite sur une chaudière sale ne vaut rien après nettoyage.'],
+            ['Que faites-vous avant d\'ouvrir la chaudière ?', ['J\'arrête, je laisse refroidir, je coupe le courant et le combustible', 'J\'appuie seulement sur le bouton arrêt', 'Je démarre à pleine puissance pour bien chauffer'], 'Le bouton ne coupe ni le courant partout, ni le combustible.'],
+            ['Comment contrôle-t-on le vase d\'expansion ?', ['Avec l\'eau à 0 bar, à la valve', 'Avec le circuit en pression', 'En tapant dessus'], 'En pression, on mesurerait l\'eau à travers la membrane.'],
+            ['Quand mesure-t-on le CO dans la pièce ?', ['À la fin, après les réglages', 'En premier, avant de nettoyer', 'Seulement si le client le demande'], 'On vérifie la chaudière dans l\'état où on la laisse au client.'],
+            ['Quel contrôle est propre à une chaudière à condensation ?', ['Le siphon et l\'évacuation des condensats', 'Le gicleur', 'Le décendrage'], 'Un siphon bouché peut arrêter la chaudière ou laisser passer des fumées.'],
+            ['Sur quelle chaudière trouve-t-on un gicleur ?', ['La chaudière à fioul', 'La chaudière à granulés', 'La chaudière électrique'], 'Le gicleur pulvérise le fioul en fines gouttes.'],
+            ['Dans quel délai l\'attestation d\'entretien est-elle établie ?', ['Dans les 15 jours après la visite', 'Dans les 6 mois', 'Il n\'y a pas de délai'], 'Le client la garde ensuite au moins 2 ans.'],
+            ['Vous n\'avez pas pu faire un contrôle. Que notez-vous ?', ['Que le contrôle n\'a pas été fait, et pourquoi', 'Qu\'il est bon, comme l\'an dernier', 'Rien, le client ne le verra pas'], 'L\'attestation engage votre responsabilité.'],
+        ]],
         'pannes' => ['30 pannes', [
             ['L\'écran est éteint. Premier suspect ?', ['Le disjoncteur', 'Le bloc gaz', 'Le circulateur'], 'On commence toujours par le plus simple : le courant.'],
             ['La flamme s\'allume puis s\'éteint au bout de quelques secondes. Premier suspect ?', ['La sonde d\'ionisation', 'Le vase d\'expansion', 'Le thermostat d\'ambiance'], 'La carte n\'a pas la preuve de la flamme : elle coupe.'],

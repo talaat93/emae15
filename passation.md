@@ -1085,7 +1085,8 @@ connexion y ramène. Les comptes se créent dans `admin/technicians.php`, où ce
   ne sort que par `tech/formation.php`, après `require_tech_auth()`.
 - `assets/js/formation.js` charge les pages une à une et les isole (shadow DOM) : le style d'un cours ne
   touche pas l'application. « Plein écran » tourne la page si le téléphone est tenu droit.
-- Ajouter un cours : son dossier, puis une ligne dans `formation_catalogue()`.
+- Ajouter un cours : son dossier, une ligne dans `formation_catalogue()`, puis son identifiant dans une case de
+  `formation_rubriques()` (métiers › appareils). Une case sans cours s'affiche « À venir ».
 - **Quiz notés** (`includes/formation_quiz.php`) : la première réponse écrite est la bonne ; l'écran mélange et
   n'envoie qu'une empreinte. Correction côté serveur, réussite à 80 %.
 - **Pièces** (`includes/formation_pieces.php`) : 24 fiches. Une étiquette d'un dessin s'ouvre si son texte figure
