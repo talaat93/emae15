@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/../includes/bootstrap.php';
+require_once __DIR__.'/../includes/tech_recherche.php';
 require_once __DIR__.'/_ui.php';
 $tech   = require_tech_auth();
 $techId = (int)$tech['id'];
@@ -101,7 +102,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($ns === 'en_route') notify_client_en_route($id);
             flash('success', $ns === 'en_route' ? 'Trajet démarré. Le dispatcher est informé.' : 'Arrivée enregistrée.');
         }
-        if (($_POST['back'] ?? '') === 'list') redirect_to('tech/dashboard.php');
+        if (($_POST['back'] ?? '') === 'list') redirect_to(tr_liste_url((string)($_POST['back_v'] ?? ''), (string)($_POST['back_q'] ?? '')));
         header('Location: '.$self); exit;
     }
 

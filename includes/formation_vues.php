@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 function fv_url(string $q = ''): string { return url_for('tech/formation.php'.($q !== '' ? '?'.$q : '')); }
 
-function fv_entete(string $titre, string $sous = '', string $retour = ''): void
+function fv_entete(string $titre, string $sous = '', string $retour = '', string $corps = ''): void
 {
-    ta_head($titre.' — Formation');
+    ta_head($titre.' — Formation', $corps);
     echo '<link rel="stylesheet" href="'.e(asset_url('assets/css/formation.css')).'?v='.(int)@filemtime(__DIR__.'/../assets/css/formation.css').'">';
     echo '<header class="ta-top"><a class="ta-icon-btn" href="'.e($retour !== '' ? $retour : fv_retour()).'" aria-label="Retour">'.ta_icon('back').'</a>'
         .'<div class="grow"><h1>'.e($titre).'</h1>'.($sous !== '' ? '<div class="sub">'.e($sous).'</div>' : '').'</div></header><main class="ta-main">';
@@ -144,7 +144,7 @@ function fv_quiz(array $tech, string $slug): void
         $rendu = formation_quiz_corriger($slug, $rep);
         formation_resultat_ajouter((int)$tech['id'], $slug, $rendu['score'], $rendu['total'], $rendu['fautes']);
     }
-    fv_entete('Quiz — '.$titre, count($qs).' questions, '.FORMATION_SEUIL.' % pour réussir', fv_retour($slug));
+    fv_entete('Quiz — '.$titre, count($qs).' questions, '.FORMATION_SEUIL.' % pour réussir', fv_retour($slug), ' data-position="haut"');
     if ($rendu) {
         $pct = (int)floor(100 * $rendu['score'] / $rendu['total']); $ok = $pct >= FORMATION_SEUIL;
         echo '<div class="fo-note '.($ok ? 'ok' : 'non').'"><strong>'.$rendu['score'].' / '.$rendu['total'].'</strong><span>'
@@ -229,7 +229,7 @@ function fv_exercices(array $tech, string $x): void
         $data[] = ['q' => $q, 'c' => array_map(static fn($c) => ['t' => $c[0], 'ok' => $c[1], 'r' => $c[2]], $choix)];
     }
     $rang = array_flip(array_column(formation_pages('pannes'), 'id'));
-    fv_entete($t, 'Exercice de dépannage', fv_url('v=exercices'));
+    fv_entete($t, 'Exercice de dépannage', fv_url('v=exercices'), ' data-position="haut"');
     echo '<div class="ta-card"><div class="ta-card-b"><p>'.e($depart).'</p></div></div><div id="fo-exercice" aria-live="polite"></div>'
         .'<div id="fo-fin" hidden><div class="fo-note ok"><strong id="fo-bilan"></strong><span>'.e($retenir).'</span></div><div class="fo-boutons"><button type="button" class="ta-btn primary" onclick="location.reload()">Recommencer</button>'
         .($panne !== '' ? '<a class="ta-btn" href="'.e(fv_url('c=pannes').'#'.($rang[$panne] + 1)).'">Voir la panne dans le cours</a>' : '<a class="ta-btn" href="'.e(fv_url('c=securite')).'">Revoir la leçon sécurité</a>').'</div></div>'

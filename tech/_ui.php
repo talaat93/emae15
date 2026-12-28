@@ -119,9 +119,16 @@ function ta_head(string $title, string $bodyAttrs = ''): void
 <link rel="stylesheet" href="<?= htmlspecialchars(asset_url('assets/css/tech-app.css'), ENT_QUOTES, 'UTF-8') ?>">
 <?= ta_pwa_head() ?>
 <script src="<?= htmlspecialchars(asset_url('assets/js/filtre.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
+<?= ta_position_js() ?>
 </head>
 <body<?= $bodyAttrs ?>>
 <?php
+}
+
+/** Garder sa place en revenant sur une page (assets/js/position.js). */
+function ta_position_js(): string
+{
+    return '<script src="'.htmlspecialchars(asset_url('assets/js/position.js'), ENT_QUOTES, 'UTF-8').'?v='.(int)@filemtime(__DIR__.'/../assets/js/position.js').'"></script>';
 }
 
 /** Balises d'installation de l'application (Android, iPhone) et configuration du push. */

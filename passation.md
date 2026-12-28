@@ -1097,3 +1097,13 @@ connexion y ramène. Les comptes se créent dans `admin/technicians.php`, où ce
   web et servi par PHP après connexion. Photos réencodées : la position GPS est effacée.
 - Tables `formation_lectures`, `formation_resultats`, `formation_medias`, créées à la première utilisation.
 - Protégé par `tests/test_formation.php`.
+
+## Application technicien : garder sa place, chercher partout (28/12/2026)
+
+- `assets/js/position.js`, chargé sur toutes les pages : au retour (flèche, bouton du téléphone, onglet,
+  enregistrement), on retrouve l'endroit quitté. La carte ouverte sert de repère et s'entoure brièvement.
+  Mémoire du téléphone seulement (`sessionStorage`). `ta_head(…, ' data-position="haut"')` pour une page qui doit
+  s'ouvrir en haut. Toucher l'onglet déjà ouvert remonte en haut.
+- `includes/tech_recherche.php` + `assets/js/tech-recherche.js` : la case de `tech/dashboard.php` cherche dans
+  toutes les interventions du technicien (aujourd'hui, à venir, terminées sans limite, demandes du site) par nom,
+  ville, adresse, référence ou téléphone. Jamais celles d'un collègue.

@@ -310,3 +310,11 @@ details.ta-card:not([open]) > summary { border-bottom: 0; }
 /* Bouton « Fiche SAV » sur la fiche d'intervention */
 .ta-sav-btn { display: inline-flex; align-items: center; gap: .4rem; margin-top: .55rem; padding: .45rem .75rem; border-radius: 8px; background: #eef4ff; color: var(--blue); font-size: .85rem; font-weight: 600; text-decoration: none; }
 .ta-sav-btn svg { width: 18px; height: 18px; }
+
+/* Recherche dans toutes les interventions, toujours sous la main */
+.ta-recherche { position: sticky; top: calc(62px + env(safe-area-inset-top, 0px)); z-index: 40; margin: 0 -1rem .8rem; padding: .5rem 1rem; background: var(--bg); }
+.ta-recherche input[type=search] { width: 100%; min-height: 48px; padding: .6rem .9rem; font: inherit; font-size: 1rem; color: var(--t1); background: #fff; border: 1px solid #c6cfdb; border-radius: 10px; }
+.ta-recherche input[type=search]::placeholder { color: var(--t2); opacity: 1; }
+/* Garder sa place : fiche que l'on vient de quitter, message qui suit */
+.ta-repere { outline: 3px solid var(--p); outline-offset: 2px; }
+.ta-flash-suit { position: fixed; left: 1rem; right: 1rem; top: calc(70px + env(safe-area-inset-top, 0px)); z-index: 80; max-width: 608px; margin: 0 auto; box-shadow: 0 6px 24px rgba(15, 23, 42, .25); }

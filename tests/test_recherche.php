@@ -21,7 +21,21 @@ check('le pied de page charge le script', str_contains($lire('dispatcher/partial
 
 echo "\n2. Application technicien\n";
 check('le script est chargé sur toutes les pages', str_contains($lire('tech/_ui.php'), 'assets/js/filtre.js'), true);
-check('« Aujourd\'hui » filtre les interventions', str_contains($lire('tech/dashboard.php'), 'data-filtre-items=".ta-job"'), true);
+check('la liste des interventions cherche dans tous les onglets', str_contains($lire('tech/dashboard.php'), 'ta_resultats($trouves'), true);
+check('une recherche n\'envoie que les interventions du technicien', substr_count($lire('tech/dashboard.php'), 'technician_id = ?') >= 3, true);
+check('garder sa place : script chargé sur toutes les pages', str_contains($lire('tech/_ui.php'), 'assets/js/position.js'), true);
+require_once dirname(__DIR__).'/includes/tech_recherche.php';
+$iv = [['id' => 1, 'lastname' => 'Müller-Lefèvre', 'firstname' => 'Zoé', 'client_phone' => '+33 6 12 34 56 78', 'city' => 'Dole'], ['id' => 2, 'lastname' => 'Martin', 'firstname' => 'Paul', 'client_phone' => '07.99.88.77.66', 'city' => 'Dijon']];
+$ids = static fn(string $q): array => array_column(tr_filtrer($iv, $q, ['lastname', 'firstname', 'city'], ['client_phone']), 'id');
+check('nom sans accent', $ids('lefevre'), [1]);
+check('mots dans le désordre, début du mot', $ids('PAU mart'), [2]);
+check('ville', $ids('dole'), [1]);
+check('téléphone en 06 alors qu\'il est en +33', $ids('06 12 34'), [1]);
+check('téléphone sans les points', $ids('0799887766'), [2]);
+check('aucun résultat', $ids('durand'), []);
+check('recherche vide', $ids('  '), []);
+check('retour à la liste : onglet et recherche gardés', tr_liste_url('done', 'Lefèvre'), 'tech/dashboard.php?v=done&q=Lef%C3%A8vre');
+check('retour à la liste : onglet inventé ignoré', tr_liste_url('//evil', ''), 'tech/dashboard.php');
 check('recherche dans la liste des prestations', str_contains($lire('tech/disp_intervention.php'), 'emaeSelectRecherche(sel)'), true);
 
 echo "\n3. Le script\n";

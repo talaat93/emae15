@@ -77,10 +77,11 @@ $e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 <meta name="robots" content="noindex,nofollow">
 <title>Fiche #<?= $id ?> — <?= $e(company_name()) ?></title>
 <link rel="stylesheet" href="<?= $e(asset_url('assets/css/tech.css')) ?>">
+<script src="<?= $e(asset_url('assets/js/position.js')) ?>?v=<?= (int)@filemtime(__DIR__.'/../assets/js/position.js') ?>"></script>
 </head><body>
 
 <div class="t-header">
-  <a href="index.php" class="t-header-back">‹ Retour</a>
+  <a href="<?= $e(url_for('tech/dashboard.php')) ?>" class="t-header-back" aria-label="Retour à la liste">‹ Retour</a>
   <div class="t-brand">EM<span>AE</span></div>
   <div style="min-width:64px;text-align:right;">
     <span class="badge <?= $e($statusBadge[$st] ?? 'badge-nouveau') ?>"><?= $e($statusLabels[$st] ?? $st) ?></span>

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/../includes/bootstrap.php';
+require_once __DIR__.'/../includes/tech_recherche.php';
 require_once __DIR__.'/_ui.php';
 $tech = require_tech_auth();
 
@@ -9,6 +10,8 @@ $techName = (string)($tech['name'] ?? 'Technicien');
 $firstName = explode(' ', trim($techName))[0] ?: $techName;
 $today    = date('Y-m-d');
 $view     = in_array($_GET['v'] ?? '', ['next', 'done'], true) ? (string)$_GET['v'] : 'today';
+
+$q        = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 80);
 
 $closed = wf_closed();
 
@@ -38,7 +41,21 @@ usort($todayList, static fn($a, $b) =>
 $todayIds = array_column($todayList, 'id');
 $nextList = array_values(array_filter($open, static fn($i) => !in_array($i['id'], $todayIds, true)));
 $doneList = array_reverse(array_values(array_filter($mine, static fn($i) => in_array($i['status'] ?? '', $closed, true))));
+$doneAll  = $doneList;
 $doneList = array_slice($doneList, 0, 30);
+
+// Recherche : toutes les interventions du technicien, sans tenir compte de l'onglet ouvert.
+$trouves = [];
+if (tr_norm($q) !== '') {
+    $cats = intervention_category_config();
+    $prep = static fn(array $l): array => array_map(static fn($i) => $i + ['_cat' => (string)($cats[$i['category'] ?? '']['label'] ?? '')], $l);
+    $champs = ['firstname', 'lastname', 'ref', 'address', 'postal_code', 'client_city', '_cat', 'type_label', 'installation_type'];
+    foreach (['Aujourd\'hui et en retard' => $todayList, 'À venir' => $nextList, 'Terminées' => $doneAll] as $titre => $l)
+        $trouves[$titre] = tr_filtrer($prep($l), $q, $champs, ['client_phone']);
+    try { $demandes = db_fetch_all('SELECT * FROM quotes WHERE technician_id = ? ORDER BY created_at DESC', [$techId]); }
+    catch (Throwable $e) { $demandes = []; }
+    $trouves['Demandes du site'] = tr_filtrer($demandes, $q, ['full_name', 'city', 'address', 'postal_code', 'service_type'], ['phone']);
+}
 
 $tasks = $view === 'today' ? get_pending_tasks_for_tech($techId) : [];
 
@@ -75,6 +92,7 @@ function ta_next_step(array $iv): ?array
 
 function ta_job_card(array $iv, string $today, bool $showDate): void
 {
+    global $view, $q;
     $id     = (int)$iv['id'];
     $url    = url_for('tech/disp_intervention.php?id='.$id);
     $name   = trim(($iv['firstname'] ?? '').' '.($iv['lastname'] ?? '')) ?: 'Client';
@@ -130,6 +148,8 @@ function ta_job_card(array $iv, string $today, bool $showDate): void
               <input type="hidden" name="action" value="status">
               <input type="hidden" name="status" value="<?= e($step[0]) ?>">
               <input type="hidden" name="back" value="list">
+              <input type="hidden" name="back_v" value="<?= e($view) ?>">
+              <input type="hidden" name="back_q" value="<?= e($q) ?>">
               <button type="submit" class="ta-btn <?= $step[0] === 'en_route' ? 'dark' : 'primary' ?> grow"><?= ta_icon($step[2]) ?><?= e($step[1]) ?></button>
             </form>
           <?php endif; ?>
@@ -140,8 +160,44 @@ function ta_job_card(array $iv, string $today, bool $showDate): void
     <?php
 }
 
-// Recherche dans la liste (assets/js/filtre.js) dès qu'elle compte au moins 6 interventions.
-ta_head('Ma journée — '.company_name(), ' data-filtre data-filtre-items=".ta-job" data-filtre-groupes=".none" data-filtre-cible=".ta-main"');
+/** Carte d'une demande du site (ancien circuit). */
+function ta_quote_card(array $dem): void
+{
+    $quand = !empty($dem['intervention_date']) ? date('d/m H:i', strtotime($dem['intervention_date'])) : '';
+    ?>
+    <a class="ta-job" href="<?= e(url_for('tech/intervention.php?id='.(int)$dem['id'])) ?>">
+      <div class="ta-job-body" style="padding-left:.9rem;">
+        <div class="ta-job-top">
+          <div class="ta-job-name"><?= e($dem['full_name'] ?? '—') ?></div>
+          <span class="ta-pill"><?= e(ucfirst((string)($dem['status'] ?? 'nouveau'))) ?></span>
+        </div>
+        <div class="ta-job-what"><?= e(trim(($dem['service_type'] ?? '').($quand ? ' · '.$quand : ''), ' ·')) ?></div>
+        <?php if (!empty($dem['city'])): ?><div class="ta-job-addr"><?= ta_icon('pin') ?><span><?= e($dem['city']) ?></span></div><?php endif; ?>
+      </div>
+    </a>
+    <?php
+}
+
+/** Résultats de la recherche, rangés par onglet. */
+function ta_resultats(array $trouves, string $q, string $today): void
+{
+    $total = array_sum(array_map('count', $trouves));
+    if (!$total) {
+        echo '<div class="ta-empty"><b>Aucune intervention trouvée</b>Rien ne correspond à « '.e($q).' » dans vos interventions. Essayez une partie du nom, la ville ou le téléphone.</div>';
+        return;
+    }
+    foreach ($trouves as $titre => $l) {
+        if (!$l) continue;
+        echo '<div class="ta-h2">'.e($titre).' <span>'.count($l).'</span></div>';
+        foreach (array_slice($l, 0, 60) as $x) $titre === 'Demandes du site' ? ta_quote_card($x) : ta_job_card($x, $today, true);
+        if (count($l) > 60) echo '<p class="ta-muted">Les 60 premières sont affichées. Précisez la recherche.</p>';
+    }
+}
+
+// Pendant la frappe (assets/js/tech-recherche.js), seuls les résultats sont renvoyés.
+if (isset($_GET['fragment'])) { ta_resultats($trouves, $q, $today); exit; }
+
+ta_head('Ma journée — '.company_name(), ' data-position="liste"');
 ?>
 <header class="ta-top">
   <?= ta_logo() ?>
@@ -157,6 +213,12 @@ ta_head('Ma journée — '.company_name(), ' data-filtre data-filtre-items=".ta-
   <?php if ($m = flash('error')): ?><div class="ta-flash err"><?= e($m) ?></div><?php endif; ?>
 
   <?= ta_install_card() ?>
+  <form class="ta-recherche" id="ta-recherche" role="search" method="get" action="<?= e(url_for('tech/dashboard.php')) ?>">
+    <?php if ($view !== 'today'): ?><input type="hidden" name="v" value="<?= e($view) ?>"><?php endif; ?>
+    <input type="search" name="q" value="<?= e($q) ?>" placeholder="Chercher dans toutes mes interventions" aria-label="Chercher un client dans toutes mes interventions" autocomplete="off" enterkeyhint="search">
+  </form>
+  <div id="ta-resultats" aria-live="polite"<?= $trouves ? '' : ' hidden' ?>><?php if ($trouves) ta_resultats($trouves, $q, $today); ?></div>
+  <div id="ta-liste"<?= $trouves ? ' hidden' : '' ?>>
   <?php if ($view === 'today'): ?>
 
     <div class="ta-h2">Mes interventions <span><?= count($todayList) ?></span></div>
@@ -197,20 +259,7 @@ ta_head('Ma journée — '.company_name(), ' data-filtre data-filtre-items=".ta-
 
     <?php if ($quoteMissions): ?>
       <div class="ta-h2">Demandes du site <span><?= count($quoteMissions) ?></span></div>
-      <?php foreach ($quoteMissions as $q):
-        $qDate = !empty($q['intervention_date']) ? date('d/m H:i', strtotime($q['intervention_date'])) : '';
-      ?>
-        <a class="ta-job" href="<?= e(url_for('tech/intervention.php?id='.(int)$q['id'])) ?>">
-          <div class="ta-job-body" style="padding-left:.9rem;">
-            <div class="ta-job-top">
-              <div class="ta-job-name"><?= e($q['full_name'] ?? '—') ?></div>
-              <span class="ta-pill"><?= e(ucfirst((string)($q['status'] ?? 'nouveau'))) ?></span>
-            </div>
-            <div class="ta-job-what"><?= e(trim(($q['service_type'] ?? '').($qDate ? ' · '.$qDate : ''), ' ·')) ?></div>
-            <?php if (!empty($q['city'])): ?><div class="ta-job-addr"><?= ta_icon('pin') ?><span><?= e($q['city']) ?></span></div><?php endif; ?>
-          </div>
-        </a>
-      <?php endforeach; ?>
+      <?php foreach ($quoteMissions as $dem) ta_quote_card($dem); ?>
     <?php endif; ?>
 
   <?php elseif ($view === 'next'): ?>
@@ -235,9 +284,12 @@ ta_head('Ma journée — '.company_name(), ' data-filtre data-filtre-items=".ta-
       <div class="ta-empty"><b>Aucune intervention terminée</b>Vos rapports apparaîtront ici.</div>
     <?php endif; ?>
     <?php foreach ($doneList as $iv) ta_job_card($iv, $today, true); ?>
+    <?php if (count($doneAll) > count($doneList)): ?><p class="ta-muted">Les <?= count($doneList) ?> dernières sur <?= count($doneAll) ?>. Pour une plus ancienne, cherchez le client en haut de la page.</p><?php endif; ?>
 
   <?php endif; ?>
+  </div>
 </main>
+<script src="<?= e(asset_url('assets/js/tech-recherche.js')) ?>?v=<?= (int)@filemtime(__DIR__.'/../assets/js/tech-recherche.js') ?>" defer></script>
 
 <?= ta_nav($view, count($todayList)) ?>
 </body>
