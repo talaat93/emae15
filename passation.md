@@ -1107,3 +1107,10 @@ connexion y ramène. Les comptes se créent dans `admin/technicians.php`, où ce
 - `includes/tech_recherche.php` + `assets/js/tech-recherche.js` : la case de `tech/dashboard.php` cherche dans
   toutes les interventions du technicien (aujourd'hui, à venir, terminées sans limite, demandes du site) par nom,
   ville, adresse, référence ou téléphone. Jamais celles d'un collègue.
+
+## Description des factures (28/12/2026)
+
+`invoice_description()` (`includes/review.php`) remplit la description du brouillon avec le rapport : date, référence,
+appareil, diagnostic, travaux (version corrigée d'abord). Elle part dans `pdf_description` de Pennylane. Modifiable dans
+`dispatcher/factures.php`, où « Reprendre le texte du rapport » la remet. Le résumé de Claude ne sert plus que si le
+rapport est vide. Une facture validée ne change jamais.

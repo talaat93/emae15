@@ -330,6 +330,30 @@ function review_finish(int $ivId, array $r, string $trigger = 'system'): array
 }
 
 /**
+ * Description de la facture, reprise du rapport : date et référence, appareil, diagnostic et
+ * travaux réalisés, dans la version corrigée si elle existe. Envoyée telle quelle à Pennylane
+ * (pdf_description, 5 000 caractères) ; le bureau peut la modifier avant l'envoi.
+ * '' si le rapport ne contient ni diagnostic ni travaux.
+ */
+function invoice_description(array $iv): string
+{
+    $txt = static function (string $f) use ($iv): string {
+        $c = trim((string)($iv[$f.'_corrige'] ?? ''));
+        return trim(preg_replace(['/\r\n?/', '/\n{3,}/'], ["\n", "\n\n"], $c !== '' ? $c : trim((string)($iv[$f] ?? ''))));
+    };
+    $diag = $txt('tech_diagnostic'); $trav = $txt('tech_report');
+    if ($diag === '' && $trav === '') return '';
+    $jour = (string)($iv['tech_completed_at'] ?? '') ?: (string)($iv['scheduled_date'] ?? '');
+    $ref = trim((string)($iv['ref'] ?? '')); $app = trim((string)($iv['installation_type'] ?? '')); $num = trim((string)($iv['tech_device_number'] ?? ''));
+    $blocs = [];
+    if ($jour !== '' || $ref !== '') $blocs[] = 'Intervention'.($jour !== '' ? ' du '.date('d/m/Y', strtotime($jour)) : '').($ref !== '' ? ', réf. '.$ref : '');
+    if ($app !== '' || $num !== '') $blocs[] = 'Appareil : '.implode(' — ', array_filter([$app, $num !== '' ? 'n° '.$num : ''], static fn($x) => $x !== ''));
+    if ($diag !== '') $blocs[] = "Diagnostic :\n".$diag;
+    if ($trav !== '') $blocs[] = "Travaux réalisés :\n".$trav;
+    return mb_substr(implode("\n\n", $blocs), 0, 5000);
+}
+
+/**
  * Rapport vérifié : prépare le brouillon de facture (prestations déclarées et signées sur place,
  * chiffrées par la grille) puis passe la fiche en « Facture à valider ».
  */
@@ -361,7 +385,8 @@ function review_accept(int $ivId, ?int $reviewId, string $actorType, int $actorI
     $result = is_array($review['result'] ?? null) ? $review['result'] : (json_decode((string)($review['result'] ?? ''), true) ?: []);
     $cat = intervention_category_config()[$iv['category'] ?? '']['label'] ?? 'Intervention';
     $label = $cat.' — '.(trim((string)($iv['tech_fault_label'] ?? '')) ?: trim((string)($iv['type_label'] ?? '')) ?: 'intervention').' ('.($iv['ref'] ?? '#'.$ivId).')';
-    $summary = trim((string)($result['client_summary'] ?? ''));
+    // Le contenu exact du rapport ; le résumé de Claude ne sert que si le rapport est vide.
+    $summary = invoice_description($iv) ?: trim((string)($result['client_summary'] ?? ''));
     $vals = [
         (int)($iv['client_id'] ?? 0) ?: null, mb_substr($label, 0, 255), $summary,
         json_encode($calc['lines'], JSON_UNESCAPED_UNICODE), $calc['vat_rate'], $calc['total_ht'], $calc['total_tva'], $calc['total_ttc'], $calc['has_free'] ? 1 : 0, $reviewId,

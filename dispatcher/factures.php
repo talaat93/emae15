@@ -296,7 +296,10 @@ $photos = $iv ? intervention_photo_paths($iv) : [];
         <div class="d-card-head"><div class="d-card-title">Facture</div><span style="font-size:.8rem;color:var(--d-t2);"><?= !empty($inv['pennylane_id']) ? 'Pennylane n° '.e((string)$inv['pennylane_id']) : 'Pas encore dans Pennylane' ?></span></div>
         <div class="d-card-body">
           <div class="d-field"><label for="summary">Description pour le client</label>
-            <textarea id="summary" name="summary" rows="3" <?= $isDraft ? '' : 'readonly' ?>><?= e((string)$inv['summary']) ?></textarea></div>
+            <textarea id="summary" name="summary" rows="10" maxlength="5000" <?= $isDraft ? '' : 'readonly' ?>><?= e((string)$inv['summary']) ?></textarea>
+            <?php $rapportTxt = ''; if ($isDraft && !empty($inv['intervention_id'])) { $ivTxt = db_fetch('SELECT * FROM interventions WHERE id = ?', [(int)$inv['intervention_id']]); $rapportTxt = $ivTxt ? invoice_description($ivTxt) : ''; } ?>
+            <?php if ($rapportTxt !== ''): ?><button type="button" class="d-btn d-btn--sm" style="margin-top:.4rem;" data-texte="<?= e($rapportTxt) ?>" onclick="document.getElementById('summary').value=this.dataset.texte">Reprendre le texte du rapport</button><?php endif; ?>
+            <?php if ($isDraft): ?><small style="display:block;margin-top:.35rem;color:var(--d-t2);">Le client lit ce texte sur la facture. Relisez-le, puis enregistrez le brouillon.</small><?php endif; ?></div>
           <table class="d-table fac-lines" style="font-size:.85rem;">
             <thead><tr><th>Désignation</th><th style="width:70px;">Qté</th><th style="width:95px;text-align:right;">P.U. HT</th><th style="width:95px;text-align:right;">Total HT</th></tr></thead>
             <tbody id="fac-body">

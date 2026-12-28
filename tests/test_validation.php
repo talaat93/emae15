@@ -68,5 +68,17 @@ $DB['exec'] = []; $DB['invoice'] = ['id' => 56, 'status' => 'envoyee', 'line_ite
 check('facture envoyée : renvoyée telle quelle', review_accept(7, null, 'dispatcher', 1, 'Léa', '', false), 56);
 check('facture envoyée : aucune modification', $DB['exec'], []);
 
+echo "\nDescription de la facture reprise du rapport\n";
+$d = ['ref' => 'INT-245', 'tech_completed_at' => '2026-12-28 10:00:00', 'installation_type' => 'Chaudière gaz · Saunier Duval', 'tech_device_number' => 'AB12',
+    'tech_diagnostic' => 'vase perce', 'tech_diagnostic_corrige' => 'Vase d\'expansion percé.', 'tech_report' => "Remplacement du vase.\r\nPurge.", 'tech_report_corrige' => ''];
+check('contenu complet, version corrigée en priorité', invoice_description($d),
+    "Intervention du 28/12/2026, réf. INT-245\n\nAppareil : Chaudière gaz · Saunier Duval — n° AB12\n\nDiagnostic :\nVase d'expansion percé.\n\nTravaux réalisés :\nRemplacement du vase.\nPurge.");
+check('rapport vide : rien', invoice_description(['ref' => 'INT-1', 'tech_completed_at' => '2026-12-28']), '');
+check('limite de Pennylane', mb_strlen(invoice_description(['tech_report' => str_repeat('é', 9000)])), 5000);
+$DB['exec'] = []; $DB['invoice'] = null; $DB['iv'] = $rapport + $d;
+review_accept(7, null, 'system', 0, 'Test');
+$ins = $sql('INSERT INTO invoices');
+check('le brouillon contient diagnostic et travaux', isset($ins[0]) && str_contains((string)$ins[0][1][2], 'Joint usé.') === false && str_contains((string)$ins[0][1][2], "Diagnostic :") && str_contains((string)$ins[0][1][2], 'Travaux réalisés :'), true);
+
 echo "\n".($fail === 0 ? "TOUTES LES $pass ASSERTIONS PASSENT" : "$fail ÉCHEC(S) sur ".($pass + $fail))."\n";
 exit($fail === 0 ? 0 : 1);
