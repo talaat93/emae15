@@ -10,12 +10,20 @@ declare(strict_types=1);
  *   {id}.html    une page, dessinée sur une surface de 1920 × 1080
  * Le dossier includes/ est interdit d'accès par le .htaccess : une page ne sort que par
  * tech/formation.php, après vérification de la connexion.
+ *
+ * Autour des cours : quiz (formation_quiz.php), pièces cliquables (formation_pieces.php), mesures,
+ * entretien, exercices et codes défaut (formation_terrain.php), écrans (formation_vues.php).
+ * Suivi et envoi des photos et vidéos : admin/formation.php.
  */
+require_once __DIR__.'/formation_quiz.php';
+require_once __DIR__.'/formation_pieces.php';
+require_once __DIR__.'/formation_terrain.php';
 
 /** Cours proposés, dans l'ordre d'affichage : identifiant => [titre, résumé]. */
 function formation_catalogue(): array
 {
     return [
+        'securite' => ['Sécurité — À suivre en premier', 'Odeur de gaz, monoxyde de carbone, électricité, et ce que chacun a le droit de faire.'],
         'lecon1' => ['Leçon 1 — Comment une chaudière chauffe la maison', 'Le gaz, la flamme, l\'échangeur, le radiateur et le circulateur.'],
         'lecon2' => ['Leçon 2 — L\'eau chaude sanitaire', 'L\'échangeur à plaques, la vanne 3 voies et le détecteur de débit.'],
         'lecon3' => ['Leçon 3 — La carte électronique et les sécurités', 'Les capteurs, les actionneurs, l\'allumage et la mise en sécurité.'],
@@ -65,4 +73,223 @@ function formation_sommaire(string $cours): array
         $out[] = ['n' => $i + 1, 'nb' => 1, 'titre' => (string)$p['titre'], 'partie' => $partie];
     }
     return $out;
+}
+
+/* ── Suivi : pages lues, résultats, photos et vidéos ── */
+
+function formation_tables(): void
+{
+    static $done = false;
+    if ($done) return;
+    $done = true;
+    foreach ([
+        "CREATE TABLE IF NOT EXISTS formation_lectures (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            tech_id INT NOT NULL,
+            cours VARCHAR(40) NOT NULL,
+            vues TEXT NOT NULL,
+            maj DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE KEY uq_tech_cours (tech_id, cours)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        "CREATE TABLE IF NOT EXISTS formation_resultats (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            tech_id INT NOT NULL,
+            epreuve VARCHAR(60) NOT NULL,
+            score INT NOT NULL,
+            total INT NOT NULL,
+            fautes VARCHAR(255) NOT NULL DEFAULT '',
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_tech (tech_id, epreuve, created_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        "CREATE TABLE IF NOT EXISTS formation_medias (
+            cle VARCHAR(80) NOT NULL PRIMARY KEY,
+            fichier VARCHAR(190) NOT NULL DEFAULT '',
+            lien VARCHAR(500) NOT NULL DEFAULT '',
+            maj DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    ] as $sql) {
+        try { db_execute($sql); } catch (Throwable $e) { error_log('[EMAE] formation : '.$e->getMessage()); }
+    }
+}
+
+/** Ajoute des pages lues à un cours. */
+function formation_lu(int $techId, string $cours, array $ids): void
+{
+    $connus = array_column(formation_pages($cours), 'id');
+    $ids = array_values(array_intersect($connus, array_map('strval', $ids)));
+    if (!$ids) return;
+    formation_tables();
+    $avant = formation_lectures($techId)[$cours]['vues'] ?? [];
+    $vues = array_values(array_unique(array_merge($avant, $ids)));
+    if (count($vues) === count($avant)) return;
+    db_execute('INSERT INTO formation_lectures (tech_id, cours, vues, maj) VALUES (?,?,?,NOW())
+                ON DUPLICATE KEY UPDATE vues = VALUES(vues), maj = NOW()', [$techId, $cours, implode(',', $vues)]);
+}
+
+/** cours => ['vues' => [ids], 'pct' => 0-100, 'maj']. */
+function formation_lectures(int $techId): array
+{
+    formation_tables();
+    $out = [];
+    try { $rows = db_fetch_all('SELECT cours, vues, maj FROM formation_lectures WHERE tech_id = ?', [$techId]); }
+    catch (Throwable $e) { return []; }
+    foreach ($rows as $r) {
+        $connus = array_column(formation_pages((string)$r['cours']), 'id');
+        if (!$connus) continue;
+        $vues = array_values(array_intersect($connus, explode(',', (string)$r['vues'])));
+        $out[$r['cours']] = ['vues' => $vues, 'pct' => (int)floor(100 * count($vues) / count($connus)), 'maj' => (string)$r['maj']];
+    }
+    return $out;
+}
+
+function formation_resultat_ajouter(int $techId, string $epreuve, int $score, int $total, array $fautes = []): void
+{
+    formation_tables();
+    db_execute('INSERT INTO formation_resultats (tech_id, epreuve, score, total, fautes) VALUES (?,?,?,?,?)',
+        [$techId, $epreuve, $score, $total, implode(',', array_map('intval', $fautes))]);
+}
+
+/** épreuve => ['meilleur' => %, 'dernier' => %, 'essais', 'date', 'fautes' => n° ratés au dernier essai]. */
+function formation_resultats(int $techId): array
+{
+    formation_tables();
+    $out = [];
+    try { $rows = db_fetch_all('SELECT epreuve, score, total, fautes, created_at FROM formation_resultats WHERE tech_id = ? ORDER BY id', [$techId]); }
+    catch (Throwable $e) { return []; }
+    foreach ($rows as $r) {
+        $pct = (int)$r['total'] > 0 ? (int)floor(100 * (int)$r['score'] / (int)$r['total']) : 0;
+        $k = (string)$r['epreuve'];
+        $out[$k] = ['meilleur' => max($pct, $out[$k]['meilleur'] ?? 0), 'dernier' => $pct, 'essais' => ($out[$k]['essais'] ?? 0) + 1,
+            'date' => (string)$r['created_at'], 'fautes' => $r['fautes'] === '' ? [] : array_map('intval', explode(',', (string)$r['fautes']))];
+    }
+    return $out;
+}
+
+/* Photos et vidéos envoyées par le bureau : storage/uploads/formation/, fermé au web (.htaccess),
+   servies par tech/formation.php ou admin/formation.php après connexion. */
+
+function formation_medias_dir(): string { return dirname(__DIR__).'/storage/uploads/formation'; }
+
+/** clé (« photo:soupape », « video:gaz ») => ligne. */
+function formation_medias(): array
+{
+    formation_tables();
+    $out = [];
+    try { foreach (db_fetch_all('SELECT * FROM formation_medias') as $r) $out[$r['cle']] = $r; } catch (Throwable $e) {}
+    return $out;
+}
+
+function formation_media_cle_ok(string $cle): bool
+{
+    [$type, $slug] = array_pad(explode(':', $cle, 2), 2, '');
+    return ($type === 'photo' && isset(formation_pieces()[$slug])) || ($type === 'video' && isset(formation_mesures()[$slug]));
+}
+
+/** Fichier à servir pour une clé : [chemin, type MIME] ou null. Photo de départ à défaut. */
+function formation_media_fichier(string $cle): ?array
+{
+    if ($cle === 'photo:chaudiere-ouverte') return [formation_dir().'/photos/chaudiere-ouverte.jpg', 'image/jpeg'];
+    if (!formation_media_cle_ok($cle)) return null;
+    $f = basename((string)(formation_medias()[$cle]['fichier'] ?? ''));
+    if ($f !== '' && is_file(formation_medias_dir().'/'.$f)) {
+        $mimes = ['jpg' => 'image/jpeg', 'mp4' => 'video/mp4', 'mov' => 'video/quicktime', 'webm' => 'video/webm'];
+        return [formation_medias_dir().'/'.$f, $mimes[pathinfo($f, PATHINFO_EXTENSION)] ?? 'application/octet-stream'];
+    }
+    $slug = substr($cle, 6);
+    $dep = str_starts_with($cle, 'photo:') ? (formation_pieces()[$slug]['photo'][0] ?? '') : '';
+    return $dep !== '' ? [formation_dir().'/photos/'.$dep.'.jpg', 'image/jpeg'] : null;
+}
+
+/** Envoie le fichier au navigateur, par morceaux si demandé (l'iPhone l'exige pour une vidéo). */
+function formation_media_servir(string $cle): never
+{
+    $m = formation_media_fichier($cle);
+    if ($m === null || !is_file($m[0])) { http_response_code(404); exit; }
+    [$chemin, $mime] = $m;
+    session_write_close();
+    while (ob_get_level() > 0) ob_end_clean();
+    $taille = (int)filesize($chemin); $de = 0; $a = $taille - 1;
+    header('Content-Type: '.$mime);
+    header('X-Content-Type-Options: nosniff');
+    header('Cache-Control: private, max-age=3600');
+    header_remove('Pragma'); header_remove('Expires');
+    header('Accept-Ranges: bytes');
+    if (preg_match('/^bytes=(\d*)-(\d*)$/', (string)($_SERVER['HTTP_RANGE'] ?? ''), $r) && ($r[1] !== '' || $r[2] !== '')) {
+        if ($r[1] === '') $de = max(0, $taille - (int)$r[2]);
+        else { $de = (int)$r[1]; if ($r[2] !== '') $a = min($a, (int)$r[2]); }
+        if ($de > $a || $de >= $taille) { http_response_code(416); header('Content-Range: bytes */'.$taille); exit; }
+        http_response_code(206);
+        header("Content-Range: bytes $de-$a/$taille");
+    }
+    header('Content-Length: '.($a - $de + 1));
+    $fh = fopen($chemin, 'rb'); fseek($fh, $de);
+    for ($reste = $a - $de + 1; $reste > 0 && !feof($fh) && !connection_aborted();) {
+        $bloc = (string)fread($fh, min(262144, $reste)); $reste -= strlen($bloc);
+        echo $bloc; flush();
+    }
+    exit;
+}
+
+/**
+ * Enregistre une photo ou une vidéo envoyée par le bureau. '' si tout va bien, sinon le message.
+ * Une photo est réduite et réencodée : la position GPS du téléphone n'est jamais gardée.
+ */
+function formation_media_envoyer(string $cle, string $champ): string
+{
+    if (!formation_media_cle_ok($cle)) return 'Emplacement inconnu.';
+    $f = $_FILES[$champ] ?? null;
+    if (!$f || empty($f['name'])) return 'Aucun fichier choisi.';
+    if (($f['error'] ?? 1) !== UPLOAD_ERR_OK || !is_uploaded_file((string)$f['tmp_name'])) return upload_refus_raison($champ) ?: 'Envoi interrompu, réessayez.';
+    $dir = formation_medias_dir();
+    if (!is_dir($dir)) @mkdir($dir, 0775, true);
+    if (!is_file($dir.'/.htaccess')) @file_put_contents($dir.'/.htaccess', "Require all denied\n");
+    $mime = (string)mime_content_type((string)$f['tmp_name']);
+    $nom = str_replace(':', '-', $cle).'-'.bin2hex(random_bytes(6));
+    if (str_starts_with($cle, 'photo:')) {
+        $lire = ['image/jpeg' => 'imagecreatefromjpeg', 'image/png' => 'imagecreatefrompng', 'image/webp' => 'imagecreatefromwebp'][$mime] ?? '';
+        if ($lire === '' || !function_exists($lire)) return upload_refus_raison($champ);
+        $img = @$lire((string)$f['tmp_name']);
+        if (!$img) return 'Cette photo est illisible, essayez-en une autre.';
+        $sens = $mime === 'image/jpeg' && function_exists('exif_read_data') ? (int)(@exif_read_data((string)$f['tmp_name'])['Orientation'] ?? 1) : 1;
+        $angle = [3 => 180, 6 => -90, 8 => 90][$sens] ?? 0;
+        if ($angle) $img = imagerotate($img, $angle, 0);
+        if (imagesx($img) > 1400) $img = imagescale($img, 1400);
+        $fond = imagecreatetruecolor(imagesx($img), imagesy($img));
+        imagefill($fond, 0, 0, imagecolorallocate($fond, 255, 255, 255));
+        imagecopy($fond, $img, 0, 0, 0, 0, imagesx($img), imagesy($img));
+        $nom .= '.jpg';
+        if (!imagejpeg($fond, $dir.'/'.$nom, 84)) return 'Enregistrement impossible sur le serveur.';
+    } else {
+        $ext = ['video/mp4' => 'mp4', 'video/quicktime' => 'mov', 'video/webm' => 'webm'][$mime] ?? '';
+        if ($ext === '') return '« '.$f['name'].' » n\'est pas une vidéo MP4, MOV ou WebM.';
+        $nom .= '.'.$ext;
+        if (!move_uploaded_file((string)$f['tmp_name'], $dir.'/'.$nom)) return 'Enregistrement impossible sur le serveur.';
+    }
+    formation_media_retirer($cle);
+    db_execute('REPLACE INTO formation_medias (cle, fichier, lien, maj) VALUES (?,?,?,NOW())', [$cle, $nom, '']);
+    return '';
+}
+
+function formation_media_retirer(string $cle): void
+{
+    $f = basename((string)(formation_medias()[$cle]['fichier'] ?? ''));
+    if ($f !== '') @unlink(formation_medias_dir().'/'.$f);
+    db_execute('DELETE FROM formation_medias WHERE cle = ?', [$cle]);
+}
+
+/** Lien vers une vidéo hébergée ailleurs (ex. YouTube « non répertoriée »). */
+function formation_media_lien(string $cle, string $lien): string
+{
+    if (!formation_media_cle_ok($cle)) return 'Emplacement inconnu.';
+    if (!preg_match('#^https://[^\s"<>]+$#', $lien) || strlen($lien) > 500) return 'Le lien doit commencer par https://';
+    formation_media_retirer($cle);
+    db_execute('REPLACE INTO formation_medias (cle, fichier, lien, maj) VALUES (?,?,?,NOW())', [$cle, '', $lien]);
+    return '';
+}
+
+/** Dessins des pièces, repris du schéma complet : pièce => SVG. */
+function formation_dessins(): array
+{
+    static $d = null;
+    return $d ??= (array)json_decode((string)@file_get_contents(formation_dir().'/dessins.json'), true);
 }

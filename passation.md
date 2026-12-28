@@ -1086,5 +1086,13 @@ connexion y ramène. Les comptes se créent dans `admin/technicians.php`, où ce
 - `assets/js/formation.js` charge les pages une à une et les isole (shadow DOM) : le style d'un cours ne
   touche pas l'application. « Plein écran » tourne la page si le téléphone est tenu droit.
 - Ajouter un cours : son dossier, puis une ligne dans `formation_catalogue()`.
-- Prévu ensuite : toucher un organe d'un dessin pour voir la vraie pièce en photo.
+- **Quiz notés** (`includes/formation_quiz.php`) : la première réponse écrite est la bonne ; l'écran mélange et
+  n'envoie qu'une empreinte. Correction côté serveur, réussite à 80 %.
+- **Pièces** (`includes/formation_pieces.php`) : 24 fiches. Une étiquette d'un dessin s'ouvre si son texte figure
+  dans `etiquettes`. Photos de départ : Wikimedia Commons, auteur et licence affichés (obligatoire).
+- **Terrain** (`includes/formation_terrain.php`) : mesures, entretien annuel, exercices, codes défaut ↔ pannes
+  (mots cherchés dans les fiches SAV). Sources officielles en tête du fichier.
+- **Bureau** : `admin/formation.php` (suivi, photos, vidéos). Envois dans `storage/uploads/formation/`, fermé au
+  web et servi par PHP après connexion. Photos réencodées : la position GPS est effacée.
+- Tables `formation_lectures`, `formation_resultats`, `formation_medias`, créées à la première utilisation.
 - Protégé par `tests/test_formation.php`.

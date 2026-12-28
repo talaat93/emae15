@@ -50,6 +50,7 @@ function admin_screens(): array
         'Activité' => [
             'quotes.php'       => ['📋 Demandes & interventions'],
             'technicians.php'  => ['👷 Techniciens'],
+            'formation.php'    => ['🎓 Formation'],
             'dispatchers.php'  => ['🗂️ Dispatchers'],
         ],
         'Réglages' => [

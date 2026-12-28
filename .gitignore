@@ -16,6 +16,7 @@ storage/.mig_*
 storage/uploads/interventions/
 storage/pennylane_sync.lock
 storage/uploads/devis/
+storage/uploads/formation/
 # Photos envoyées par les clients avec leur demande : données personnelles
 storage/uploads/demandes/
 # Horodatage et verrou des tâches automatiques (includes/automations.php)

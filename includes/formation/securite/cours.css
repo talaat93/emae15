@@ -1,0 +1,22 @@
+section { padding: 84px 128px; background: #F7F8F5; color: #1B2430; font-family: 'Barlow', Arial, sans-serif; font-size: 36px; line-height: 1.35; box-sizing: border-box; }
+h1 { margin: 0; font-family: 'Barlow Condensed', Arial, sans-serif; font-weight: 700; font-size: 132px; line-height: 1; }
+h2 { margin: 0; font-family: 'Barlow Condensed', Arial, sans-serif; font-weight: 700; font-size: 72px; line-height: 1.1; }
+h3 { margin: 0; font-family: 'Barlow Condensed', Arial, sans-serif; font-weight: 700; font-size: 48px; line-height: 1.15; }
+p { margin: 0; }
+.dark { background: #1B2430; color: #F7F8F5; }
+.lead { margin-top: 12px; width: 1664px; font-size: 36px; line-height: 1.35; color: #3A4652; }
+.lab { position: absolute; margin: 0; white-space: nowrap; font-size: 32px; line-height: 38px; font-weight: 500; }
+.lab.new { font-weight: 700; color: #B4530A; }
+.rows { margin-top: 32px; width: 1664px; border-collapse: collapse; font-size: 32px; line-height: 1.25; }
+.rows th { text-align: left; font-weight: 600; font-size: 28px; color: #3A4652; padding: 8px 24px 8px 0; border-bottom: 3px solid #1B2430; }
+.rows td { padding: 14px 24px 14px 0; border-bottom: 1px solid #C5CBD0; vertical-align: top; }
+.rows .key { font-weight: 700; }
+.st { display: flex; gap: 36px; align-items: flex-start; padding: 20px 0; border-top: 2px solid #C5CBD0; }
+.st b { flex: none; width: 76px; font-family: 'Barlow Condensed', Arial, sans-serif; font-size: 72px; line-height: 1; color: #C8321F; }
+.st h3 { font-size: 44px; }
+.st p { font-size: 32px; color: #3A4652; margin-top: 4px; }
+.src { position: absolute; left: 128px; bottom: 34px; width: 1664px; font-size: 24px; color: #5F6973; }
+@keyframes bat { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@keyframes monte { 0% { transform: translateY(40px); opacity: 0; } 30%,70% { opacity: 1; } 100% { transform: translateY(-90px); opacity: 0; } }
+@keyframes sort { 0%,15% { transform: translateX(0); } 70%,100% { transform: translateX(250px); } }
+@keyframes clig { 0%,55% { opacity: 1; } 60%,95% { opacity: .25; } 100% { opacity: 1; } }

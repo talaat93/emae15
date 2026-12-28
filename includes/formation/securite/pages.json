@@ -1,0 +1,58 @@
+{
+ "pages": [
+  {
+   "id": "cover",
+   "titre": "La sécurité avant tout",
+   "partie": "Les dangers"
+  },
+  {
+   "id": "dangers",
+   "titre": "Trois dangers sur chaque intervention"
+  },
+  {
+   "id": "odeur",
+   "titre": "Odeur de gaz : ce que vous faites",
+   "partie": "L’odeur de gaz"
+  },
+  {
+   "id": "jamais",
+   "titre": "Odeur de gaz : ce qu’on ne fait jamais"
+  },
+  {
+   "id": "co",
+   "titre": "Le monoxyde de carbone : invisible et sans odeur",
+   "partie": "Le monoxyde de carbone"
+  },
+  {
+   "id": "coagir",
+   "titre": "Suspicion de CO : les bons gestes"
+  },
+  {
+   "id": "seuils",
+   "titre": "CO mesuré dans la pièce : trois situations"
+  },
+  {
+   "id": "elec",
+   "titre": "Couper le courant : dans l’ordre",
+   "partie": "L’électricité"
+  },
+  {
+   "id": "qui",
+   "titre": "Qui a le droit de faire quoi ?",
+   "partie": "Vos limites et votre équipement"
+  },
+  {
+   "id": "epi",
+   "titre": "Votre équipement, sur vous à chaque visite"
+  },
+  {
+   "id": "stop",
+   "titre": "Quand faut-il s’arrêter ?"
+  },
+  {
+   "id": "retenir",
+   "titre": "À retenir",
+   "partie": "À retenir"
+  }
+ ]
+}

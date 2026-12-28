@@ -5,6 +5,11 @@ declare(strict_types=1);
  * aucun autre fichier accessible, connexion exigée avant tout contenu.
  */
 $ROOT = dirname(__DIR__);
+function db_fetch(string $s, array $p = []): ?array { return null; }
+function db_fetch_all(string $s, array $p = []): array { return []; }
+function db_execute(string $s, array $p = []): bool { return true; }
+require $ROOT.'/includes/sav_seed.php';
+require $ROOT.'/includes/sav.php';
 require $ROOT.'/includes/formation.php';
 
 $pass = 0; $fail = 0;
@@ -37,6 +42,49 @@ echo "\n3. La connexion passe avant le contenu\n";
 $src = (string)file_get_contents($ROOT.'/tech/formation.php');
 check('require_tech_auth() avant toute lecture', strpos($src, 'require_tech_auth()') < strpos($src, 'formation_page('), true);
 check('includes/ interdit par le .htaccess', str_contains((string)file_get_contents($ROOT.'/.htaccess'), 'RewriteRule ^includes/ - [F,L]'), true);
+
+echo "\n4. Quiz\n";
+foreach (formation_quiz() as $q => [$t, $qs]) {
+    $bon = $faux = []; $vide = 0;
+    foreach ($qs as $i => $x) {
+        $bon[$i] = formation_quiz_cle($q, $i, $x[1][0]); $faux[$i] = formation_quiz_cle($q, $i, $x[1][1]);
+        if (count(formation_quiz_reponses($q, $i)) !== count($x[1]) || trim($x[2]) === '') $vide++;
+    }
+    check("$q : tout juste", formation_quiz_corriger($q, $bon)['score'], count($qs));
+    check("$q : tout faux", formation_quiz_corriger($q, $faux)['score'], 0);
+    check("$q : sans réponse", formation_quiz_corriger($q, [])['score'], 0);
+    check("$q : réponses distinctes et expliquées", $vide, 0);
+    check("$q : rattaché à un cours", isset(formation_catalogue()[$q]), true);
+}
+
+echo "\n5. Pièces\n";
+$ids = array_column(formation_pages('pannes'), 'id'); $pb = [];
+$vues = [];
+foreach (formation_pieces() as $s => $p) {
+    foreach (['nom', 'role', 'ou', 'voir', 'panne'] as $k) if (trim($p[$k] ?? '') === '') $pb[] = "$s sans $k";
+    foreach ($p['pannes'] as $x) if (!in_array($x, $ids, true)) $pb[] = "$s : panne $x";
+    foreach ($p['etiquettes'] as $e) { $n = formation_etiquette($e); if (isset($vues[$n])) $pb[] = "étiquette en double : $n"; $vues[$n] = 1; }
+    if (isset($p['photo']) && (count($p['photo']) !== 5 || !is_file(formation_dir().'/photos/'.$p['photo'][0].'.jpg'))) $pb[] = "$s : photo";
+}
+check('fiches complètes, photos présentes et créditées', $pb, []);
+check('clé de photo inventée refusée', formation_media_fichier('photo:../../config/config'), null);
+check('clé de vidéo inventée refusée', formation_media_cle_ok('video:../x'), false);
+check('dossier des envois fermé au web', str_contains((string)file_get_contents($ROOT.'/.htaccess'), 'RewriteRule ^storage/uploads/formation/ - [F,L]'), true);
+
+echo "\n6. Exercices : une seule bonne décision par étape\n";
+foreach (formation_exercices() as $x => $ex) {
+    $n = array_map(static fn($q) => count(array_filter($q[1], static fn($c) => $c[1])), $ex[2]);
+    check($x, array_unique($n), [1]);
+    if ($ex[4] !== '') check("$x : panne liée", in_array($ex[4], $ids, true), true);
+}
+
+echo "\n7. Codes défaut → pannes du cours\n";
+check('manque d\'eau', formation_pannes_du_code('Arrêt de sécurité : manque d\'eau'), ['p10']);
+check('ventilateur', formation_pannes_du_code('Défaut ventilateur'), ['p07']);
+check('pression d\'eau trop élevée : pas une surchauffe', formation_pannes_du_code('Pression d\'eau trop élevée'), ['p11']);
+check('recirculation des fumées : pas un défaut de circulation d\'eau', in_array('p12', formation_pannes_du_code('Perte de flamme (recirculation des fumées)'), true), false);
+check('code sans rapport', formation_pannes_du_code('Communication BUS interrompue'), []);
+check('codes par marque', count(formation_codes('p10', array_map(static fn($f) => ['contenu' => json_encode($f['contenu'])] + $f, sav_seed_fiches()))) >= 3, true);
 
 echo "\n".($fail === 0 ? "TOUTES LES $pass ASSERTIONS PASSENT" : "$fail ÉCHEC(S) sur ".($pass + $fail))."\n";
 exit($fail === 0 ? 0 : 1);

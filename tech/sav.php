@@ -5,6 +5,7 @@ declare(strict_types=1);
  * Sans paramètre : liste avec recherche. ?f=slug : une fiche. ?iv=ID : retour vers l'intervention.
  */
 require_once __DIR__.'/../includes/bootstrap.php';
+require_once __DIR__.'/../includes/formation.php';
 require_once __DIR__.'/_ui.php';
 $tech = require_tech_auth();
 
@@ -29,6 +30,7 @@ $extraCss = '<style>
 .sav-code { display:flex; gap:.7rem; padding:.5rem 0; border-bottom:1px solid #f0f2f5; font-size:.88rem; }
 .sav-code:last-child { border-bottom:0; }
 .sav-code b { min-width:4.2rem; font-family:ui-monospace,monospace; color:var(--p); }
+.sav-cours { display:block; color:var(--blue); font-weight:600; font-size:.82rem; padding:.3rem 0; }
 .sav-etapes { margin:0; padding-left:1.3rem; font-size:.9rem; }
 .sav-etapes li { padding:.35rem 0; border-bottom:1px solid #f0f2f5; }
 .sav-etapes li:last-child { border-bottom:0; }
@@ -86,7 +88,10 @@ if ($fiche):
       <div class="ta-card-h"><h3>Codes défaut</h3></div>
       <div class="ta-card-b" style="padding-top:.3rem;padding-bottom:.3rem;">
         <?php foreach ($c['codes'] as $k): ?>
-          <div class="sav-code"><b><?= e((string)($k[0] ?? '')) ?></b><span><?= e((string)($k[1] ?? '')) ?><?php if (($k[2] ?? '') !== ''): ?> <span class="ta-muted" style="font-size:.72rem;">(<?= e($pg((string)$k[2])) ?>)</span><?php endif; ?></span></div>
+          <div class="sav-code"><b><?= e((string)($k[0] ?? '')) ?></b><span><?= e((string)($k[1] ?? '')) ?><?php if (($k[2] ?? '') !== ''): ?> <span class="ta-muted" style="font-size:.72rem;">(<?= e($pg((string)$k[2])) ?>)</span><?php endif; ?><?php
+            // Renvoi vers la panne expliquée dans la formation (chaudières gaz).
+            if (str_contains((string)$fiche['categorie'], 'gaz')) foreach (array_slice(formation_pannes_du_code((string)($k[1] ?? '')), 0, 2) as $p):
+              $rang = array_search($p, array_column(formation_pages('pannes'), 'id'), true); ?><a class="sav-cours" href="<?= e(url_for('tech/formation.php?c=pannes').'#'.($rang + 1)) ?>">Cours : <?= e(formation_pages('pannes')[$rang]['titre']) ?></a><?php endforeach; ?></span></div>
         <?php endforeach; ?>
       </div>
     </div>
