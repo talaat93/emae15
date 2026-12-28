@@ -12,8 +12,8 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 boot_session();
 if (empty($_SESSION['tech_id'])) tech_remember_login();
-$tech = !empty($_SESSION['tech_id']) ? db_fetch("SELECT * FROM technicians WHERE id = ? AND status = 'actif'", [(int)$_SESSION['tech_id']]) : null;
-if (!$tech) { http_response_code(401); exit('{"error":"connexion"}'); }
+$tech = tech_session_user();
+if (!$tech || tech_must_change_password($tech)) { http_response_code(401); exit('{"error":"connexion"}'); }
 $techId = (int)$tech['id'];
 $ivId = (int)($_REQUEST['iv'] ?? 0);
 $iv = $ivId > 0 ? db_fetch('SELECT id, technician_id FROM interventions WHERE id = ?', [$ivId]) : null;

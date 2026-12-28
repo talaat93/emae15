@@ -58,6 +58,10 @@ function admin_zone_url(int $zoneId): string {
                      : admin_is_active([$fichier]); ?>
         <a class="<?= $actif ?>" href="<?= e(url_for('admin/'.$fichier)) ?>"><?= e(admin_screen_label($fichier)) ?></a>
       <?php endforeach; ?>
+      <?php // Comptes techniciens : réservé au compte principal, jamais délégable (admin_super_only).
+            if ($groupe === 'Activité' && admin_is_super()): ?>
+        <a class="<?= admin_is_active(['technicians.php']) ?>" href="<?= e(url_for('admin/technicians.php')) ?>"><?= e(admin_screen_label('technicians.php')) ?></a>
+      <?php endif; ?>
     <?php endforeach; ?>
 
     <?php if (admin_is_super()): ?>

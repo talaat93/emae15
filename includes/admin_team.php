@@ -49,7 +49,6 @@ function admin_screens(): array
         ],
         'Activité' => [
             'quotes.php'       => ['📋 Demandes & interventions'],
-            'technicians.php'  => ['👷 Techniciens'],
             'formation.php'    => ['🎓 Formation'],
             'dispatchers.php'  => ['🗂️ Dispatchers'],
         ],
@@ -105,7 +104,7 @@ function admin_hidden_screens(): array
 /** Écrans réservés au compte principal, jamais délégables. */
 function admin_super_only(): array
 {
-    return ['admins.php', 'activity.php'];
+    return ['admins.php', 'activity.php', 'technicians.php'];
 }
 
 /** Écrans accessibles à tout admin connecté, hors système de droits. */
@@ -137,6 +136,7 @@ function admin_screen_label(string $file): string
     return match ($file) {
         'admins.php'   => '👥 Comptes administrateurs',
         'activity.php' => '📜 Journal d\'activité',
+        'technicians.php' => '👷 Techniciens',
         default        => $file,
     };
 }

@@ -5,7 +5,7 @@ boot_session();
 // Après connexion, retour à la page demandée (ex. l'intervention d'une notification).
 $next = tech_safe_next((string)($_GET['next'] ?? $_POST['next'] ?? ''));
 $after = $next !== '' ? $next : url_for('tech/dashboard.php');
-if (!empty($_SESSION['tech_id']) || tech_remember_login()) { header('Location: '.$after); exit; }
+if (tech_session_user() || tech_remember_login()) { header('Location: '.$after); exit; }
 
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -13,9 +13,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $password = (string)($_POST['password'] ?? '');
     $tech = tech_login_check($email, $password);
     if ($tech) {
-        session_regenerate_id(true);
-        $_SESSION['tech_id']   = (int)$tech['id'];
-        $_SESSION['tech_name'] = $tech['name'];
+        tech_session_open($tech);
         tech_remember_issue($tech);   // reste connecté 30 jours sur ce téléphone
         header('Location: '.$after); exit;
     }

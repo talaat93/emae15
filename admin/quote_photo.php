@@ -15,8 +15,8 @@ if (!$autorise && !empty($_SESSION['disp_id'])) {
     } catch (Throwable $e) { $autorise = false; }
 }
 if (!$autorise) {
-    $techId = (int)($_SESSION['tech_id'] ?? 0);
-    if ($techId <= 0 && ($t = tech_remember_login())) $techId = (int)$t['id'];
+    $t = tech_session_user() ?? tech_remember_login();   // session coupée si mot de passe changé
+    $techId = $t && !tech_must_change_password($t) ? (int)$t['id'] : 0;
     if ($techId > 0) {
         $qid = (int)($_GET['id'] ?? 0);
         try {

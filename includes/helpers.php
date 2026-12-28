@@ -1915,9 +1915,7 @@ function tech_remember_login(): ?array
         $expires = time() + TECH_REMEMBER_DAYS * 86400;
         db_execute("UPDATE tech_remember_tokens SET expires_at = ? WHERE id = ?", [date('Y-m-d H:i:s', $expires), (int)$row['id']]);
         tech_remember_set_cookie($raw, $expires);
-        session_regenerate_id(true);
-        $_SESSION['tech_id']   = (int)$t['id'];
-        $_SESSION['tech_name'] = $t['name'];
+        tech_session_open($t);
         return $t;
     } catch (Throwable $e) { return null; }
 }
@@ -1946,7 +1944,7 @@ function tech_safe_next(string $next): string
 function require_tech_auth(): array
 {
     boot_session();
-    if (empty($_SESSION['tech_id']) && ($t = tech_remember_login())) return $t;
+    if (empty($_SESSION['tech_id'])) tech_remember_login();   // puis mêmes contrôles qu'une session ouverte
     $toLogin = static function (): never {
         $next = tech_safe_next((string)($_SERVER['REQUEST_URI'] ?? ''));
         $isPage = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET';
@@ -1954,10 +1952,14 @@ function require_tech_auth(): array
         exit;
     };
     if (empty($_SESSION['tech_id'])) $toLogin();
-    try {
-        $t = db_fetch("SELECT * FROM technicians WHERE id = ? AND status = 'actif'", [(int)$_SESSION['tech_id']]);
-    } catch (Throwable $e) { $t = null; }
-    if (!$t) { unset($_SESSION['tech_id']); tech_remember_forget(); $toLogin(); }
+    // Compte désactivé ou mot de passe changé depuis l'ouverture de la session : coupée.
+    $t = tech_session_user();
+    if (!$t) $toLogin();
+    // Mot de passe provisoire (réinitialisé par l'admin) : à changer avant toute autre page.
+    if (tech_must_change_password($t) && basename((string)($_SERVER['SCRIPT_NAME'] ?? '')) !== 'password.php') {
+        header('Location: '.url_for('tech/password.php'));
+        exit;
+    }
     return $t;
 }
 

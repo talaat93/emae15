@@ -13,6 +13,7 @@ if (!app_installed() && basename($_SERVER['PHP_SELF'] ?? '') !== 'install.php') 
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/admin_team.php';
+require_once __DIR__ . '/tech_accounts.php';
 require_once __DIR__ . '/zone_vars.php';
 require_once __DIR__ . '/zones_core.php';
 require_once __DIR__ . '/geo_secteurs.php';
@@ -1400,6 +1401,38 @@ if (!file_exists($_mf76)) {
     unset($_me);
 }
 unset($_mf76);
+// Auto-migration v15.77 (28/12/2026) : comptes techniciens gérés par l'admin principal —
+// changement de mot de passe obligatoire, coupure des sessions, historique sans mot de passe.
+$_mf77 = __DIR__.'/../storage/.mig_v15_77_tech_admin';
+if (!file_exists($_mf77)) {
+    foreach ([
+        'ALTER TABLE technicians ADD COLUMN must_change_password TINYINT(1) NOT NULL DEFAULT 0',
+        'ALTER TABLE technicians ADD COLUMN session_version INT UNSIGNED NOT NULL DEFAULT 1',
+        'ALTER TABLE technicians ADD COLUMN password_changed_at DATETIME NULL',
+        'ALTER TABLE technicians ADD COLUMN updated_at DATETIME NULL',
+        "CREATE TABLE IF NOT EXISTS technician_history (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            technician_id INT NOT NULL,
+            admin_id INT NULL,
+            admin_name VARCHAR(120) NOT NULL,
+            action VARCHAR(40) NOT NULL,
+            changes TEXT NULL,
+            ip VARCHAR(45) NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_tech (technician_id, created_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    ] as $__sql) { try { db_execute($__sql); } catch (Throwable $_me) {} }
+    // E-mail unique : déjà le cas sur une installation normale. Ajouté seulement s'il manque,
+    // et sans effet en cas de doublons existants (l'unicité reste vérifiée en PHP).
+    try {
+        if (!db_fetch("SHOW INDEX FROM technicians WHERE Column_name = 'email' AND Non_unique = 0")) {
+            db_execute('ALTER TABLE technicians ADD UNIQUE INDEX uniq_tech_email (email)');
+        }
+    } catch (Throwable $_me) {}
+    @file_put_contents($_mf77, date('c'));
+    unset($_me, $__sql);
+}
+unset($_mf77);
 // Contexte zone de l'admin — défini avant toute logique de page (traitements POST inclus)
 if (str_contains(str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? '')), '/admin/')) {
     boot_session();

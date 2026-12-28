@@ -3,6 +3,9 @@ declare(strict_types=1);
 require_once __DIR__.'/../includes/bootstrap.php';
 boot_session();
 
+// Session technicien coupée (compte désactivé, mot de passe changé) : on l'oublie.
+if (empty($_SESSION['disp_id']) && empty($_SESSION['admin_id']) && !empty($_SESSION['tech_id'])) tech_session_user();
+
 // Auth check — allow admin, dispatcher, or tech sessions
 if (empty($_SESSION['disp_id']) && empty($_SESSION['admin_id']) && empty($_SESSION['tech_id'])) {
     http_response_code(401);

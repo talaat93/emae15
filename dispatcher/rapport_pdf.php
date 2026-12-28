@@ -10,9 +10,8 @@ if (!empty($_SESSION['disp_id'])) {
         $actor = db_fetch("SELECT * FROM dispatchers WHERE id = ? AND status = 'actif'", [(int)$_SESSION['disp_id']]);
     } catch (Throwable $e) {}
 } elseif (!empty($_SESSION['tech_id'])) {
-    try {
-        $actor = db_fetch("SELECT * FROM technicians WHERE id = ? AND status = 'actif'", [(int)$_SESSION['tech_id']]);
-    } catch (Throwable $e) {}
+    $actor = tech_session_user();   // compte actif et mot de passe inchangé depuis la connexion
+    if ($actor && tech_must_change_password($actor)) $actor = null;
 }
 
 if (!$actor) {
