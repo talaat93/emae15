@@ -26,6 +26,7 @@ require_once __DIR__ . '/pricing.php';
 require_once __DIR__ . '/qualification.php';
 require_once __DIR__ . '/assignment.php';
 require_once __DIR__ . '/referentiel.php';
+require_once __DIR__ . '/nouvelle_intervention.php';
 require_once __DIR__ . '/team.php';
 require_once __DIR__ . '/correction.php';
 require_once __DIR__ . '/disp_notify.php';
@@ -1449,6 +1450,15 @@ if (!file_exists($_mf79)) {
     unset($_me);
 }
 unset($_mf79);
+
+// v15.80 — Nouvelle intervention : « tarif annoncé au client » et « accord du client » (distincts du devis accepté).
+$_mf80 = __DIR__.'/../storage/.mig_v15_tarif_annonce';
+if (!file_exists($_mf80)) {
+    try { db_execute('ALTER TABLE interventions ADD COLUMN price_announced TINYINT(1) NOT NULL DEFAULT 0'); } catch (Throwable $_me) {}
+    try { db_execute('ALTER TABLE interventions ADD COLUMN client_agreed TINYINT(1) NOT NULL DEFAULT 0'); } catch (Throwable $_me) {}
+    @file_put_contents($_mf80, date('c'));
+}
+unset($_mf80);
 // Contexte zone de l'admin — défini avant toute logique de page (traitements POST inclus)
 if (str_contains(str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? '')), '/admin/')) {
     boot_session();
