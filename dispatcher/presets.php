@@ -268,14 +268,16 @@ $catsCfg    = intervention_category_config();
   elseif (isset(ref_types()[$activeTab])):
     $rt = $activeTab;
     $ref = ref_load();
-    $byMetier = in_array($rt, ['equipement', 'panne', 'phrase_diag', 'phrase_travaux'], true);
+    $byMetier = in_array($rt, ['equipement', 'panne', 'phrase_diag', 'phrase_travaux', 'famille'], true);
     try { $items = db_fetch_all("SELECT * FROM preset_items WHERE type = ? AND active = 1 ORDER BY category, sort_order, id", [$rt]); }
     catch (Throwable $e) { $items = []; }
     $grouped = [];
     foreach ($items as $item) $grouped[(string)($item['category'] ?? '')][] = $item;
     $groupLabel = static function (string $c) use ($byMetier, $catsCfg): string {
+        // « chauffage|Chaudière » → « Chauffage — Chaudière ».
+        if (str_contains($c, '|')) { [$m, $rest] = explode('|', $c, 2); return (isset($catsCfg[$m]) ? $catsCfg[$m]['label'] : $m).' — '.$rest; }
         if ($byMetier) return $c !== '' ? ($catsCfg[$c]['label'] ?? ucfirst($c)) : 'Tous métiers';
-        return str_replace('|', ' — ', $c);
+        return $c;
     };
     $help = [
         'equipement'     => 'Proposés au dispatcher selon le métier choisi. Ils remplissent le « Type d\'installation ».',
@@ -284,11 +286,16 @@ $catsCfg    = intervention_category_config();
         'panne'          => 'Un clic du dispatcher ajoute la panne à la fiche.',
         'phrase_diag'    => 'Un appui du technicien ajoute la phrase à son diagnostic ; il peut toujours écrire la sienne.',
         'phrase_travaux' => 'Un appui du technicien ajoute la phrase à ses travaux réalisés.',
-    ][$rt];
+        'famille'        => 'Premier choix du dispatcher, selon le métier (« Chaudière », « Pompe à chaleur »…).',
+        'type_app'       => 'Types d\'appareil proposés selon la famille (catégorie « métier|famille », ex. chauffage|Chaudière).',
+        'intitule'       => 'Intitulés précis proposés selon la famille (catégorie « métier|famille »).',
+    ][$rt] ?? '';
     // Suggestions de catégorie pour l'ajout.
     $catSuggest = [];
     if ($rt === 'marque') foreach ($ref['equipement'] as $l) $catSuggest = array_merge($catSuggest, $l);
     if ($rt === 'modele') foreach ($ref['marque'] as $eqp => $brands) foreach ($brands as $b) $catSuggest[] = $eqp.'|'.$b;
+    if (in_array($rt, ['type_app', 'intitule', 'panne'], true)) foreach ($ref['famille'] as $m => $fams) foreach ($fams as $f) $catSuggest[] = $m.'|'.$f;
+    if ($rt === 'marque') foreach ($ref['type_app'] as $types) $catSuggest = array_merge($catSuggest, $types);
     $catSuggest = array_values(array_unique($catSuggest));
   ?>
   <div class="d-card" style="margin-bottom:1.5rem;">
@@ -331,16 +338,23 @@ $catsCfg    = intervention_category_config();
         <input type="hidden" name="active_tab"  value="<?= e($rt) ?>">
         <div class="d-grid-2" style="margin-bottom:1rem;">
           <div class="d-field">
-            <?php if ($byMetier): ?>
+            <?php if ($byMetier && $rt !== 'panne'): ?>
               <label>Métier</label>
               <select name="category" class="d-input">
                 <option value="">— Tous métiers —</option>
                 <?php foreach ($catsCfg as $ck => $cv): ?><option value="<?= e($ck) ?>"><?= e($cv['label']) ?></option><?php endforeach; ?>
               </select>
             <?php else: ?>
-              <label><?= $rt === 'marque' ? 'Appareil' : 'Appareil|Marque' ?> <span style="color:#ef4444">*</span></label>
-              <input type="text" name="category" class="d-input" list="ref-cats" required maxlength="60"
-                     placeholder="<?= $rt === 'marque' ? 'Ex. : Chaudière gaz' : 'Ex. : Chaudière gaz|Saunier Duval' ?>">
+              <?php [$catLbl, $catPh] = match ($rt) {
+                  'marque'   => ['Type d\'appareil', 'Ex. : Chaudière gaz'],
+                  'modele'   => ['Type d\'appareil|Marque', 'Ex. : Chaudière gaz|Saunier Duval'],
+                  'panne'    => ['Métier, ou métier|famille', 'Ex. : chauffage|Chaudière'],
+                  default    => ['Métier|famille', 'Ex. : chauffage|Chaudière'],
+              };
+              if ($rt === 'panne') $catSuggest = array_merge(array_keys($catsCfg), $catSuggest); ?>
+              <label><?= e($catLbl) ?> <span style="color:#ef4444">*</span></label>
+              <input type="text" name="category" class="d-input" list="ref-cats" required maxlength="120"
+                     placeholder="<?= e($catPh) ?>">
               <datalist id="ref-cats"><?php foreach ($catSuggest as $cs): ?><option value="<?= e($cs) ?>"><?php endforeach; ?></datalist>
             <?php endif; ?>
           </div>
