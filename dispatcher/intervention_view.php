@@ -615,13 +615,18 @@ function fmt_dur(int $mins): string {
             <?php endif; ?>
             <?php
             $photos = intervention_photo_paths($iv);
+            // Libellé et auteur de chaque photo (le renfort ajoute les siennes au même rapport).
+            $phInfo = [];
+            foreach ((array)(json_decode((string)($iv['tech_photos'] ?? '[]'), true) ?: []) as $ph) {
+                if (is_array($ph) && !empty($ph['path'])) $phInfo[(string)$ph['path']] = trim((string)($ph['type'] ?? '').(!empty($ph['by_name']) && !str_starts_with((string)($ph['type'] ?? ''), 'Photo de ') ? ' — '.$ph['by_name'].' (renfort)' : ''));
+            }
             if (!empty($photos)): ?>
             <div style="margin-top:1rem;">
               <div style="font-size:.75rem;font-weight:700;color:var(--d-t2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.6rem;">Photos (<?= count($photos) ?>)</div>
               <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
                 <?php foreach ($photos as $ph): ?>
-                  <a href="<?= e(asset_url($ph)) ?>" target="_blank">
-                    <img src="<?= e(asset_url($ph)) ?>" alt="Photo intervention" width="80" height="80"
+                  <a href="<?= e(asset_url($ph)) ?>" target="_blank" title="<?= e($phInfo[$ph] ?? '') ?>">
+                    <img src="<?= e(asset_url($ph)) ?>" alt="<?= e(($phInfo[$ph] ?? '') ?: 'Photo intervention') ?>" width="80" height="80"
                          style="width:80px;height:80px;object-fit:cover;border-radius:6px;border:1px solid var(--d-border);" loading="lazy">
                   </a>
                 <?php endforeach; ?>
