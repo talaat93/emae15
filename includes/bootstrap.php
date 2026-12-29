@@ -1433,6 +1433,22 @@ if (!file_exists($_mf77)) {
     unset($_me, $__sql);
 }
 unset($_mf77);
+// Auto-migration v15.78 — aide au technicien : photos jointes aux questions. Témoin posé après le travail.
+$_mf78 = __DIR__.'/../storage/.mig_v15_assist_photos';
+if (!file_exists($_mf78)) {
+    try { assist_table(); assist_add_photos_column(); @file_put_contents($_mf78, date('c')); } catch (Throwable $_me) {}
+    unset($_me);
+}
+unset($_mf78);
+// Auto-migration v15.79 — environ 30 prestations de chauffage : nouvelles lignes SANS PRIX (à définir
+// dans Tarifs), includes/price_grid_chauffage_seed.php. Seuls les codes absents sont ajoutés.
+$_mf79 = __DIR__.'/../storage/.mig_v15_grille_chauffage_30';
+if (!file_exists($_mf79)) {
+    try { price_grid_add_missing((array)require __DIR__.'/price_grid_chauffage_seed.php'); @file_put_contents($_mf79, date('c')); }
+    catch (Throwable $_me) { error_log('Migration grille chauffage : '.$_me->getMessage()); }
+    unset($_me);
+}
+unset($_mf79);
 // Contexte zone de l'admin — défini avant toute logique de page (traitements POST inclus)
 if (str_contains(str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? '')), '/admin/')) {
     boot_session();

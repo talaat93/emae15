@@ -22,6 +22,7 @@ function ta_icon(string $name): string
         'waze'   => '<path d="M19.5 11.2c0-4.3-3.6-7.7-8-7.7s-8 3.4-8 7.7c0 1.6.5 3 1.3 4.2-.5.9-1.3 1.6-2.3 1.9 1.4.9 3.2 1 4.8.5 1.2.6 2.6 1 4.2 1 4.4 0 8-3.4 8-7.6z"/><circle cx="9" cy="10" r=".9" fill="currentColor"/><circle cx="14" cy="10" r=".9" fill="currentColor"/><path d="M9 13.2c1.3 1.1 3.6 1.1 5 0"/><circle cx="8" cy="20" r="1.4"/><circle cx="16" cy="20" r="1.4"/>',
         'save'   => '<path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/>',
         'book'   => '<path d="M12 6.5C10 5 7 4.5 3 4.5v14c4 0 7 .5 9 2 2-1.5 5-2 9-2v-14c-4 0-7 .5-9 2zM12 6.5v14"/>',
+        'copy'   => '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
         'tool'   => '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.6 17.2a1.9 1.9 0 0 0 2.7 2.7l5.7-5.7a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.3-.4-.4-2.3z"/>',
     ];
     return '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
@@ -54,6 +55,11 @@ function ta_address(?string $street, ?string $postal, ?string $city): string
 function ta_route_url(string $address): string
 {
     return 'https://www.google.com/maps/dir/?api=1&destination='.rawurlencode($address);
+}
+/** Itinéraire dans Plans (Apple) : s'ouvre dans l'application sur iPhone. */
+function ta_apple_maps_url(string $address): string
+{
+    return 'https://maps.apple.com/?daddr='.rawurlencode($address);
 }
 function ta_waze_url(string $address): string
 {
