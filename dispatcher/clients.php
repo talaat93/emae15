@@ -99,11 +99,11 @@ $showForm = !empty($_GET['new']) || !empty($_POST['show_form']);
             </div>
             <div class="d-field">
               <label class="d-label">Code postal</label>
-              <input type="text" name="postal_code" class="d-input" placeholder="75001" value="<?= e($_POST['postal_code'] ?? '') ?>">
+              <input type="text" name="postal_code" id="cl-postal" class="d-input" placeholder="75001" inputmode="numeric" maxlength="5" data-cp-city="cl-city" data-cp-api="<?= e(url_for('dispatcher/api.php')) ?>" value="<?= e($_POST['postal_code'] ?? '') ?>">
             </div>
             <div class="d-field">
               <label class="d-label">Ville</label>
-              <input type="text" name="city" class="d-input" placeholder="Paris" value="<?= e($_POST['city'] ?? '') ?>">
+              <input type="text" name="city" id="cl-city" class="d-input" placeholder="Paris" data-cp-postal="cl-postal" value="<?= e($_POST['city'] ?? '') ?>">
             </div>
             <div class="d-field">
               <label class="d-label">Étage / Bât.</label>
