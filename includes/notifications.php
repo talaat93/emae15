@@ -281,7 +281,7 @@ function notif_iv_summary(array $iv): array
 }
 
 /** Une intervention vient d'être attribuée (ou réattribuée) à un technicien. */
-function notify_intervention_assigned(int $ivId): void
+function notify_intervention_assigned(int $ivId, bool $notifyClient = true): void
 {
     try {
         $iv = get_intervention_by_id($ivId);
@@ -316,7 +316,7 @@ function notify_intervention_assigned(int $ivId): void
         if (notif_enabled('notif_tech_sms') && !empty($tech['phone'])) {
             notif_sms((string)$tech['phone'], company_name().' : '.$title.' — '.$body);
         }
-        notify_client_scheduled($iv, $tech);
+        if ($notifyClient) notify_client_scheduled($iv, $tech);
     } catch (Throwable $e) { error_log('[EMAE notif] attribution #'.$ivId.' : '.$e->getMessage()); }
 }
 
