@@ -94,6 +94,7 @@ function newiv_photo_rules(): array
         ['climatisation', '', ['Photo de l\'unité extérieure', 'Photo de l\'unité intérieure', $plaque]],
         ['electricite', 'portail|porte|volet|interphone|visiophone|vmc|radiateur|s[eè]che|borne', ['Photo de l\'appareil en cause', 'Photo tableau électrique']],
         ['electricite', '', ['Photo tableau électrique']],
+        ['plomberie', 'évacuation|evacuation|regard|colonne|fosse', ['Photo avant intervention', 'Photo après intervention']],
         ['plomberie', 'chauffe|ballon|cumulus|bain', ['Photo du chauffe-eau', $plaque]],
         ['plomberie', '', ['Photo de la fuite ou de l\'équipement en cause']],
         ['debouchage', '', ['Photo avant intervention', 'Photo après intervention']],
@@ -119,4 +120,10 @@ function newiv_info_phrases(): array
             'Logement sans eau chaude', 'Personne âgée ou fragile dans le logement', 'Bébé ou enfant en bas âge dans le logement',
             'Appareil sous garantie', 'Contrat d\'entretien en cours', 'Dernier entretien il y a plus d\'un an',
             'Accès : clé chez le gardien', 'Le client sera absent : accès par un voisin'];
+}
+
+/** Corps de métier proposés à la création (les autres restent valables sur les anciennes fiches). */
+function newiv_trades(): array
+{
+    return ['electricite', 'plomberie', 'chauffage', 'climatisation', 'ascenseur'];
 }

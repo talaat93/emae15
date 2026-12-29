@@ -1472,6 +1472,16 @@ if (!file_exists($_mf81)) {
     unset($_me);
 }
 unset($_mf81);
+
+// v15.82 — Le débouchage devient une famille de la plomberie (includes/referentiel_v3_seed.php).
+$_mf82 = __DIR__.'/../storage/.mig_v15_debouchage_plomberie';
+if (!file_exists($_mf82)) {
+    // Rangé après les familles existantes (ordre 5000 et plus).
+    try { ref_seed_v2_db('referentiel_v3_seed.php', 5000); @file_put_contents($_mf82, date('c')); }
+    catch (Throwable $_me) { error_log('Migration débouchage : '.$_me->getMessage()); }
+    unset($_me);
+}
+unset($_mf82);
 // Contexte zone de l'admin — défini avant toute logique de page (traitements POST inclus)
 if (str_contains(str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? '')), '/admin/')) {
     boot_session();

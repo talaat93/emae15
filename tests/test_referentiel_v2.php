@@ -58,5 +58,12 @@ $keys = array_map(static fn($r) => $r[0].'#'.mb_strtolower($r[1].'#'.$r[2]), $ro
 check('lignes produites sans doublon', count($keys), count(array_unique($keys)));
 check('ref_types connaît les nouveaux niveaux', array_intersect(['famille', 'type_app', 'intitule'], array_keys(ref_types())), ['famille', 'type_app', 'intitule']);
 
+echo "\n5. Débouchage rangé dans la plomberie (livraison 28)\n";
+$v3 = ref_seed_v2_rows(require dirname(__DIR__).'/includes/referentiel_v3_seed.php');
+$r3 = ref_build(array_map(static fn($r) => ['type' => $r[0], 'category' => $r[1], 'label' => $r[2]], $v3));
+check('famille Débouchage en plomberie', $r3['famille']['plomberie'] ?? [], ['Débouchage']);
+check('types de débouchage', count($r3['type_app']['plomberie|Débouchage'] ?? []), 6);
+check('pannes et intitulés de débouchage', [count($r3['panne']['plomberie|Débouchage'] ?? []) > 5, in_array('Hydrocurage', $r3['intitule']['plomberie|Débouchage'] ?? [], true)], [true, true]);
+
 echo "\n".($fail === 0 ? "TOUTES LES $pass ASSERTIONS PASSENT" : "$fail ÉCHEC(S) sur ".($pass + $fail))."\n";
 exit($fail === 0 ? 0 : 1);
