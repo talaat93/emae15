@@ -74,16 +74,16 @@ function ref_seed_v2_rows(array $seed): array
  * Ajoute à preset_items les éléments de la base complète qui n'y sont pas encore (actifs ou
  * retirés : un élément supprimé par le dispatcher n'est pas remis). Renvoie le nombre d'ajouts.
  */
-function ref_seed_v2_db(): int
+function ref_seed_v2_db(string $file = 'referentiel_v2_seed.php', int $order = 1000): int
 {
-    $rows = ref_seed_v2_rows(require __DIR__.'/referentiel_v2_seed.php');
+    $rows = ref_seed_v2_rows(require __DIR__.'/'.basename($file));
     $have = [];
     try {
         foreach (db_fetch_all('SELECT type, category, label FROM preset_items') as $r) {
             $have[$r['type'].'#'.mb_strtolower(trim((string)$r['category']).'#'.trim((string)$r['label']), 'UTF-8')] = true;
         }
     } catch (Throwable $e) { return 0; }
-    $n = 0; $order = 1000;
+    $n = 0;
     foreach ($rows as [$t, $c, $l]) {
         if (isset($have[$t.'#'.mb_strtolower($c.'#'.$l, 'UTF-8')])) continue;
         try { db_execute('INSERT INTO preset_items (type, category, label, sort_order) VALUES (?,?,?,?)', [$t, $c, $l, $order += 10]); $n++; }
@@ -167,12 +167,13 @@ function ref_installation_label(string $equip, string $brand, string $model): st
 }
 
 /**
- * Choix en cascade de l'appareil : famille → type → marque → modèle, puis types de panne de la
- * famille (un clic les ajoute). Options : cat = id du champ métier, install = id du champ
- * « Type d'installation » (rempli « Type · Marque · Modèle »), fault = id du champ panne,
+ * Choix de l'appareil, étape par étape : famille (pastilles), type d'appareil (pastilles), puis
+ * marque et modèle en barres de recherche avec suggestions (« V » → Viessmann, Vaillant…), puis
+ * types de panne de la famille (un clic les ajoute). Chaque étape n'apparaît qu'une fois la
+ * précédente choisie. Options : cat = id du champ métier, install = id du champ « Type
+ * d'installation » (rempli « Type · Marque · Modèle »), fault = id du champ panne,
  * fault_mode = 'append' (zone de texte) ou 'set' (champ court).
- * Émet l'événement « refchange » (detail : cat, fam, type, brand, model) et expose les listes
- * dans window.EMAE_REF pour les autres éléments de la page (intitulés, suggestions).
+ * Émet « refchange » (detail : cat, fam, type, brand, model) ; les listes sont dans window.EMAE_REF.
  */
 function ref_picker_html(array $o): string
 {
@@ -185,28 +186,47 @@ function ref_picker_html(array $o): string
     $uid = 'ref'.substr(md5((string)($o['install'] ?? '').(string)($o['fault'] ?? '')), 0, 6);
     ob_start(); ?>
 <div class="ref-picker" id="<?= $uid ?>">
-  <div class="ref-row">
-    <label>Famille<select class="d-input" data-r="fam"><option value="">—</option></select></label>
-    <label>Type d'appareil<select class="d-input" data-r="equip"><option value="">—</option></select></label>
-    <label>Marque<select class="d-input" data-r="brand"><option value="">—</option></select></label>
-    <label>Modèle<input class="d-input" data-r="model" list="<?= $uid ?>-models" placeholder="Choisir ou écrire"><datalist id="<?= $uid ?>-models"></datalist></label>
+  <input type="hidden" data-r="fam"><input type="hidden" data-r="equip">
+  <div class="ref-wait" data-s="wait">Choisissez d'abord le corps de métier.</div>
+  <div class="ref-step" data-s="fam" hidden><div class="ref-k">Famille</div><div class="ref-pills" data-r="fam-pills" role="radiogroup" aria-label="Famille"></div></div>
+  <div class="ref-step" data-s="type" hidden><div class="ref-k">Type d'appareil</div><div class="ref-pills" data-r="type-pills" role="radiogroup" aria-label="Type d'appareil"></div></div>
+  <div class="ref-step ref-duo" data-s="brand" hidden>
+    <label class="ref-field"><span class="ref-k">Marque</span>
+      <span class="ref-combo"><input type="text" class="d-input" data-r="brand" placeholder="Tapez les premières lettres…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"><ul class="ref-sugg" hidden role="listbox"></ul></span></label>
+    <label class="ref-field" data-s="model" hidden><span class="ref-k">Modèle</span>
+      <span class="ref-combo"><input type="text" class="d-input" data-r="model" placeholder="Tapez ou choisissez…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"><ul class="ref-sugg" hidden role="listbox"></ul></span></label>
   </div>
-  <div class="ref-pannes-k">Types de panne fréquents <small>(un clic pour l'ajouter)</small></div>
-  <div class="ref-pannes" data-r="pannes"><span class="ref-empty">Choisissez d'abord le métier.</span></div>
+  <div class="ref-step" data-s="pannes" hidden>
+    <div class="ref-k">Types de panne fréquents <small>(un clic pour l'ajouter)</small></div>
+    <div class="ref-pannes" data-r="pannes"></div>
+  </div>
 </div>
 <style>
-.ref-picker { background: var(--d-card-2, #f6f8fb); border: 1px solid var(--d-border, #e4e8ee); border-radius: 8px; padding: .75rem; margin-bottom: 1rem; }
-.ref-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem .75rem; }
-.ref-row label { display: flex; flex-direction: column; gap: .25rem; font-size: .76rem; font-weight: 600; color: var(--d-t2, #5a6a82); }
-.ref-row label[hidden] { display: none; }
-.ref-row select, .ref-row input { width: 100%; font-size: .85rem; }
-.ref-pannes-k { font-size: .76rem; font-weight: 600; color: var(--d-t2, #5a6a82); margin: .7rem 0 .35rem; }
-.ref-pannes-k small { font-weight: 400; }
+.ref-picker { background: #fff; border: 1px solid #e5e5ea; border-radius: 14px; padding: .9rem 1rem; margin-bottom: 1rem; }
+.ref-wait { font-size: .85rem; color: #8e8e93; }
+.ref-step { margin-top: .85rem; } .ref-step:first-of-type, .ref-wait + .ref-step { margin-top: 0; }
+.ref-step[hidden], .ref-field[hidden], .ref-wait[hidden] { display: none; }
+.ref-k { display: block; font-size: .74rem; font-weight: 600; letter-spacing: .02em; color: #6e6e73; margin-bottom: .45rem; }
+.ref-k small { font-weight: 400; }
+.ref-pills { display: flex; flex-wrap: wrap; gap: .45rem; }
+.ref-pills button { border: 1px solid #e5e5ea; background: #f5f5f7; color: #1d1d1f; border-radius: 999px; padding: .5rem .95rem; font: inherit; font-size: .88rem; font-weight: 500; cursor: pointer; transition: background .15s, border-color .15s; }
+.ref-pills button:hover { background: #ebebf0; }
+.ref-pills button[aria-checked="true"] { background: #1d1d1f; border-color: #1d1d1f; color: #fff; }
+.ref-pills button:focus-visible { outline: 2px solid #0a84ff; outline-offset: 2px; }
+.ref-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.ref-field { display: block; margin: 0; }
+.ref-combo { position: relative; display: block; }
+.ref-combo input { width: 100%; border-radius: 10px; }
+.ref-sugg { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 70; margin: 0; padding: .3rem; list-style: none; background: rgba(255,255,255,.98); border: 1px solid #e5e5ea; border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.12); max-height: 280px; overflow-y: auto; }
+.ref-sugg li { padding: .5rem .65rem; border-radius: 8px; font-size: .88rem; color: #1d1d1f; cursor: pointer; }
+.ref-sugg li b { font-weight: 700; }
+.ref-sugg li.on, .ref-sugg li:hover { background: #f2f2f7; }
+.ref-sugg li.ref-h { font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: #8e8e93; cursor: default; background: none; padding: .45rem .65rem .2rem; }
 .ref-pannes { display: flex; flex-wrap: wrap; gap: .35rem; }
-.ref-pannes button { border: 1px solid rgba(240,123,29,.35); background: #fff; color: var(--d-t1, #17223b); border-radius: 99px; padding: .25rem .65rem; font-size: .8rem; cursor: pointer; }
-.ref-pannes button:hover, .ref-pannes button.on { background: rgba(240,123,29,.12); }
-.ref-empty { font-size: .8rem; color: var(--d-t3, #8c99ad); }
-@media (max-width: 640px) { .ref-row { grid-template-columns: 1fr; } }
+.ref-pannes button { border: 1px solid #e5e5ea; background: #fff; color: #1d1d1f; border-radius: 999px; padding: .3rem .75rem; font-size: .82rem; cursor: pointer; }
+.ref-pannes button:hover { background: #f5f5f7; }
+.ref-pannes button.on { background: #fff4ea; border-color: #f7c79f; }
+@media (max-width: 640px) { .ref-duo { grid-template-columns: 1fr; } .ref-pills { gap: .35rem; } .ref-pills button { padding: .38rem .75rem; font-size: .82rem; } .ref-picker { padding: .75rem; } }
 </style>
 <script>
 // Lancé une fois la page chargée : les champs à remplir sont placés après ce sélecteur.
@@ -215,58 +235,70 @@ document.addEventListener('DOMContentLoaded', function () {
   window.EMAE_REF = REF;
   var OTHER = '__autres';
   var q = function (r) { return box.querySelector('[data-r="' + r + '"]'); };
+  var st = function (s) { return box.querySelector('[data-s="' + s + '"]'); };
   var cat = document.getElementById(CFG.cat), inst = document.getElementById(CFG.install), fault = document.getElementById(CFG.fault);
-  var fa = q('fam'), eq = q('equip'), br = q('brand'), mo = q('model'), dl = document.getElementById(<?= json_encode($uid.'-models') ?>), pa = q('pannes');
-  function fill(sel, items, keep, labels) {
-    var v = keep !== undefined ? keep : sel.value; sel.innerHTML = '<option value="">—</option>';
-    items.forEach(function (l) { var o = document.createElement('option'); o.value = l; o.textContent = (labels && labels[l]) || l; sel.appendChild(o); });
-    sel.value = (v && items.indexOf(v) >= 0) ? v : '';
-  }
+  var fa = q('fam'), eq = q('equip'), br = q('brand'), mo = q('model');
+  var norm = function (s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); };
   var c = function () { return cat ? cat.value : ''; };
-  function allEquip() { var s = []; Object.keys(REF.equipement).forEach(function (k) { REF.equipement[k].forEach(function (l) { if (s.indexOf(l) < 0) s.push(l); }); }); return s; }
   function famsOf(m) { return REF.famille[m] || []; }
-  function typesOf(m, f) {
-    if (f === OTHER) return leftovers(m);
-    if (f) return REF.type_app[m + '|' + f] || [];
-    var s = [];
-    famsOf(m).forEach(function (x) { (REF.type_app[m + '|' + x] || []).forEach(function (t) { if (s.indexOf(t) < 0) s.push(t); }); });
-    leftovers(m).forEach(function (t) { if (s.indexOf(t) < 0) s.push(t); });
-    return s.length ? s : (REF.equipement[m] || allEquip());
-  }
-  // Appareils du métier rangés dans aucune famille (ajoutés à la main dans « Listes prédéfinies »).
   function leftovers(m) {
     var inFam = []; famsOf(m).forEach(function (x) { inFam = inFam.concat(REF.type_app[m + '|' + x] || []); });
     return (REF.equipement[m] || []).filter(function (t) { return inFam.indexOf(t) < 0; });
+  }
+  function typesOf(m, f) {
+    if (f === OTHER) return leftovers(m);
+    if (f) return REF.type_app[m + '|' + f] || [];
+    return famsOf(m).length ? [] : (REF.equipement[m] || []);
   }
   function famOfType(m, t) {
     var f = famsOf(m).filter(function (x) { return (REF.type_app[m + '|' + x] || []).indexOf(t) >= 0; })[0];
     return f || (leftovers(m).indexOf(t) >= 0 && famsOf(m).length ? OTHER : '');
   }
-  function emit() {
-    box.dispatchEvent(new CustomEvent('refchange', { bubbles: true, detail: { cat: c(), fam: fa.value === OTHER ? '' : fa.value, type: eq.value, brand: br.value, model: mo.value.trim() } }));
+  function setHidden(el, v) { if (el.value === v) return; el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }
+  function pills(holder, items, current, labels, onPick) {
+    holder.innerHTML = '';
+    items.forEach(function (v) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = (labels && labels[v]) || v;
+      b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', v === current ? 'true' : 'false');
+      b.addEventListener('click', function () { onPick(v); });
+      holder.appendChild(b);
+    });
   }
-  function onCat() {
+  function emit() {
+    box.dispatchEvent(new CustomEvent('refchange', { bubbles: true, detail: { cat: c(), fam: fa.value === OTHER ? '' : fa.value, type: eq.value, brand: br.value.trim(), model: mo.value.trim() } }));
+  }
+  function compose() {
+    if (!inst) return;
+    var v = eq.value ? [eq.value, br.value.trim(), mo.value.trim()].filter(Boolean).join(' · ') : '';
+    if (inst.value !== v) { inst.value = v; inst.dispatchEvent(new Event('change', { bubbles: true })); }
+  }
+  /* Affichage : chaque étape n'apparaît qu'une fois la précédente choisie. */
+  function render() {
     var m = c(), fams = famsOf(m).slice(), labels = {};
     if (fams.length && leftovers(m).length) { fams.push(OTHER); labels[OTHER] = 'Autres appareils'; }
-    fill(fa, fams, undefined, labels);
-    fa.closest('label').hidden = !fams.length;
-    onFam(true);
-  }
-  function onFam(keepType) {
-    fill(eq, typesOf(c(), fa.value), keepType ? eq.value : '');
-    onEquip(); pannes();
-  }
-  function onEquip() { fill(br, REF.marque[eq.value] || []); onBrand(); }
-  function onBrand() {
-    dl.innerHTML = '';
-    (REF.modele[eq.value + '|' + br.value] || []).forEach(function (l) { var o = document.createElement('option'); o.value = l; dl.appendChild(o); });
-    mo.placeholder = dl.children.length ? 'Choisir (' + dl.children.length + ') ou écrire' : 'Écrire le modèle';
+    st('wait').hidden = !!m;
+    st('fam').hidden = !m || !fams.length;
+    pills(q('fam-pills'), fams, fa.value, labels, function (v) {
+      if (fa.value !== v) { setHidden(fa, v); setHidden(eq, ''); br.value = ''; mo.value = ''; compose(); }
+      render(); emit();
+    });
+    var types = typesOf(m, fa.value);
+    st('type').hidden = !m || !types.length;
+    pills(q('type-pills'), types, eq.value, null, function (v) {
+      if (eq.value !== v) { setHidden(eq, v); br.value = ''; mo.value = ''; compose(); }
+      render(); emit();
+      setTimeout(function () { br.focus(); }, 0);
+    });
+    st('brand').hidden = !eq.value;
+    st('model').hidden = !eq.value || !br.value.trim();
+    pannes();
   }
   function pannes() {
     var m = c(), f = fa.value && fa.value !== OTHER ? fa.value : '';
     var list = (f && REF.panne[m + '|' + f]) || REF.panne[m] || [];
+    var pa = q('pannes');
+    st('pannes').hidden = !m || !list.length;
     pa.innerHTML = '';
-    if (!list.length) { pa.innerHTML = '<span class="ref-empty">' + (m ? 'Aucune panne listée pour ce métier (à ajouter dans Listes prédéfinies).' : 'Choisissez d\'abord le métier.') + '</span>'; return; }
     list.forEach(function (l) {
       var b = document.createElement('button'); b.type = 'button'; b.textContent = l;
       if (fault && fault.value.indexOf(l) >= 0) b.classList.add('on');
@@ -279,35 +311,73 @@ document.addEventListener('DOMContentLoaded', function () {
       pa.appendChild(b);
     });
   }
-  function compose() {
-    if (!inst) return;
-    inst.value = eq.value ? [eq.value, br.value, mo.value.trim()].filter(Boolean).join(' · ') : '';
-    inst.dispatchEvent(new Event('change', { bubbles: true }));
+  /* Barres de recherche avec suggestions (marque, modèle). */
+  function combo(input, source, onSet) {
+    var list = input.parentNode.querySelector('.ref-sugg'), items = [], cur = -1;
+    function close() { list.hidden = true; cur = -1; input.setAttribute('aria-expanded', 'false'); }
+    function show() {
+      var qv = norm(input.value), groups = source(), rows = [];
+      items = [];
+      groups.forEach(function (g) {
+        var hits = g.items.filter(function (x) { var n = norm(x); return !qv || n.indexOf(qv) === 0 || n.split(' ').some(function (w) { return w.indexOf(qv) === 0; }); });
+        hits = hits.filter(function (x) { return items.indexOf(x) < 0; }).slice(0, g.max || 12);
+        if (!hits.length) return;
+        if (g.title) rows.push({ h: g.title });
+        hits.forEach(function (x) { items.push(x); rows.push({ v: x }); });
+      });
+      list.innerHTML = '';
+      if (!items.length) { close(); return; }
+      cur = qv ? 0 : -1;
+      rows.forEach(function (r) {
+        var li = document.createElement('li');
+        if (r.h) { li.className = 'ref-h'; li.textContent = r.h; list.appendChild(li); return; }
+        var i = items.indexOf(r.v), n = norm(r.v);
+        li.setAttribute('role', 'option');
+        if (qv && n.indexOf(qv) === 0 && r.v.length >= qv.length) { var bb = document.createElement('b'); bb.textContent = r.v.slice(0, qv.length); li.appendChild(bb); li.appendChild(document.createTextNode(r.v.slice(qv.length))); }
+        else li.textContent = r.v;
+        if (i === cur) li.className = 'on';
+        li.addEventListener('mousedown', function (e) { e.preventDefault(); pick(r.v); });
+        list.appendChild(li);
+      });
+      list.hidden = false; input.setAttribute('aria-expanded', 'true');
+    }
+    function mark() { var lis = list.querySelectorAll('li[role=option]'); lis.forEach(function (li, i) { li.classList.toggle('on', i === cur); }); }
+    function pick(v) { input.value = v; close(); onSet(); }
+    input.addEventListener('focus', show);
+    input.addEventListener('input', function () { show(); onSet(true); });
+    input.addEventListener('blur', function () { setTimeout(close, 120); });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && (list.hidden || cur < 0)) { e.preventDefault(); close(); return; }   // jamais d'envoi du formulaire depuis ce champ
+      if (list.hidden || !items.length) return;
+      if (e.key === 'ArrowDown') { cur = Math.min(items.length - 1, cur + 1); mark(); e.preventDefault(); }
+      else if (e.key === 'ArrowUp') { cur = Math.max(0, cur - 1); mark(); e.preventDefault(); }
+      else if (e.key === 'Enter' && cur >= 0) { pick(items[cur]); e.preventDefault(); }
+      else if (e.key === 'Escape') close();
+    });
   }
+  function allBrands() { var s = []; Object.keys(REF.marque).forEach(function (k) { REF.marque[k].forEach(function (b) { if (s.indexOf(b) < 0) s.push(b); }); }); return s.sort(function (a, b) { return a.localeCompare(b, 'fr'); }); }
+  combo(br, function () {
+    return [{ title: 'Marques pour ' + (eq.value || 'cet appareil'), items: REF.marque[eq.value] || [], max: 30 }, { title: 'Autres marques', items: allBrands(), max: 8 }];
+  }, function (typing) {
+    var had = !st('model').hidden;
+    if (!typing) mo.value = '';
+    st('model').hidden = !br.value.trim();
+    compose(); emit();
+    if (!typing && !had && br.value.trim()) setTimeout(function () { mo.focus(); }, 0);
+  });
+  combo(mo, function () { return [{ items: REF.modele[eq.value + '|' + br.value.trim()] || [], max: 30 }]; }, function () { compose(); emit(); });
+
   // Reprend une installation déjà saisie (« Type · Marque · Modèle »).
   function restore() {
     if (!inst || !inst.value) return;
     var p = inst.value.split(' · ');
     if (!p[0]) return;
     var f = famOfType(c(), p[0]);
-    if (f) { fa.value = f; }
-    fill(eq, typesOf(c(), fa.value), p[0]);
-    if (eq.value !== p[0]) return;
-    fill(br, REF.marque[eq.value] || [], p[1] || ''); onBrand(); if (p[2]) mo.value = p[2];
-    pannes();
+    fa.value = f; eq.value = p[0]; br.value = p[1] || ''; mo.value = p[2] || '';
   }
-  if (cat) cat.addEventListener('change', function () { onCat(); emit(); });
-  fa.addEventListener('change', function () { onFam(false); compose(); emit(); });
-  eq.addEventListener('change', function () {
-    // Type choisi sans famille : la famille se met toute seule.
-    if (!fa.value && eq.value) { var f = famOfType(c(), eq.value); if (f) { fa.value = f; pannes(); } }
-    onEquip(); mo.value = ''; compose(); emit();
-  });
-  br.addEventListener('change', function () { onBrand(); mo.value = ''; compose(); emit(); });
-  mo.addEventListener('input', function () { compose(); emit(); });
-  onCat(); restore(); emit();
-  // Recherche dans les listes longues (marques…), qui suit les choix de la cascade.
-  if (window.emaeSelectRecherche) [fa, eq, br].forEach(function (s) { window.emaeSelectRecherche(s); });
+  if (cat) cat.addEventListener('change', function () { setHidden(fa, ''); setHidden(eq, ''); br.value = ''; mo.value = ''; compose(); render(); emit(); });
+  restore(); render(); emit();
+  box.refRestore = function () { restore(); render(); emit(); };
 });
 </script>
 <?php

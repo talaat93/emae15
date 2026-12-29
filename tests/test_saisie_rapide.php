@@ -41,6 +41,8 @@ check('électricité, portail : appareil + tableau', newiv_photos_for('electrici
 check('chauffe-eau', newiv_photos_for('plomberie', 'Chauffe-eau électrique'), ['Photo du chauffe-eau', 'Photo plaque signalétique']);
 check('chauffage sans appareil : appareil + plaque', newiv_photos_for('chauffage', ''), ['Photo de l\'appareil (chaudière ou PAC)', 'Photo plaque signalétique']);
 check('métier sans règle : rien', newiv_photos_for('renovation', ''), []);
+check('débouchage (plomberie) : avant / après', newiv_photos_for('plomberie', 'Évacuation WC'), ['Photo avant intervention', 'Photo après intervention']);
+check('5 corps de métier proposés', newiv_trades(), ['electricite', 'plomberie', 'chauffage', 'climatisation', 'ascenseur']);
 
 echo "\n".($fail === 0 ? "TOUTES LES $pass ASSERTIONS PASSENT" : "$fail ÉCHEC(S) sur ".($pass + $fail))."\n";
 exit($fail === 0 ? 0 : 1);

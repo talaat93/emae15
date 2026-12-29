@@ -16,6 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     // Vérifié avant tout : un client ne doit pas être créé si le formulaire est refusé.
     if (trim((string)($_POST['category'] ?? '')) === '') $errors[] = 'Choisissez la catégorie de l\'intervention.';
+    elseif (!in_array((string)$_POST['category'], newiv_trades(), true)) $errors[] = 'Corps de métier inconnu.';
 
     $clientMode = trim((string)($_POST['client_mode'] ?? 'new'));
 
@@ -151,7 +152,7 @@ foreach ((array)($post['est_code'] ?? []) as $k => $c) if (trim((string)$c) !== 
   <a href="<?= e(url_for('dispatcher/interventions.php')) ?>" class="d-btn d-btn--secondary d-btn--sm">← Retour</a>
 </div>
 
-<div class="d-content">
+<div class="d-content ni-page">
 
 <?php if (!empty($errors)): ?>
   <div class="d-flash d-flash--error" style="margin-bottom:1.25rem;">
@@ -289,16 +290,18 @@ foreach ((array)($post['est_code'] ?? []) as $k => $c) if (trim((string)$c) !== 
     <div class="d-card-body">
       <?php $catSel = (string)($post['category'] ?? ''); ?>
       <div class="ni-field-k">Corps de métier <span class="req-star">*</span></div>
+      <?php $trades = array_intersect_key($catsCfg, array_flip(newiv_trades())); ?>
       <div class="ni-trades" role="radiogroup" aria-label="Corps de métier">
-        <?php foreach ($catsCfg as $ck => $cv): ?>
+        <?php foreach ($trades as $ck => $cv): ?>
           <button type="button" class="ni-trade<?= $catSel === $ck ? ' on' : '' ?>" data-cat="<?= e($ck) ?>" role="radio" aria-checked="<?= $catSel === $ck ? 'true' : 'false' ?>">
-            <span class="ni-trade-dot" style="background:<?= e($cv['color']) ?>;"></span><?= e($cv['label']) ?>
+            <img src="<?= e(asset_url('assets/img/metiers/'.$ck.'.png')) ?>" alt="" width="56" height="56" loading="lazy">
+            <span><?= e($cv['label']) ?></span>
           </button>
         <?php endforeach; ?>
       </div>
       <select name="category" id="category-select" class="ni-hidden" tabindex="-1" aria-hidden="true">
         <option value=""></option>
-        <?php foreach ($catsCfg as $ck => $cv): ?><option value="<?= e($ck) ?>" <?= $catSel === $ck ? 'selected' : '' ?>><?= e($cv['label']) ?></option><?php endforeach; ?>
+        <?php foreach ($trades as $ck => $cv): ?><option value="<?= e($ck) ?>" <?= $catSel === $ck ? 'selected' : '' ?>><?= e($cv['label']) ?></option><?php endforeach; ?>
       </select>
 
       <?php $kindSel = (string)($post['request_kind'] ?? 'depannage'); ?>
@@ -1005,6 +1008,27 @@ foreach ((array)($post['est_code'] ?? []) as $k => $c) if (trim((string)$c) !== 
 
 <script src="<?= e(asset_url('assets/js/suggest.js')) ?>"></script>
 <style>
+/* Style épuré (façon Apple), limité à cette page. */
+.ni-page { background:#f5f5f7; font-family:-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif; color:#1d1d1f; }
+.ni-page .d-card { border:none; border-radius:20px; box-shadow:0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.04); }
+.ni-page .d-card-head { border-bottom:none; padding-bottom:0; }
+.ni-page .d-card-title { font-size:1.15rem; font-weight:700; letter-spacing:-.01em; color:#1d1d1f; }
+.ni-page input:not([type=checkbox]):not([type=radio]), .ni-page select, .ni-page textarea { border-radius:10px; border-color:#d2d2d7; background:#fff; }
+.ni-page input:focus, .ni-page select:focus, .ni-page textarea:focus { border-color:#0a84ff; box-shadow:0 0 0 3px rgba(10,132,255,.18); outline:none; }
+.ni-page .d-field label, .ni-page .ni-field-k { color:#6e6e73; font-weight:600; text-transform:none; letter-spacing:0; }
+.ni-page .ni-num { background:#1d1d1f; }
+.ni-page .ni-steps { background:rgba(245,245,247,.85); backdrop-filter:saturate(180%) blur(16px); -webkit-backdrop-filter:saturate(180%) blur(16px); }
+.ni-page .ni-stepnav { border:none; background:transparent; color:#6e6e73; }
+.ni-page .ni-stepnav.current { background:#fff; color:#1d1d1f; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+.ni-page .ni-progress div { background:#1d1d1f; }
+.ni-page .ni-chip span { background:#f5f5f7; border-color:transparent; }
+.ni-page .ni-chip input:checked + span { background:#1d1d1f; border-color:#1d1d1f; }
+.ni-page .ni-level span { border:1px solid #e5e5ea; border-left-width:4px; border-radius:14px; }
+.ni-page .ni-auto, .ni-page .ni-est { background:#f5f5f7; border-radius:14px; }
+.ni-page .ni-sum { border:none; border-radius:20px; box-shadow:0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06); }
+.ni-page .d-btn--primary { border-radius:999px; }
+.ni-page .cm-switch { background:#f5f5f7; border:none; border-radius:12px; }
+.ni-page .cm-opt input:checked + span { background:#fff; color:#1d1d1f; box-shadow:0 1px 3px rgba(0,0,0,.1); }
 .ni-hidden { position:absolute !important; width:1px; height:1px; opacity:0; pointer-events:none; }
 .ni-steps { position:sticky; top:0; z-index:20; display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; background:var(--d-bg, #f4f5f7); padding:.55rem 0 .7rem; margin-bottom:.4rem; }
 .ni-stepnav { display:inline-flex; align-items:center; gap:.45rem; padding:.4rem .8rem .4rem .45rem; border-radius:99px; border:1px solid var(--d-border); background:#fff; color:var(--d-t2); font-size:.84rem; font-weight:600; text-decoration:none; }
@@ -1032,11 +1056,12 @@ foreach ((array)($post['est_code'] ?? []) as $k => $c) if (trim((string)$c) !== 
 .ni-chip span { display:block; padding:.45rem .85rem; border:1px solid var(--d-border); border-radius:99px; background:#fff; font-size:.85rem; font-weight:500; color:var(--d-t1); }
 .ni-chip input:checked + span { background:var(--d-navy, #16243f); border-color:var(--d-navy, #16243f); color:#fff; }
 .ni-chip input:focus-visible + span, .ni-level input:focus-visible + span { outline:2px solid #F07B1D; outline-offset:2px; }
-.ni-trades { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:.5rem; }
-.ni-trade { display:flex; align-items:center; gap:.55rem; padding:.75rem .85rem; border:1px solid var(--d-border); border-radius:10px; background:#fff; font-size:.9rem; font-weight:600; color:var(--d-t1); cursor:pointer; text-align:left; }
-.ni-trade:hover { border-color:var(--d-border-2, #c9d1dc); }
-.ni-trade.on { background:var(--d-navy, #16243f); border-color:var(--d-navy, #16243f); color:#fff; }
-.ni-trade-dot { width:12px; height:12px; border-radius:50%; flex-shrink:0; }
+.ni-trades { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:.75rem; }
+.ni-trade { display:flex; flex-direction:column; align-items:center; gap:.55rem; padding:1rem .5rem .85rem; border:1px solid transparent; border-radius:18px; background:#f5f5f7; font:inherit; font-size:.86rem; font-weight:600; color:#1d1d1f; cursor:pointer; transition:transform .15s, background .15s, box-shadow .15s; }
+.ni-trade img { width:56px; height:56px; border-radius:13px; box-shadow:0 4px 12px rgba(0,0,0,.12); }
+.ni-trade:hover { background:#ebebf0; transform:translateY(-1px); }
+.ni-trade.on { background:#fff; border-color:#1d1d1f; box-shadow:0 6px 20px rgba(0,0,0,.08); }
+.ni-trade:focus-visible { outline:2px solid #0a84ff; outline-offset:2px; }
 .ni-levels { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:.5rem; }
 .ni-level { margin:0; cursor:pointer; }
 .ni-level input { position:absolute; opacity:0; pointer-events:none; }
@@ -1064,18 +1089,23 @@ foreach ((array)($post['est_code'] ?? []) as $k => $c) if (trim((string)$c) !== 
 .ni-history a { display:flex; justify-content:space-between; gap:.6rem; padding:.25rem 0; color:var(--d-t1); text-decoration:none; border-top:1px solid var(--d-border); }
 .ni-history a:first-of-type { border-top:none; }
 .ni-history a span:last-child { color:var(--d-t2); white-space:nowrap; }
-.ni-techs { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:.5rem; margin-bottom:.9rem; }
-.ni-tech { border:1px solid var(--d-border); border-radius:10px; padding:.7rem .8rem; background:#fff; display:flex; flex-direction:column; gap:.35rem; }
-.ni-tech.best { border-color:#F07B1D; box-shadow:0 0 0 1px #F07B1D inset; }
-.ni-tech.sel { background:rgba(240,123,29,.06); }
-.ni-tech-h { display:flex; align-items:center; gap:.55rem; }
-.ni-av { width:34px; height:34px; border-radius:50%; background:var(--d-navy, #16243f); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; flex-shrink:0; }
-.ni-tech-n { font-weight:700; color:var(--d-t1); flex:1; min-width:0; }
-.ni-badge { font-size:.7rem; font-weight:700; padding:.15rem .5rem; border-radius:99px; white-space:nowrap; }
-.ni-badge.ok { background:#dcfce7; color:#166534; } .ni-badge.busy { background:#fef3c7; color:#92400e; } .ni-badge.best { background:#F07B1D; color:#fff; } .ni-badge.off { background:#fee2e2; color:#991b1b; }
-.ni-tech-r { font-size:.78rem; color:var(--d-t2); }
-.ni-tech-b { display:flex; gap:.4rem; }
-.ni-tech-b button { font-size:.78rem; padding:.3rem .6rem; }
+.ni-techs { display:flex; flex-direction:column; border:1px solid #e5e5ea; border-radius:14px; overflow:hidden; margin-bottom:.9rem; max-height:300px; overflow-y:auto; background:#fff; }
+.ni-tech { display:flex; align-items:center; gap:.65rem; padding:.5rem .75rem; border-top:1px solid #f0f0f3; }
+.ni-tech:first-child { border-top:none; }
+.ni-tech.best { background:#fffaf5; }
+.ni-tech.sel, .ni-tech.sel2 { background:#f2f7ff; }
+.ni-tech.off { opacity:.6; }
+.ni-tech .ni-av { width:30px; height:30px; font-size:.8rem; }
+.ni-tech-main { flex:1; min-width:0; display:flex; flex-direction:column; }
+.ni-tech-n { font-weight:600; font-size:.88rem; color:#1d1d1f; display:flex; align-items:center; gap:.35rem; flex-wrap:wrap; }
+.ni-tech-r { font-size:.74rem; color:#86868b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ni-tech-b { display:flex; gap:.3rem; flex-shrink:0; }
+.ni-av { width:34px; height:34px; border-radius:50%; background:#1d1d1f; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-weight:700; flex-shrink:0; }
+.ni-badge { font-size:.68rem; font-weight:600; padding:.12rem .5rem; border-radius:99px; white-space:nowrap; }
+.ni-badge.ok { background:#e8f8ee; color:#1a7f37; } .ni-badge.busy { background:#fff4e0; color:#9a5b00; } .ni-badge.best { background:#fff0e3; color:#c25a00; } .ni-badge.off { background:#f2f2f7; color:#6e6e73; }
+.ni-mini { border:none; background:#1d1d1f; color:#fff; border-radius:999px; padding:.3rem .7rem; font:inherit; font-size:.76rem; font-weight:600; cursor:pointer; }
+.ni-mini.ghost { background:#f2f2f7; color:#1d1d1f; }
+.ni-mini:hover { opacity:.85; }
 .ni-empty { font-size:.84rem; color:var(--d-t2); }
 .ni-draft[hidden] { display:none; }
 .ni-photo-note { font-size:.78rem; color:#166534; margin:-.3rem 0 .6rem; } .ni-photo-note[hidden] { display:none; }
@@ -1085,9 +1115,11 @@ foreach ((array)($post['est_code'] ?? []) as $k => $c) if (trim((string)$c) !== 
 .ni-draft { background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:.6rem .9rem; margin-bottom:1rem; font-size:.86rem; display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
 @media (max-width: 1100px) { .ni-layout { grid-template-columns:minmax(0,1fr); } .ni-side { position:static; order:2; } }
 @media (max-width: 640px) {
+  .ni-page .ni-chip span { padding:.38rem .75rem; font-size:.82rem; }
   .ni-stepl { display:none; } .ni-stepnav { padding:.35rem; }
   .ni-levels { grid-template-columns:1fr; }
-  .ni-trades { grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .ni-trades { grid-template-columns:repeat(3, minmax(0,1fr)); gap:.5rem; } .ni-trade img { width:46px; height:46px; }
+  .ni-tech-r { white-space:normal; }
 }
 </style>
 <script>
@@ -1124,7 +1156,8 @@ foreach ((array)($post['est_code'] ?? []) as $k => $c) if (trim((string)$c) !== 
 
   /* Étape 3 : prestations prévues, filtrées par métier (+ communes). */
   var rowsBox = $('est-rows');
-  function gridFor(cat) { return GRID.filter(function (g) { return !cat || g.cat === cat || g.cat === 'commun'; }); }
+  // Le débouchage fait partie de la plomberie : ses prestations y sont proposées.
+  function gridFor(cat) { return GRID.filter(function (g) { return !cat || g.cat === cat || g.cat === 'commun' || (cat === 'plomberie' && g.cat === 'debouchage'); }); }
   function addEstRow(code, qty) {
     var row = document.createElement('div'); row.className = 'ni-est-row';
     var sel = document.createElement('select'); sel.name = 'est_code[]'; sel.className = 'd-input'; sel.dataset.want = code || '';
@@ -1172,16 +1205,18 @@ foreach ((array)($post['est_code'] ?? []) as $k => $c) if (trim((string)$c) !== 
     var q = '?action=suggest_techs&category=' + encodeURIComponent(catSel.value) + '&date=' + encodeURIComponent(dIn.value) + '&time=' + encodeURIComponent(tIn.value)
       + '&duration=' + encodeURIComponent(durIn.value) + '&urgency=' + (val('level') !== 'normale' ? 1 : 0) + '&lat=' + encodeURIComponent(lat.value) + '&lng=' + encodeURIComponent(lng.value);
     fetch(api + q, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (list) {
-      if (!Array.isArray(list) || !list.length) { box.innerHTML = '<div class="ni-empty">Aucun technicien actif.</div>'; return; }
-      box.innerHTML = list.slice(0, 6).map(function (t) {
-        var badge = !t.skill_ok ? '<span class="ni-badge off">Hors métier</span>' : t.busy_now ? '<span class="ni-badge busy">En intervention</span>' : '<span class="ni-badge ok">Libre</span>';
-        var chosen = String(t.id) === t1.value || String(t.id) === t2.value;
-        return '<div class="ni-tech' + (t.best ? ' best' : '') + (chosen ? ' sel' : '') + '">'
-          + '<div class="ni-tech-h"><span class="ni-av">' + esc((t.name || '?').charAt(0).toUpperCase()) + '</span><span class="ni-tech-n">' + esc(t.name) + '</span>'
-          + (t.best ? '<span class="ni-badge best">Conseillé</span>' : '') + badge + '</div>'
-          + '<div class="ni-tech-r">' + esc(t.reason) + '</div>'
-          + '<div class="ni-tech-b"><button type="button" class="d-btn d-btn--secondary" data-pick="' + t.id + '" data-slot="' + esc(t.slot || '') + '" data-date="' + esc(t.date || '') + '">Choisir</button>'
-          + '<button type="button" class="d-btn d-btn--ghost" data-pick2="' + t.id + '">En 2ᵉ technicien</button></div></div>';
+      if (!Array.isArray(list) || !list.length) { box.innerHTML = '<div class="ni-empty">Aucun technicien enregistré.</div>'; return; }
+      // Une ligne par technicien : tous les actifs (le conseillé en tête), puis les inactifs.
+      box.innerHTML = list.map(function (t) {
+        var badge = t.inactive ? '<span class="ni-badge off">Inactif</span>' : !t.skill_ok ? '<span class="ni-badge off">Hors métier</span>' : t.busy_now ? '<span class="ni-badge busy">En intervention</span>' : '<span class="ni-badge ok">Libre</span>';
+        var chosen = String(t.id) === t1.value ? ' sel' : String(t.id) === t2.value ? ' sel2' : '';
+        return '<div class="ni-tech' + (t.best ? ' best' : '') + (t.inactive ? ' off' : '') + chosen + '">'
+          + '<span class="ni-av">' + esc((t.name || '?').charAt(0).toUpperCase()) + '</span>'
+          + '<span class="ni-tech-main"><span class="ni-tech-n">' + esc(t.name) + (t.best ? ' <span class="ni-badge best">Conseillé</span>' : '') + ' ' + badge + '</span>'
+          + '<span class="ni-tech-r" title="' + esc(t.reason) + '">' + esc(t.inactive ? 'Compte inactif : à activer dans Techniciens pour lui confier des interventions.' : t.reason) + '</span></span>'
+          + (t.inactive ? '' : '<span class="ni-tech-b"><button type="button" class="ni-mini" data-pick="' + t.id + '" data-slot="' + esc(t.slot || '') + '" data-date="' + esc(t.date || '') + '">' + (chosen === ' sel' ? '✓ Choisi' : 'Choisir') + '</button>'
+          + '<button type="button" class="ni-mini ghost" data-pick2="' + t.id + '" title="En 2ᵉ technicien">' + (chosen === ' sel2' ? '✓ 2ᵉ' : '+ 2ᵉ') + '</button></span>')
+          + '</div>';
       }).join('');
     }).catch(function () { box.innerHTML = '<div class="ni-empty">Suggestions indisponibles : choisissez dans la liste ci-dessous.</div>'; });
   }, 350);
@@ -1384,6 +1419,11 @@ foreach ((array)($post['est_code'] ?? []) as $k => $c) if (trim((string)$c) !== 
     }, { rootMargin: '-30% 0px -60% 0px' });
     document.querySelectorAll('.ni-step').forEach(function (s) { io.observe(s); });
   }
+  // Entrée dans un champ ne doit pas envoyer le formulaire par accident (seul le bouton le fait).
+  form.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (e.key === 'Enter' && t && t.tagName === 'INPUT' && !/^(submit|button|checkbox|radio)$/.test(t.type)) e.preventDefault();
+  });
   form.addEventListener('input', debounce(function () { refresh(); }, 150));
   form.addEventListener('change', function () { refresh(); });
   fault.addEventListener('input', refresh);
@@ -1421,7 +1461,9 @@ foreach ((array)($post['est_code'] ?? []) as $k => $c) if (trim((string)$c) !== 
     $('block-existing').style.display = mode === 'existing' ? 'block' : 'none'; $('block-new').style.display = mode === 'existing' ? 'none' : 'block';
     if ((d.client_id || [''])[0]) { $('client-selected-text').textContent = d.__sel || ''; $('client-selected').style.display = 'block'; $('client-search-field').style.display = 'none'; history(d.client_id[0]); }
     document.querySelectorAll('.ni-trade').forEach(function (x) { x.classList.toggle('on', x.dataset.cat === catSel.value); });
+    var savedInst = (d.installation_type || [''])[0];
     catSel.dispatchEvent(new Event('change'));
+    if (savedInst) { inst.value = savedInst; var rp = document.querySelector('.ref-picker'); if (rp && rp.refRestore) rp.refRestore(); }
     if (dIn.value) dIn.dispatchEvent(new Event('change'));
     [t1, t2].forEach(function (x) { x.dispatchEvent(new Event('change')); });
     refresh(); techsSoon(); estSoon();
