@@ -318,3 +318,41 @@ details.ta-card:not([open]) > summary { border-bottom: 0; }
 /* Garder sa place : fiche que l'on vient de quitter, message qui suit */
 .ta-repere { outline: 3px solid var(--p); outline-offset: 2px; }
 .ta-flash-suit { position: fixed; left: 1rem; right: 1rem; top: calc(70px + env(safe-area-inset-top, 0px)); z-index: 80; max-width: 608px; margin: 0 auto; box-shadow: 0 6px 24px rgba(15, 23, 42, .25); }
+
+/* Partage de la position au départ (barre d'action) */
+.ta-bar-form { flex: 1; display: flex; flex-direction: column; gap: .55rem; }
+.ta-share { display: flex; align-items: center; gap: .7rem; cursor: pointer; }
+.ta-share input[type=checkbox] { position: absolute; opacity: 0; pointer-events: none; }
+.ta-switch { width: 42px; height: 24px; border-radius: 12px; background: #cfd6e0; position: relative; flex-shrink: 0; transition: background .15s; }
+.ta-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: transform .15s; }
+.ta-share input:checked + .ta-switch { background: var(--ok); }
+.ta-share input:checked + .ta-switch::after { transform: translateX(18px); }
+.ta-share input:focus-visible + .ta-switch { outline: 2px solid var(--p); outline-offset: 2px; }
+.ta-share-t { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.ta-share-t b { font-size: .88rem; font-weight: 600; color: var(--t1); }
+.ta-share-t small { font-size: .74rem; color: var(--t3); }
+
+/* Bilan de l'intervention */
+.ta-bilan-q { display: block; font-size: .92rem; font-weight: 600; color: var(--t1); margin: 1.1rem 0 .55rem; }
+.ta-bilan-q:first-child { margin-top: 0; }
+.ta-outcomes { display: grid; gap: .5rem; }
+.ta-outcome { position: relative; display: flex; align-items: center; gap: .7rem; padding: .75rem .85rem; border: 1.5px solid var(--line); border-radius: var(--r); background: #fff; cursor: pointer; }
+.ta-outcome input { position: absolute; opacity: 0; pointer-events: none; }
+.ta-outcome::before { content: ''; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #c5cdd8; flex-shrink: 0; box-sizing: border-box; }
+.ta-outcome-t { display: flex; flex-direction: column; line-height: 1.25; }
+.ta-outcome-t b { font-size: .95rem; font-weight: 600; color: var(--t1); }
+.ta-outcome-t small { font-size: .8rem; color: var(--t2); }
+.ta-outcome.is-ok    { --tone: var(--ok);  --tone-lt: var(--ok-lt); }
+.ta-outcome.is-amber { --tone: #d97706;    --tone-lt: var(--amber-lt); }
+.ta-outcome.is-red   { --tone: var(--red); --tone-lt: var(--red-lt); }
+.ta-outcome.is-grey  { --tone: #64748b;    --tone-lt: #f1f5f9; }
+.ta-outcome:has(input:checked) { border-color: var(--tone); background: var(--tone-lt); }
+.ta-outcome:has(input:checked)::before { border-color: var(--tone); background: var(--tone); box-shadow: inset 0 0 0 3px #fff; }
+.ta-outcome:has(input:focus-visible) { outline: 2px solid var(--p); outline-offset: 2px; }
+.ta-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.ta-chip { cursor: pointer; }
+.ta-chip input { position: absolute; opacity: 0; pointer-events: none; }
+.ta-chip span { display: inline-block; padding: .5rem .8rem; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; font-size: .86rem; color: var(--t1); line-height: 1.2; }
+.ta-chip input:checked + span { border-color: var(--navy); background: var(--navy); color: #fff; }
+.ta-chip input:focus-visible + span { outline: 2px solid var(--p); outline-offset: 2px; }
+#bilan-motif { margin-top: .2rem; }

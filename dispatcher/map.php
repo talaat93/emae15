@@ -49,6 +49,7 @@ $technicians    = all_technicians();
   </div>
   <div class="d-topbar-actions" style="display:flex;gap:.5rem;align-items:center;">
     <span id="marker-count" class="map-counter">Chargement…</span>
+    <span id="tech-count" class="map-counter" title="Techniciens en trajet qui partagent leur position" hidden></span>
     <a href="<?= e(url_for('dispatcher/intervention_new.php')) ?>" class="d-btn d-btn-primary d-btn-sm">+ Nouvelle</a>
   </div>
 </div>
@@ -227,6 +228,32 @@ function resetFilters() {
 }
 
 loadMarkers();
+
+// Techniciens en trajet : position partagée par leur téléphone entre « Je pars » et « Je suis arrivé ».
+var techLayer = L.layerGroup().addTo(map);
+function loadTechs() {
+  fetch('<?= e(url_for('dispatcher/api.php')) ?>?action=tech_positions')
+    .then(function(r){ return r.json(); })
+    .then(function(list) {
+      techLayer.clearLayers();
+      list = Array.isArray(list) ? list : [];
+      var c = document.getElementById('tech-count');
+      c.hidden = list.length === 0;
+      c.textContent = '🚐 ' + list.length + ' en trajet';
+      list.forEach(function(t) {
+        var icon = L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -14],
+          html: '<div style="width:30px;height:30px;border-radius:50%;background:#16243f;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-size:15px;">🚐</div>' });
+        var html = '<div class="popup-title">' + escHtml(t.tech) + '</div>' +
+          '<div class="popup-row"><span>En route vers</span><span>' + escHtml(t.client || t.iv_ref) + (t.city ? ', ' + escHtml(t.city) : '') + '</span></div>' +
+          '<div class="popup-row"><span>Position</span><span>' + (t.age_min < 1 ? 'à l\'instant' : 'il y a ' + t.age_min + ' min') + (t.accuracy ? ' (± ' + t.accuracy + ' m)' : '') + '</span></div>' +
+          '<a href="<?= e(url_for('dispatcher/intervention_view.php')) ?>?id=' + t.iv_id + '" class="popup-link">Voir la fiche →</a>';
+        L.marker([t.lat, t.lng], { icon: icon, zIndexOffset: 1000 }).bindPopup(html, { maxWidth: 260 }).addTo(techLayer);
+      });
+    })
+    .catch(function(){});
+}
+loadTechs();
+setInterval(loadTechs, 30000);
 </script>
 
 <?php require __DIR__.'/partials/footer.php'; ?>

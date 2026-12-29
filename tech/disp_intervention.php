@@ -93,6 +93,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header('Location: '.$self); exit;
         }
         $ns = trim((string)($_POST['status'] ?? ''));
+        // Partage de la position pendant le trajet : choix fait au moment du départ, mémorisé.
+        if ($ns === 'en_route' && isset($_POST['share_location'])) {
+            tech_set_share_location($techId, $_POST['share_location'] === '1');
+        }
+        if ($ns === 'sur_place') tech_position_clear($techId);   // arrivé : la position n'est plus partagée
         if (in_array($ns, ['en_route', 'sur_place'], true) && $ns !== ($iv['status'] ?? '')) {
             $upd = ['status' => $ns];
             if ($ns === 'en_route'  && empty($iv['tech_started_at'])) $upd['tech_started_at'] = date('Y-m-d H:i:s');
@@ -181,16 +186,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'tech_diagnostic'        => trim((string)($_POST['tech_diagnostic'] ?? '')),
             'tech_report'            => trim((string)($_POST['tech_report'] ?? '')),
             'tech_lines'             => json_encode($lines),
-            'tech_job_completed'     => $yn('tech_job_completed'),
-            'tech_incomplete_reason' => trim((string)($_POST['tech_incomplete_reason'] ?? '')) ?: null,
             'tech_return_visit'      => $yn('tech_return_visit'),
             'tech_quote_needed'      => $yn('tech_quote_needed'),
             'tech_quote_text'        => ($yn('tech_quote_needed') === 1 ? mb_substr(trim((string)($_POST['tech_quote_text'] ?? '')), 0, 4000) : '') ?: null,
             'tech_notes_extra'       => trim((string)($_POST['tech_notes_extra'] ?? '')),
             'tech_device_number'     => trim((string)($_POST['tech_device_number'] ?? '')),
             'tech_ticket_time'       => trim((string)($_POST['tech_ticket_time'] ?? '')) ?: null,
-            'tech_realizable'        => $yn('tech_realizable'),
-            'tech_bad_use'           => $yn('tech_bad_use'),
             'tech_elevator_restored' => $yn('tech_elevator_restored'),
             'tech_photos'            => json_encode($photos),
             'tech_materials_used'    => json_encode($mats, JSON_UNESCAPED_UNICODE),
@@ -198,6 +199,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'payment_status'         => $pay,
             'payment_note'           => mb_substr(trim((string)($_POST['payment_note'] ?? '')), 0, 500) ?: null,
         ];
+        // Bilan : résultat, motif, état de l'installation, origine (+ anciens champs déduits).
+        $upd = array_merge($upd, bilan_from_post($_POST));
         if ($arr !== '') $upd['tech_arrived_at'] = $day.' '.$arr.':00';
         if ($end !== '') $upd['tech_close_time'] = $end.':00';
         // Montants recalculés côté serveur à partir de la grille (jamais depuis le navigateur).
@@ -234,11 +237,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (trim((string)$after['tech_diagnostic']) === '')  $missing[] = 'le diagnostic';
             if (trim((string)$after['tech_report']) === '')      $missing[] = 'les travaux réalisés';
             // Prestations facultatives : le bureau peut valider sans (garantie, contrat, geste commercial).
-            if ($after['tech_job_completed'] === null)           $missing[] = 'si l\'intervention est terminée';
-            elseif ((int)$after['tech_job_completed'] === 0) {
-                if (trim((string)$after['tech_incomplete_reason']) === '') $missing[] = 'la raison (intervention non terminée)';
-                if ($after['tech_return_visit'] === null)                  $missing[] = 'si un retour est à prévoir';
-            }
+            array_push($missing, ...bilan_missing($after));
             if ((int)($after['tech_quote_needed'] ?? 0) === 1 && trim((string)($after['tech_quote_text'] ?? '')) === '') {
                 $missing[] = 'les travaux à chiffrer pour le devis';
             }
@@ -681,13 +680,19 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
       $rows = [
           'Intitulé de la panne' => $iv['tech_fault_label'] ?? '',
           'N° d\'appareil'       => $iv['tech_device_number'] ?? '',
-          'Réalisable'           => $yesNo($iv['tech_realizable'] ?? null),
-          'Mauvaise utilisation' => $yesNo($iv['tech_bad_use'] ?? null),
       ];
+      // Bilan (rapports récents) ; sinon les anciens champs Oui / Non.
+      $bilanRows = bilan_rows($iv);
+      if ($bilanRows) {
+          $rows += $bilanRows;
+      } else {
+          $rows['Réalisable'] = $yesNo($iv['tech_realizable'] ?? null);
+          $rows['Mauvaise utilisation'] = $yesNo($iv['tech_bad_use'] ?? null);
+          $rows['Intervention terminée'] = $yesNo($iv['tech_job_completed'] ?? null);
+      }
       if ($isLift) $rows['Ascenseur remis en service'] = $yesNo($iv['tech_elevator_restored'] ?? null);
-      $rows['Intervention terminée'] = $yesNo($iv['tech_job_completed'] ?? null);
       if (($iv['tech_job_completed'] ?? null) !== null && (int)$iv['tech_job_completed'] === 0) {
-          $rows['Raison'] = (string)($iv['tech_incomplete_reason'] ?? '');
+          $rows['Motif'] = (string)($iv['tech_incomplete_reason'] ?? '');
           $rows['Retour à prévoir'] = $yesNo($iv['tech_return_visit'] ?? null);
       }
       if ((int)($iv['tech_quote_needed'] ?? 0) === 1) $rows['Devis à faire'] = 'Oui — '.(string)($iv['tech_quote_text'] ?? '');
@@ -714,7 +719,7 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
         <div class="ta-row"><span>Total HT</span><span><?= e(money_fr($calc['total_ht'])) ?></span></div>
         <div class="ta-row"><span><b>Total TTC</b> (TVA <?= e(str_replace('.', ',', (string)$calc['vat_rate'])) ?> %)</span><span><b><?= e(money_fr($calc['total_ttc'])) ?></b></span></div>
       <?php endif; ?>
-      <?php if (!empty($iv['tech_notes_extra'])): ?><div class="ta-label" style="margin-top:.7rem;">Remarques</div><div class="ta-text"><?= e($iv['tech_notes_extra']) ?></div><?php endif; ?>
+      <?php if (!empty($iv['tech_notes_extra'])): ?><div class="ta-label" style="margin-top:.7rem;">Observations</div><div class="ta-text"><?= e($iv['tech_notes_extra']) ?></div><?php endif; ?>
       <?php if ($mats): ?>
         <div class="ta-label" style="margin-top:.7rem;">Matériel utilisé</div>
         <?php foreach ($mats as $m): if (!is_array($m)) continue; ?>
@@ -822,61 +827,88 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
       </div>
     </section>
 
-    <section class="ta-card">
-      <div class="ta-card-h"><h3>Contrôles</h3></div>
-      <div class="ta-card-b" style="padding-top:.4rem;padding-bottom:.4rem;">
-        <?php
-        $checks = ['tech_realizable' => 'Intervention réalisable', 'tech_bad_use' => 'Panne due à une mauvaise utilisation'];
-        if ($isLift) $checks['tech_elevator_restored'] = 'Ascenseur remis en service';
-        $jc = $iv['tech_job_completed'] ?? null; $jc = ($jc === null || $jc === '') ? '' : (string)(int)$jc;
-        $rv = $iv['tech_return_visit'] ?? null; $rv = ($rv === null || $rv === '') ? '' : (string)(int)$rv;
-        ?>
+    <?php
+    $bOutcome = bilan_outcome_of($iv);
+    [$bMotif, $bMotifDetail] = bilan_motif_split((string)($iv['tech_incomplete_reason'] ?? ''));
+    $bState  = (string)($iv['tech_install_state'] ?? '');
+    $bOrigin = (string)($iv['tech_fault_origin'] ?? '');
+    if ($bOrigin === '' && ($iv['tech_bad_use'] ?? null) !== null && (int)$iv['tech_bad_use'] === 1) $bOrigin = 'mauvaise_util';
+    $rv = $iv['tech_return_visit'] ?? null; $rv = ($rv === null || $rv === '') ? '' : (string)(int)$rv;
+    $qn = $iv['tech_quote_needed'] ?? null; $qn = ($qn === null || $qn === '') ? '' : (string)(int)$qn;
+    ?>
+    <section class="ta-card ta-bilan" id="bilan">
+      <div class="ta-card-h"><h3>Bilan de l'intervention</h3></div>
+      <div class="ta-card-b">
+        <div class="ta-bilan-q req">Résultat de l'intervention</div>
+        <div class="ta-outcomes">
+          <?php foreach (bilan_outcomes() as $k => [$lbl, $sub, $tone]): ?>
+            <label class="ta-outcome is-<?= e($tone) ?>">
+              <input type="radio" name="tech_outcome" value="<?= e($k) ?>" <?= $bOutcome === $k ? 'checked' : '' ?>>
+              <span class="ta-outcome-t"><b><?= e($lbl) ?></b><small><?= e($sub) ?></small></span>
+            </label>
+          <?php endforeach; ?>
+        </div>
+
+        <div id="bilan-motif" <?= in_array($bOutcome, ['', 'resolue'], true) ? 'hidden' : '' ?>>
+          <div class="ta-bilan-q req">Motif</div>
+          <div class="ta-chips">
+            <?php foreach (bilan_motifs() as $k => $lbl): ?>
+              <label class="ta-chip"><input type="radio" name="bilan_motif" value="<?= e($k) ?>" <?= $bMotif === $k ? 'checked' : '' ?>><span><?= e($lbl) ?></span></label>
+            <?php endforeach; ?>
+          </div>
+          <textarea class="ta-textarea" id="f-motif" name="bilan_motif_detail" style="min-height:60px;margin-top:.5rem;" placeholder="Précision (obligatoire pour « Autre motif ») : référence de la pièce, consigne de sécurité…"><?= e($bMotifDetail) ?></textarea>
           <div class="ta-yn">
-            <span class="req">Intervention terminée</span>
-            <div class="ta-seg" id="done-seg">
-              <input type="hidden" name="tech_job_completed" value="<?= e($jc) ?>" data-req="si l'intervention est terminée">
-              <button type="button" data-v="1" class="<?= $jc === '1' ? 'on-yes' : '' ?>">Oui</button>
-              <button type="button" data-v="0" class="<?= $jc === '0' ? 'on-no' : '' ?>">Non</button>
+            <span class="req">Retour à prévoir</span>
+            <div class="ta-seg" id="return-seg">
+              <input type="hidden" name="tech_return_visit" value="<?= e($rv) ?>">
+              <button type="button" data-v="1" class="<?= $rv === '1' ? 'on-yes' : '' ?>">Oui</button>
+              <button type="button" data-v="0" class="<?= $rv === '0' ? 'on-no' : '' ?>">Non</button>
             </div>
           </div>
-          <div id="incomplete" <?= $jc === '0' ? '' : 'hidden' ?> style="padding:.3rem 0 .6rem;">
-            <label class="ta-label req" for="f-inc">Pourquoi n'est-elle pas terminée ?</label>
-            <textarea class="ta-textarea" id="f-inc" name="tech_incomplete_reason" style="min-height:70px;" placeholder="Pièce à commander, accord du client, accès impossible…"><?= e($iv['tech_incomplete_reason'] ?? '') ?></textarea>
-            <div class="ta-yn">
-              <span class="req">Retour à prévoir</span>
-              <div class="ta-seg" id="return-seg">
-                <input type="hidden" name="tech_return_visit" value="<?= e($rv) ?>">
-                <button type="button" data-v="1" class="<?= $rv === '1' ? 'on-yes' : '' ?>">Oui</button>
-                <button type="button" data-v="0" class="<?= $rv === '0' ? 'on-no' : '' ?>">Non</button>
-              </div>
-            </div>
+        </div>
+
+        <div class="ta-bilan-q req">État de l'installation au départ</div>
+        <div class="ta-chips">
+          <?php foreach (bilan_install_states() as $k => $lbl): ?>
+            <label class="ta-chip"><input type="radio" name="tech_install_state" value="<?= e($k) ?>" <?= $bState === $k ? 'checked' : '' ?>><span><?= e($lbl) ?></span></label>
+          <?php endforeach; ?>
+        </div>
+
+        <div class="ta-bilan-q">Origine de la panne</div>
+        <div class="ta-chips">
+          <?php foreach (bilan_origins() as $k => $lbl): ?>
+            <label class="ta-chip"><input type="radio" name="tech_fault_origin" value="<?= e($k) ?>" <?= $bOrigin === $k ? 'checked' : '' ?>><span><?= e($lbl) ?></span></label>
+          <?php endforeach; ?>
+        </div>
+
+        <div class="ta-yn" style="margin-top:.4rem;">
+          <span>Un devis complémentaire est nécessaire ?</span>
+          <div class="ta-seg" id="quote-seg">
+            <input type="hidden" name="tech_quote_needed" value="<?= e($qn) ?>">
+            <button type="button" data-v="1" class="<?= $qn === '1' ? 'on-yes' : '' ?>">Oui</button>
+            <button type="button" data-v="0" class="<?= $qn === '0' ? 'on-no' : '' ?>">Non</button>
           </div>
-        <?php $qn = $iv['tech_quote_needed'] ?? null; $qn = ($qn === null || $qn === '') ? '' : (string)(int)$qn; ?>
+        </div>
+        <div id="quote-box" <?= $qn === '1' ? '' : 'hidden' ?> style="padding:.3rem 0 .6rem;">
+          <label class="ta-label req" for="f-quote">Travaux à chiffrer</label>
+          <textarea class="ta-textarea" id="f-quote" name="tech_quote_text" style="min-height:80px;" placeholder="Ex. : remplacer le ballon 200 L (fuite sur la cuve), prévoir groupe de sécurité et réducteur de pression."><?= e((string)($iv['tech_quote_text'] ?? '')) ?></textarea>
+          <div class="ta-muted" style="font-size:.8rem;margin-top:.3rem;">Le bureau reçoit un devis brouillon avec ce texte, le chiffre et l'envoie au client.</div>
+        </div>
+
+        <?php if ($isLift):
+          $ev = $iv['tech_elevator_restored'] ?? null; $ev = ($ev === null || $ev === '') ? '' : (string)(int)$ev; ?>
           <div class="ta-yn">
-            <span>Un devis est à faire pour plus tard ?</span>
-            <div class="ta-seg" id="quote-seg">
-              <input type="hidden" name="tech_quote_needed" value="<?= e($qn) ?>">
-              <button type="button" data-v="1" class="<?= $qn === '1' ? 'on-yes' : '' ?>">Oui</button>
-              <button type="button" data-v="0" class="<?= $qn === '0' ? 'on-no' : '' ?>">Non</button>
+            <span>Ascenseur remis en service</span>
+            <div class="ta-seg" data-for="tech_elevator_restored">
+              <input type="hidden" name="tech_elevator_restored" value="<?= e($ev) ?>">
+              <button type="button" data-v="1" class="<?= $ev === '1' ? 'on-yes' : '' ?>">Oui</button>
+              <button type="button" data-v="0" class="<?= $ev === '0' ? 'on-no' : '' ?>">Non</button>
             </div>
           </div>
-          <div id="quote-box" <?= $qn === '1' ? '' : 'hidden' ?> style="padding:.3rem 0 .6rem;">
-            <label class="ta-label req" for="f-quote">Travaux à chiffrer</label>
-            <textarea class="ta-textarea" id="f-quote" name="tech_quote_text" style="min-height:80px;" placeholder="Ex. : remplacer le ballon 200 L (fuite sur la cuve), prévoir groupe de sécurité et réducteur de pression."><?= e((string)($iv['tech_quote_text'] ?? '')) ?></textarea>
-            <div class="ta-muted" style="font-size:.8rem;margin-top:.3rem;">Le bureau reçoit un devis brouillon avec ce texte, le chiffre et l'envoie au client.</div>
-          </div>
-        <?php
-        foreach ($checks as $name => $label):
-          $v = $iv[$name] ?? null; $v = ($v === null || $v === '') ? '' : (string)(int)$v; ?>
-          <div class="ta-yn">
-            <span><?= e($label) ?></span>
-            <div class="ta-seg" data-for="<?= e($name) ?>">
-              <input type="hidden" name="<?= e($name) ?>" value="<?= e($v) ?>">
-              <button type="button" data-v="1" class="<?= $v === '1' ? 'on-yes' : '' ?>">Oui</button>
-              <button type="button" data-v="0" class="<?= $v === '0' ? 'on-no' : '' ?>">Non</button>
-            </div>
-          </div>
-        <?php endforeach; ?>
+        <?php endif; ?>
+
+        <label class="ta-bilan-q" for="f-obs">Observations complémentaires</label>
+        <textarea class="ta-textarea" id="f-obs" name="tech_notes_extra" placeholder="Précisions techniques, recommandations, pièces nécessaires… (facultatif)"><?= e($iv['tech_notes_extra'] ?? '') ?></textarea>
       </div>
     </section>
 
@@ -923,13 +955,6 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
         </div>
         <input type="file" id="photo-input" multiple accept="image/*" hidden>
         <div class="ta-muted" style="font-size:.8rem;margin-top:.4rem;">Vous pouvez en ajouter autant que nécessaire, en plusieurs fois.</div>
-      </div>
-    </section>
-
-    <section class="ta-card">
-      <div class="ta-card-h"><h3>Remarques</h3></div>
-      <div class="ta-card-b">
-        <textarea class="ta-textarea" name="tech_notes_extra" placeholder="Informations utiles pour le bureau ou la prochaine visite (facultatif)"><?= e($iv['tech_notes_extra'] ?? '') ?></textarea>
       </div>
     </section>
 
@@ -1020,11 +1045,22 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
       <button type="submit" class="ta-btn ok grow"><?= ta_icon('check') ?>Accepter l'intervention</button>
     </form>
   <?php elseif (in_array($status, ['nouveau', 'a_assigner', 'confirmé', 'assigné'], true) || $status === 'en_route'):
-    [$next, $label, $ico] = $status === 'en_route' ? ['sur_place', 'Je suis arrivé', 'arrive'] : ['en_route', 'Je pars', 'car']; ?>
-    <form method="post" style="flex:1;display:flex;">
+    [$next, $label, $ico] = $status === 'en_route' ? ['sur_place', 'Je suis arrivé', 'arrive'] : ['en_route', 'Je pars', 'car'];
+    $share = tech_shares_location($tech); ?>
+    <form method="post" class="ta-bar-form">
       <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
       <input type="hidden" name="action" value="status">
       <input type="hidden" name="status" value="<?= e($next) ?>">
+      <?php // Partage de la position pendant le trajet : un seul geste, mémorisé pour les prochains départs. ?>
+      <label class="ta-share">
+        <?php if ($next === 'en_route'): ?><input type="hidden" name="share_location" value="0"><?php endif; ?>
+        <input type="checkbox" name="share_location" value="1" id="share-loc" <?= $share ? 'checked' : '' ?> data-live="<?= $status === 'en_route' ? '1' : '0' ?>">
+        <span class="ta-switch" aria-hidden="true"></span>
+        <span class="ta-share-t">
+          <b data-on="Position partagée pendant le trajet" data-off="Position non partagée"><?= $share ? 'Position partagée pendant le trajet' : 'Position non partagée' ?></b>
+          <small>Le bureau vous voit sur la carte jusqu'à votre arrivée, jamais après.</small>
+        </span>
+      </label>
       <button type="submit" class="ta-btn <?= $next === 'en_route' ? 'dark' : 'primary' ?> grow"><?= ta_icon($ico) ?><?= e($label) ?></button>
     </form>
   <?php else: ?>
@@ -1057,7 +1093,21 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
   </form>
 </div>
 
+<?= tech_position_tracker($tech) ?>
 <script>
+// Partage de position : avant le départ, la case part avec « Je pars » ; pendant le trajet, effet immédiat.
+(function () {
+  var box = document.getElementById('share-loc'); if (!box) return;
+  var title = box.parentNode.querySelector('.ta-share-t b');
+  box.addEventListener('change', function () {
+    title.textContent = box.checked ? title.dataset.on : title.dataset.off;
+    if (box.dataset.live !== '1') return;
+    var fd = new FormData(); fd.append('csrf_token', <?= json_encode($csrf) ?>); fd.append('action', 'share'); fd.append('on', box.checked ? '1' : '0');
+    fetch(<?= json_encode(url_for('tech/position.php')) ?>, { method: 'POST', body: fd, credentials: 'same-origin' })
+      .then(function () { if (box.checked) location.reload(); else if (window.emaeStopPosition) window.emaeStopPosition(); })
+      .catch(function () { box.checked = !box.checked; title.textContent = box.checked ? title.dataset.on : title.dataset.off; alert('Réglage non enregistré : vérifiez votre connexion.'); });
+  });
+})();
 function openSheet(id){ document.getElementById(id).classList.add('open'); }
 function closeSheet(id){ document.getElementById(id).classList.remove('open'); }
 
@@ -1071,10 +1121,14 @@ document.querySelectorAll('.ta-seg').forEach(function (seg) {
       seg.querySelectorAll('button').forEach(function (x) { x.className = ''; });
       if (v !== '') b.className = (v === '1' || v === 'payé') ? 'on-yes' : 'on-no';
       if (seg.id === 'pay-seg') document.getElementById('pay-details').hidden = v !== 'payé';
-      if (seg.id === 'done-seg') document.getElementById('incomplete').hidden = v !== '0';
       if (seg.id === 'quote-seg') document.getElementById('quote-box').hidden = v !== '1';
     });
   });
+});
+
+// Bilan : le motif et le retour ne concernent qu'une panne non résolue.
+document.querySelectorAll('[name=tech_outcome]').forEach(function (r) {
+  r.addEventListener('change', function () { document.getElementById('bilan-motif').hidden = r.value === 'resolue'; });
 });
 
 // Photos : ajoutées en plusieurs fois, réduites avant l'envoi, envoyées à l'enregistrement.
@@ -1307,10 +1361,15 @@ function missingFields() {
     } else if (!n.value.trim()) miss.push(n.dataset.req);
   });
   // Prestations facultatives (voir la vérification côté serveur).
-  if (document.querySelector('[name=tech_job_completed]').value === '0') {
-    if (!document.getElementById('f-inc').value.trim()) miss.push('la raison (intervention non terminée)');
+  var out = document.querySelector('[name=tech_outcome]:checked');
+  if (!out) miss.push('le résultat de l\'intervention');
+  else if (out.value !== 'resolue') {
+    var motif = document.querySelector('[name=bilan_motif]:checked');
+    if (!motif) miss.push('le motif de la non-résolution');
+    else if (motif.value === 'autre' && !document.getElementById('f-motif').value.trim()) miss.push('la précision du motif');
     if (document.querySelector('[name=tech_return_visit]').value === '') miss.push('si un retour est à prévoir');
   }
+  if (!document.querySelector('[name=tech_install_state]:checked')) miss.push('l\'état de l\'installation au départ');
   var nPhotos = document.querySelectorAll('#photo-grid .ta-photo').length;
   if (nPhotos < 2) miss.push('au moins 2 photos (' + nPhotos + ' pour l\'instant)');
   var lack = [];

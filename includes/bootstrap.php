@@ -14,6 +14,8 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/admin_team.php';
 require_once __DIR__ . '/tech_accounts.php';
+require_once __DIR__ . '/tech_position.php';
+require_once __DIR__ . '/tech_bilan.php';
 require_once __DIR__ . '/zone_vars.php';
 require_once __DIR__ . '/zones_core.php';
 require_once __DIR__ . '/geo_secteurs.php';
@@ -1433,6 +1435,25 @@ if (!file_exists($_mf77)) {
     unset($_me, $__sql);
 }
 unset($_mf77);
+// Auto-migration v15.78 (29/12/2026) : position du technicien pendant le trajet (partage
+// désactivable par le technicien) et bilan de l'intervention (résultat, état, origine).
+$_mf78 = __DIR__.'/../storage/.mig_v15_78_position_bilan';
+if (!file_exists($_mf78)) {
+    foreach ([
+        'ALTER TABLE technicians ADD COLUMN share_location TINYINT(1) NOT NULL DEFAULT 1',
+        'ALTER TABLE technicians ADD COLUMN pos_lat DECIMAL(10,6) NULL',
+        'ALTER TABLE technicians ADD COLUMN pos_lng DECIMAL(10,6) NULL',
+        'ALTER TABLE technicians ADD COLUMN pos_accuracy INT NULL',
+        'ALTER TABLE technicians ADD COLUMN pos_at DATETIME NULL',
+        'ALTER TABLE technicians ADD COLUMN pos_intervention_id INT NULL',
+        'ALTER TABLE interventions ADD COLUMN tech_outcome VARCHAR(20) NULL',
+        'ALTER TABLE interventions ADD COLUMN tech_install_state VARCHAR(20) NULL',
+        'ALTER TABLE interventions ADD COLUMN tech_fault_origin VARCHAR(30) NULL',
+    ] as $__sql) { try { db_execute($__sql); } catch (Throwable $_me) {} }
+    @file_put_contents($_mf78, date('c'));
+    unset($_me, $__sql);
+}
+unset($_mf78);
 // Contexte zone de l'admin — défini avant toute logique de page (traitements POST inclus)
 if (str_contains(str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? '')), '/admin/')) {
     boot_session();

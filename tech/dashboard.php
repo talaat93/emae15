@@ -198,6 +198,7 @@ function ta_resultats(array $trouves, string $q, string $today): void
 if (isset($_GET['fragment'])) { ta_resultats($trouves, $q, $today); exit; }
 
 ta_head('Ma journée — '.company_name(), ' data-position="liste"');
+echo tech_position_tracker($tech);   // trajet en cours : la position continue d'être envoyée depuis la liste
 ?>
 <header class="ta-top">
   <?= ta_logo() ?>
