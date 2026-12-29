@@ -57,7 +57,7 @@ try {
             $end   = substr($end,   0, 10);
             try {
                 $rows = db_fetch_all(
-                    "SELECT i.id, i.ref, i.scheduled_date, i.scheduled_time, i.duration_estimate,
+                    "SELECT i.id, i.ref, i.technician_id, i.scheduled_date, i.scheduled_time, i.duration_estimate,
                             i.urgency, i.status, i.category, i.type_label,
                             c.lastname, c.firstname, t.name AS tech_name
                      FROM interventions i
@@ -70,6 +70,17 @@ try {
             } catch (Throwable $e) { $rows = []; }
             $catCfg = intervention_category_config();
             $stCfg  = intervention_status_config();
+            // Renforts (2e technicien) : pour montrer aussi leurs créneaux occupés.
+            $teamBy = [];
+            if ($rows) {
+                team_table();
+                try {
+                    $ids = array_map(static fn($r) => (int)$r['id'], $rows);
+                    foreach (db_fetch_all('SELECT tm.intervention_id, tm.technician_id, t.name FROM intervention_team tm LEFT JOIN technicians t ON t.id = tm.technician_id WHERE tm.intervention_id IN ('.implode(',', array_fill(0, count($ids), '?')).')', $ids) as $tm) {
+                        $teamBy[(int)$tm['intervention_id']][] = ['id' => (int)$tm['technician_id'], 'name' => (string)$tm['name']];
+                    }
+                } catch (Throwable $e) {}
+            }
             $events = [];
             foreach ($rows as $r) {
                 $cat   = $r['category'] ?? '';
@@ -94,7 +105,8 @@ try {
                     'extendedProps'   => [
                         'status'     => $r['status'],
                         'category'   => $cat,
-                        'technician' => $r['tech_name'] ?? '',
+                        'technician' => trim(implode(' + ', array_filter(array_merge([(string)($r['tech_name'] ?? '')], array_column($teamBy[(int)$r['id']] ?? [], 'name'))))),
+                        'tech_ids'   => array_values(array_filter(array_merge([(int)($r['technician_id'] ?? 0)], array_column($teamBy[(int)$r['id']] ?? [], 'id')))),
                         'urgency'    => (bool)$r['urgency'],
                         'client'     => $clientName,
                         'ref'        => $r['ref'] ?? '',
