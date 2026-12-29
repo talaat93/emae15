@@ -224,6 +224,18 @@ function push_unsubscribe(string $endpoint): void
 }
 
 /** Envoie une notification à tous les appareils d'un utilisateur. Retourne le nombre d'envois réussis. */
+/** Envoie la notification à tous les appareils abonnés d'un type d'utilisateur (ex. 'disp' : tous les dispatchers). */
+function push_send_to_type(string $userType, string $title, string $body, string $url = '', string $tag = ''): int
+{
+    if (!push_vapid() || !function_exists('curl_init')) return 0;
+    push_ensure_table();
+    try { $ids = array_map('intval', array_column(db_fetch_all('SELECT DISTINCT user_id FROM push_subscriptions WHERE user_type = ?', [$userType]), 'user_id')); }
+    catch (Throwable $e) { return 0; }
+    $n = 0;
+    foreach ($ids as $id) $n += push_send_to($userType, $id, $title, $body, $url, $tag);
+    return $n;
+}
+
 function push_send_to(string $userType, int $userId, string $title, string $body, string $url = '', string $tag = ''): int
 {
     $vapid = push_vapid();
