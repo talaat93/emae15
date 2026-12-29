@@ -30,7 +30,12 @@ function iv_photos(array $iv): array {
     $raw = json_decode((string)($iv['tech_photos'] ?? '[]'), true);
     $out = [];
     foreach (is_array($raw) ? $raw : [] as $ph) {
-        if (is_array($ph) && !empty($ph['path'])) $out[] = ['type' => (string)($ph['type'] ?? ''), 'path' => (string)$ph['path']];
+        if (is_array($ph) && !empty($ph['path'])) {
+            $one = ['type' => (string)($ph['type'] ?? ''), 'path' => (string)$ph['path']];
+            // Photo ajoutée par le technicien en renfort : on garde qui l'a prise.
+            if (!empty($ph['by'])) { $one['by'] = (int)$ph['by']; $one['by_name'] = (string)($ph['by_name'] ?? ''); }
+            $out[] = $one;
+        }
         elseif (is_string($ph) && $ph !== '') $out[] = ['type' => '', 'path' => $ph];
     }
     return $out;
@@ -61,6 +66,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 flash('success', $submit ? 'Rapport envoyé au bureau.' : 'Rapport enregistré.');
             }
             header('Location: '.$self.'#rapport'); exit;
+        }
+        // Photos du renfort : ajoutées au même rapport que celles du technicien principal.
+        if ($action === 'team_photos' && wf_tech_editable((string)($iv['status'] ?? ''))) {
+            $photos = iv_photos($iv);
+            $n = 0;
+            if (!empty($_FILES['photos']['name'][0])) {
+                $dir = __DIR__.'/../storage/uploads/interventions/'.$id.'/';
+                if (!is_dir($dir)) mkdir($dir, 0775, true);
+                $mimeMap = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+                $type = mb_substr(trim((string)($_POST['photo_type'] ?? '')), 0, 120);
+                foreach ($_FILES['photos']['tmp_name'] as $i => $tmp) {
+                    if ($n >= 10 || ($_FILES['photos']['error'][$i] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || ($_FILES['photos']['size'][$i] ?? 0) > 15 * 1024 * 1024) continue;
+                    $mt = mime_content_type($tmp) ?: '';
+                    if (!isset($mimeMap[$mt])) continue;
+                    $fn = 'renfort_'.$id.'_'.$techId.'_'.date('YmdHis').'_'.bin2hex(random_bytes(3)).'.'.$mimeMap[$mt];
+                    if (move_uploaded_file($tmp, $dir.$fn)) {
+                        $photos[] = ['type' => $type !== '' ? $type : 'Photo de '.$tech['name'].' (renfort)', 'path' => 'storage/uploads/interventions/'.$id.'/'.$fn,
+                                     'by' => $techId, 'by_name' => (string)$tech['name']];
+                        $n++;
+                    }
+                }
+            }
+            if ($n) {
+                update_intervention($id, ['tech_photos' => json_encode($photos)]);
+                log_intervention_history($id, (string)$iv['status'], (string)$iv['status'], 'technicien', $techId, (string)$tech['name'], $n.' photo'.($n > 1 ? 's' : '').' ajoutée'.($n > 1 ? 's' : '').' (renfort)');
+                flash('success', $n.' photo'.($n > 1 ? 's ajoutées' : ' ajoutée').' au rapport.');
+            } else {
+                flash('error', 'Aucune photo ajoutée (format JPEG, PNG ou WebP, 15 Mo au plus).');
+            }
+            header('Location: '.$self.'#photos-renfort'); exit;
+        }
+        if ($action === 'team_delete_photo' && wf_tech_editable((string)($iv['status'] ?? ''))) {
+            $photos = iv_photos($iv);
+            $idx = (int)($_POST['idx'] ?? -1);
+            // Le renfort ne retire que ses propres photos.
+            if (isset($photos[$idx]) && (int)($photos[$idx]['by'] ?? 0) === $techId) {
+                $file = realpath(__DIR__.'/../'.$photos[$idx]['path']);
+                $base = realpath(__DIR__.'/../storage/uploads/interventions/'.$id);
+                if ($file && $base && str_starts_with($file, $base)) @unlink($file);
+                array_splice($photos, $idx, 1);
+                update_intervention($id, ['tech_photos' => json_encode($photos)]);
+                flash('success', 'Photo retirée.');
+            }
+            header('Location: '.$self.'#photos-renfort'); exit;
         }
         if ($action !== 'client_note') {
             flash('error', 'Vous êtes en renfort : c\'est le technicien principal qui fait cette action.');
@@ -664,7 +713,55 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
   </style>
   <?php endif; ?>
 
-  <?php if ($isHelper): ?>
+  <?php if ($isHelper): $allPh = iv_photos($iv); $canPh = wf_tech_editable($status); ?>
+  <!-- Photos du renfort : dans le même rapport que celles du technicien principal -->
+  <section class="ta-card" id="photos-renfort">
+    <div class="ta-card-h"><h3>Photos</h3><span class="ta-muted" style="font-size:.82rem;"><?= count($allPh) ?> dans le rapport</span></div>
+    <div class="ta-card-b">
+      <?php if ($allPh): ?>
+      <div class="rf-grid">
+        <?php foreach ($allPh as $pi => $ph): $mine = (int)($ph['by'] ?? 0) === $techId; ?>
+          <figure class="rf-ph">
+            <a href="<?= e(asset_url($ph['path'])) ?>" target="_blank" rel="noopener"><img src="<?= e(asset_url($ph['path'])) ?>" alt="<?= e($ph['type'] ?: 'Photo') ?>" loading="lazy"></a>
+            <figcaption><?= e($mine ? 'Vous' : (((string)($ph['by_name'] ?? '')) ?: (string)($principal['name'] ?? 'Principal'))) ?><?= $ph['type'] !== '' && !str_starts_with($ph['type'], 'Photo de ') ? ' · '.e($ph['type']) : '' ?></figcaption>
+            <?php if ($mine && $canPh): ?>
+              <form method="post" onsubmit="return confirm('Retirer cette photo ?');">
+                <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>"><input type="hidden" name="action" value="team_delete_photo"><input type="hidden" name="idx" value="<?= (int)$pi ?>">
+                <button type="submit" class="rf-del" aria-label="Retirer la photo">×</button>
+              </form>
+            <?php endif; ?>
+          </figure>
+        <?php endforeach; ?>
+      </div>
+      <?php else: ?><div class="ta-muted" style="font-size:.88rem;">Aucune photo pour l'instant.</div><?php endif; ?>
+      <?php if ($canPh): $toTake = intervention_photos_to_take($iv); ?>
+      <form method="post" enctype="multipart/form-data" class="rf-add">
+        <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>"><input type="hidden" name="action" value="team_photos">
+        <select name="photo_type" class="ta-input" aria-label="Ce que montre la photo">
+          <option value="">Photo (sans précision)</option>
+          <?php foreach ($toTake as $pt): ?><option value="<?= e($pt) ?>"><?= e($pt) ?></option><?php endforeach; ?>
+          <option value="Photo avant intervention">Photo avant intervention</option>
+          <option value="Photo après intervention">Photo après intervention</option>
+          <option value="Photo pièce défectueuse">Photo pièce défectueuse</option>
+        </select>
+        <label class="ta-btn grow rf-pick"><?= ta_icon('camera') ?>Prendre ou choisir des photos
+          <input type="file" name="photos[]" accept="image/*" multiple onchange="if (this.files.length) this.form.submit();" hidden>
+        </label>
+      </form>
+      <div class="ta-muted" style="font-size:.8rem;margin-top:.45rem;">Vos photos s'ajoutent au rapport de l'intervention, avec celles de <?= e((string)($principal['name'] ?? 'du technicien principal')) ?>.</div>
+      <?php endif; ?>
+    </div>
+  </section>
+  <style>
+  .rf-grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:.5rem; margin-bottom:.75rem; }
+  .rf-ph { position:relative; margin:0; }
+  .rf-ph img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:10px; display:block; }
+  .rf-ph figcaption { font-size:.7rem; color:#6e6e73; margin-top:.2rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rf-del { position:absolute; top:4px; right:4px; width:26px; height:26px; border-radius:50%; border:none; background:rgba(0,0,0,.6); color:#fff; font-size:1rem; line-height:1; cursor:pointer; }
+  .rf-add { display:flex; flex-direction:column; gap:.5rem; }
+  .rf-pick { cursor:pointer; }
+  </style>
+
   <!-- Rapport du renfort -->
   <section class="ta-card" id="rapport">
     <div class="ta-card-h"><h3>Mon rapport</h3><?php if (!empty($member['submitted_at'])): ?><span class="ta-muted" style="font-size:.82rem;">Envoyé le <?= e(date('d/m à H:i', strtotime((string)$member['submitted_at']))) ?></span><?php endif; ?></div>
@@ -702,7 +799,7 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
           <button type="submit" name="submit_report" value="0" class="ta-btn grow"><?= ta_icon('save') ?>Enregistrer</button>
           <button type="submit" name="submit_report" value="1" class="ta-btn ok grow"><?= ta_icon('check') ?><?= !empty($member['submitted_at']) ? 'Renvoyer' : 'Envoyer mon rapport' ?></button>
         </div>
-        <div class="ta-muted" style="font-size:.8rem;margin-top:.5rem;">Les prestations, les photos, la signature et le paiement sont dans le rapport du technicien principal.</div>
+        <div class="ta-muted" style="font-size:.8rem;margin-top:.5rem;">Les prestations, la signature et le paiement sont dans le rapport du technicien principal ; vos photos (ci-dessus) s'ajoutent au même rapport.</div>
       </form>
     <?php endif; ?>
     </div>
