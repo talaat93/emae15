@@ -170,11 +170,11 @@ if (!empty($client['firstname'])) $initials .= mb_strtoupper(mb_substr($client['
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-top:.65rem;">
               <div class="d-field">
                 <label class="d-label">Code postal</label>
-                <input type="text" name="postal_code" class="d-input" value="<?= e($client['postal_code'] ?? '') ?>">
+                <input type="text" name="postal_code" id="cv-postal" class="d-input" inputmode="numeric" maxlength="5" data-cp-city="cv-city" data-cp-api="<?= e(url_for('dispatcher/api.php')) ?>" value="<?= e($client['postal_code'] ?? '') ?>">
               </div>
               <div class="d-field">
                 <label class="d-label">Ville</label>
-                <input type="text" name="city" class="d-input" value="<?= e($client['city'] ?? '') ?>">
+                <input type="text" name="city" id="cv-city" class="d-input" data-cp-postal="cv-postal" value="<?= e($client['city'] ?? '') ?>">
               </div>
               <div class="d-field">
                 <label class="d-label">Étage / Bât.</label>

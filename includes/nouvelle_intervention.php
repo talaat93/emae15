@@ -76,3 +76,47 @@ function newiv_notes(string $notes, string $level, bool $announced, bool $agreed
     if ($agreed) $add[] = 'Le client a donné son accord pour l\'intervention.';
     return trim(implode("\n", array_filter([trim($notes), implode("\n", $add)])));
 }
+
+/**
+ * Photos demandées au technicien selon le métier et l'appareil : règles [métier, motif de
+ * l'appareil (expression régulière, '' = tous), photos]. La première règle qui correspond
+ * s'applique. Les libellés reprennent ceux des « Listes prédéfinies » quand ils existent.
+ */
+function newiv_photo_rules(): array
+{
+    $plaque = 'Photo plaque signalétique';
+    return [
+        ['chauffage', 'chaudi', ['Photo de la chaudière', $plaque]],
+        ['chauffage', 'pompe|pac\b', ['Photo de l\'unité extérieure (PAC)', $plaque]],
+        ['chauffage', 'po[eê]le|insert', ['Photo du poêle', $plaque]],
+        ['chauffage', 'radiateur|plancher|thermostat', ['Photo de l\'appareil en cause']],
+        ['chauffage', '', ['Photo de l\'appareil (chaudière ou PAC)', $plaque]],
+        ['climatisation', '', ['Photo de l\'unité extérieure', 'Photo de l\'unité intérieure', $plaque]],
+        ['electricite', 'portail|volet|interphone|visiophone|vmc|radiateur', ['Photo de l\'appareil en cause', 'Photo tableau électrique']],
+        ['electricite', '', ['Photo tableau électrique']],
+        ['plomberie', 'chauffe|ballon|cumulus|bain', ['Photo du chauffe-eau', $plaque]],
+        ['plomberie', '', ['Photo de la fuite ou de l\'équipement en cause']],
+        ['debouchage', '', ['Photo avant intervention', 'Photo après intervention']],
+    ];
+}
+
+/** Photos à cocher pour un métier et un appareil (« Chaudière gaz · Saunier Duval »…). */
+function newiv_photos_for(string $category, string $equipment): array
+{
+    foreach (newiv_photo_rules() as [$cat, $re, $photos]) {
+        if ($cat !== $category) continue;
+        if ($re === '' || preg_match('/'.$re.'/iu', $equipment)) return $photos;
+    }
+    return [];
+}
+
+/** Précisions fréquentes données au téléphone, proposées pendant l'écriture de la panne. */
+function newiv_info_phrases(): array
+{
+    return ['Depuis ce matin', 'Depuis hier', 'Depuis plusieurs jours', 'Panne intermittente', 'Code erreur affiché : ',
+            'Le client a déjà réarmé l\'appareil, sans effet', 'Le client a coupé l\'eau', 'Le client a coupé le courant au disjoncteur',
+            'Odeur de gaz signalée : client invité à couper le gaz, aérer et sortir', 'Dégât des eaux en cours', 'Logement sans chauffage',
+            'Logement sans eau chaude', 'Personne âgée ou fragile dans le logement', 'Bébé ou enfant en bas âge dans le logement',
+            'Appareil sous garantie', 'Contrat d\'entretien en cours', 'Dernier entretien il y a plus d\'un an',
+            'Accès : clé chez le gardien', 'Le client sera absent : accès par un voisin'];
+}
