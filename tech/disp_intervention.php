@@ -244,7 +244,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $allPhotos = iv_photos($after);
             if (count($allPhotos) < 2)                            $missing[] = 'au moins 2 photos';
-            $lackPhotos = array_diff(intervention_photos_required($iv), array_column($allPhotos, 'type'));
+            $lackPhotos = array_diff(intervention_photos_to_take($iv), array_column($allPhotos, 'type'));
             if ($lackPhotos)                                      $missing[] = 'les photos demandées ('.implode(', ', $lackPhotos).')';
             if (empty($after['payment_status']))                  $missing[] = 'le paiement (payé ou non)';
             if (trim((string)$after['tech_client_name']) === '')  $missing[] = 'le nom du client signataire';
@@ -285,8 +285,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('error', 'Adresse e-mail invalide : rien n\'a été modifié.');
             header('Location: '.$self); exit;
         }
+        // Nom mal écrit par le bureau : le technicien le corrige (un nom vide garde l'ancien).
+        $prenom = mb_substr(trim(preg_replace('/\s+/u', ' ', (string)($_POST['client_firstname'] ?? ''))), 0, 100);
+        $nom    = mb_substr(trim(preg_replace('/\s+/u', ' ', (string)($_POST['client_lastname'] ?? ''))), 0, 100);
+        if ($nom === '') { $prenom = (string)($iv['firstname'] ?? ''); $nom = (string)($iv['lastname'] ?? ''); }
         if ($cid > 0) {
             try {
+                $ancien = trim(($iv['firstname'] ?? '').' '.($iv['lastname'] ?? ''));
+                $nouveau = trim($prenom.' '.$nom);
+                db_execute('UPDATE clients SET firstname = ?, lastname = ? WHERE id = ?', [$prenom, $nom, $cid]);
+                if ($nouveau !== $ancien) {
+                    log_intervention_history($id, (string)$iv['status'], (string)$iv['status'], 'technicien', $techId, (string)($tech['name'] ?? 'Technicien'),
+                        'Nom du client corrigé : « '.$ancien.' » → « '.$nouveau.' »');
+                }
                 db_execute(
                     "UPDATE clients SET phone = ?, email = ?, address = ?, postal_code = ?, city = ?, floor = ?, digicode = ? WHERE id = ?",
                     [
@@ -404,33 +415,7 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
     <div style="margin-top:.4rem;"><a href="#rapport" style="color:inherit;font-weight:700;text-decoration:underline;">Compléter maintenant</a>, puis appuyez sur « Terminer ».</div>
   </div>
   <?php endif; ?>
-  <?php if (!$isHelper && $status === 'sur_place' && ($iv['tech_response'] ?? '') !== 'en_attente'):
-    $eta = eta_status($iv, time()); $curProg = (string)($iv['tech_progress'] ?? '') ?: 'debut'; ?>
-  <section class="ta-card ta-eta<?= $eta && $eta['late'] ? ' is-late' : '' ?>" id="fin-estimee">
-    <div class="ta-card-h"><h3>Quand pensez-vous finir ?</h3></div>
-    <form class="ta-card-b" method="post">
-      <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
-      <input type="hidden" name="action" value="eta">
-      <?php if ($eta): ?>
-        <div class="ta-eta-now">Indiqué à <?= e(eta_hm(strtotime((string)$iv['tech_eta_at']))) ?> : <b><?= e(ucfirst($eta['text'])) ?></b><?= $eta['late'] ? '. Mettez à jour pour prévenir le dispatcher.' : '' ?></div>
-      <?php else: ?>
-        <div class="ta-eta-now">Le dispatcher voit votre heure de fin et sait quand vous confier la suite.</div>
-      <?php endif; ?>
-      <div class="ta-eta-k">Avancement</div>
-      <div class="ta-eta-prog">
-        <?php foreach (eta_progress_options() as $k => $l): ?>
-          <input type="radio" name="progress" id="prog-<?= e($k) ?>" value="<?= e($k) ?>" <?= $curProg === $k ? 'checked' : '' ?>><label for="prog-<?= e($k) ?>"><?= e($l) ?></label>
-        <?php endforeach; ?>
-      </div>
-      <div class="ta-eta-k">Il me reste</div>
-      <div class="ta-eta-time">
-        <?php foreach (eta_remaining_options() as $m): ?>
-          <button type="submit" name="remaining" value="<?= $m ?>"><?= e(eta_remaining_label($m)) ?></button>
-        <?php endforeach; ?>
-      </div>
-    </form>
-  </section>
-  <?php endif; ?>
+  <?php /* « Quand pensez-vous finir ? » retiré à la demande du propriétaire (29/12/2026). */ ?>
   <?php if ($isHelper): $principal = get_tech_by_id((int)$iv['technician_id']); ?>
   <div class="ta-flash" style="background:#eef2ff;color:#3730a3;">Vous êtes <b>en renfort</b> de <?= e((string)($principal['name'] ?? 'votre collègue')) ?><?= !empty($principal['phone']) ? ' (<a href="'.e(ta_tel((string)$principal['phone'])).'" style="color:inherit;">'.e((string)$principal['phone']).'</a>)' : '' ?>. C'est lui qui indique le trajet, l'arrivée et la fin.</div>
   <?php endif; ?>
@@ -497,7 +482,18 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
       <?php if (!$locked && !$isHelper): ?><button type="button" onclick="openSheet('sheet-client')">Modifier</button><?php endif; ?>
     </div>
     <div class="ta-card-b">
-      <div style="font-weight:600;"><?= e($clientName) ?></div>
+      <?php
+      // Texte copié par le bouton « Copier » : nom, adresse, accès, téléphone, e-mail.
+      $clientCopy = implode("\n", array_filter([
+          $clientName, $addr,
+          trim(implode(' · ', array_filter([!empty($iv['client_floor']) ? 'Étage '.$iv['client_floor'] : '', !empty($iv['client_digicode']) ? 'Code '.$iv['client_digicode'] : '']))),
+          (string)($iv['client_phone'] ?? ''), (string)($iv['client_email'] ?? ''),
+      ], static fn($x) => trim((string)$x) !== ''));
+      ?>
+      <div style="display:flex;align-items:center;gap:.5rem;">
+        <div style="font-weight:600;flex:1;min-width:0;"><?= e($clientName) ?></div>
+        <button type="button" class="ta-copy-btn" data-copy="<?= e($clientCopy) ?>" aria-label="Copier les informations du client"><?= ta_icon('copy') ?><span>Copier</span></button>
+      </div>
       <?php if ($addr !== ''): ?><div class="ta-text" style="margin-top:.15rem;"><?= e($addr) ?></div><?php endif; ?>
       <?php
       $access = array_filter([
@@ -518,35 +514,11 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
           <a class="ta-btn grow" href="<?= e(ta_tel($iv['client_phone'])) ?>"><?= ta_icon('phone') ?>Appeler</a>
         <?php endif; ?>
         <?php if ($addr !== ''): ?>
-          <a class="ta-btn grow waze" href="<?= e(ta_waze_url($addr)) ?>" target="_blank" rel="noopener"><?= ta_icon('waze') ?>Waze</a>
-          <a class="ta-btn grow" href="<?= e(ta_route_url($addr)) ?>" target="_blank" rel="noopener"><?= ta_icon('route') ?>Maps</a>
+          <button type="button" class="ta-btn grow" onclick="openSheet('sheet-adresse')"><?= ta_icon('route') ?>Adresse</button>
         <?php endif; ?>
       </div>
     </div>
   </section>
-
-  <!-- Remarques sur le client -->
-  <?php
-  // Seules les remarques des techniciens sont montrées ici : les notes du bureau peuvent être internes.
-  $cNotes = !empty($iv['c_id']) ? array_slice(array_values(array_filter(client_notes((int)$iv['c_id']),
-      static fn($n) => str_ends_with((string)($n['author_name'] ?? ''), '(technicien)'))), 0, 3) : [];
-  ?>
-  <?php if (!empty($iv['c_id'])): ?>
-  <section class="ta-card">
-    <div class="ta-card-h"><h3>Remarques sur le client</h3></div>
-    <div class="ta-card-b">
-      <?php foreach ($cNotes as $cn): ?>
-        <div class="ta-cnote"><?= nl2br(e((string)$cn['body'])) ?><small><?= e((string)($cn['author_name'] ?? '')) ?> · <?= e(date('d/m/Y', strtotime((string)$cn['created_at']))) ?></small></div>
-      <?php endforeach; ?>
-      <form method="post" style="margin-top:<?= $cNotes ? '.7rem' : '0' ?>;">
-        <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
-        <input type="hidden" name="action" value="client_note">
-        <textarea class="ta-input ta-textarea" style="min-height:64px;" name="note" rows="2" maxlength="1000" required placeholder="Ex. : client très sympa, chien dans le jardin, préfère être appelé avant."></textarea>
-        <button type="submit" class="ta-btn" style="margin-top:.45rem;width:100%;">Ajouter la remarque</button>
-      </form>
-    </div>
-  </section>
-  <?php endif; ?>
 
   <!-- Demande -->
   <section class="ta-card">
@@ -568,59 +540,120 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
     </div>
   </section>
 
-  <!-- Aide : question à l'assistant (Claude Code sur le PC du bureau, relais Claude) -->
+  <!-- Aide : bulle flottante, ouverte à la demande (Claude Code sur le PC du bureau, relais Claude) -->
   <?php if (!$isCancel): ?>
-  <section class="ta-card" id="aide">
-    <div class="ta-card-h"><h3>Besoin d'aide ?</h3><span class="ta-muted" id="aide-etat" style="font-size:.78rem;"></span></div>
-    <div class="ta-card-b">
+  <button type="button" class="aide-bulle" id="aide-bulle" aria-label="Besoin d'aide ?" onclick="openSheet('sheet-aide')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1v.5M12 16.5h.01"/></svg>
+    <span class="aide-pastille" id="aide-pastille" hidden></span>
+  </button>
+  <div class="ta-sheet" id="sheet-aide" onclick="if(event.target===this)closeSheet(this.id)">
+    <div class="ta-sheet-in" id="aide">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;">
+        <h3 style="margin:0;">Besoin d'aide ?</h3>
+        <span class="ta-muted" id="aide-etat" style="font-size:.78rem;"></span>
+      </div>
+      <div class="ta-muted" style="font-size:.8rem;margin:.2rem 0 .7rem;">Pour cette intervention · l'assistant connaît la panne et l'appareil.</div>
       <div id="aide-liste"></div>
       <form id="aide-form" style="margin-top:.4rem;">
         <textarea class="ta-textarea" id="aide-q" maxlength="2000" style="min-height:70px;" placeholder="Ex. : chaudière Saunier Duval ThemaPlus en code F28 après purge, que vérifier ?"></textarea>
-        <button type="submit" class="ta-btn primary" style="width:100%;margin-top:.45rem;">Demander à l'assistant</button>
-        <div class="ta-muted" style="font-size:.78rem;margin-top:.35rem;">L'assistant connaît la panne et l'appareil de cette fiche. En cas de danger (gaz, électricité), mettez d'abord en sécurité et appelez le bureau.</div>
+        <div id="aide-vignettes" class="aide-vignettes"></div>
+        <div style="display:flex;gap:.5rem;margin-top:.45rem;">
+          <button type="button" class="ta-btn" id="aide-photo-btn"><?= ta_icon('camera') ?>Photo</button>
+          <button type="submit" class="ta-btn primary grow">Envoyer</button>
+        </div>
+        <input type="file" id="aide-photo" accept="image/*" multiple hidden>
+        <div class="ta-muted" style="font-size:.76rem;margin-top:.35rem;">Photos : 4 au plus, vues par le bureau (l'assistant du PC lit seulement le texte : décrivez ce qu'on voit). En cas de danger (gaz, électricité), mettez d'abord en sécurité et appelez le bureau.</div>
       </form>
+      <button type="button" class="ta-btn" style="width:100%;margin-top:.6rem;" onclick="closeSheet('sheet-aide')">Fermer</button>
     </div>
-  </section>
+  </div>
   <script>
   (function () {
     var url = <?= json_encode(url_for('tech/assist.php?iv='.$id)) ?>, csrf = <?= json_encode($csrf) ?>;
     var liste = document.getElementById('aide-liste'), etat = document.getElementById('aide-etat'), form = document.getElementById('aide-form'), q = document.getElementById('aide-q');
-    var timer = null;
+    var pastille = document.getElementById('aide-pastille'), vign = document.getElementById('aide-vignettes'), fichier = document.getElementById('aide-photo');
+    var timer = null, photos = [], vusRep = null;
     function esc(t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
     function rendre(data) {
       etat.textContent = data.pc_online ? 'Assistant connecté' : '';
       liste.innerHTML = data.items.map(function (it) {
+        var ph = (it.photos || []).map(function (u) { return '<a href="' + esc(u) + '" target="_blank"><img src="' + esc(u) + '" alt=""></a>'; }).join('');
         var rep = it.status === 'repondu'
           ? '<div class="aide-r"><b>' + esc(it.by) + '</b><div>' + esc(it.answer).replace(/\n/g, '<br>') + '</div></div>'
           : (it.status === 'sans_reponse'
               ? '<div class="aide-r aide-ko">Pas de réponse automatique : le bureau est prévenu. Appelez-le si c\'est urgent.</div>'
               : '<div class="aide-r aide-wait">' + esc(it.status_label) + '</div>');
-        return '<div class="aide-item"><div class="aide-q"><small>' + esc(it.at) + '</small>' + esc(it.question) + '</div>' + rep + '</div>';
+        return '<div class="aide-item"><div class="aide-q"><small>' + esc(it.at) + '</small>' + esc(it.question) + (ph ? '<div class="aide-ph">' + ph + '</div>' : '') + '</div>' + rep + '</div>';
       }).join('');
+      // Pastille sur la bulle : une réponse arrivée pendant que la fenêtre est fermée.
+      var nbRep = data.items.filter(function (it) { return it.status === 'repondu'; }).length;
+      var ouverte = document.getElementById('sheet-aide').classList.contains('open');
+      if (vusRep === null || ouverte) vusRep = nbRep;
+      pastille.hidden = nbRep <= vusRep;
       var attente = data.items.some(function (it) { return it.status === 'en_attente' || it.status === 'en_cours' || it.status === 'relais'; });
       clearTimeout(timer);
       timer = setTimeout(charger, attente ? 5000 : 30000);
     }
     function charger() { fetch(url, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(rendre).catch(function () { clearTimeout(timer); timer = setTimeout(charger, 15000); }); }
+    document.getElementById('aide-bulle').addEventListener('click', function () { pastille.hidden = true; vusRep = null; charger(); });
+    // Photos : réduites à 1600 px avant l'envoi.
+    function reduire(f) {
+      return new Promise(function (ok) {
+        var img = new Image(), u = URL.createObjectURL(f);
+        img.onload = function () {
+          var k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+          c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+          c.toBlob(function (b) { ok(b || f); }, 'image/jpeg', 0.82);
+        };
+        img.onerror = function () { ok(f); };
+        img.src = u;
+      });
+    }
+    function vignettes() {
+      vign.innerHTML = '';
+      photos.forEach(function (b, i) {
+        var d = document.createElement('div'); d.className = 'aide-vg';
+        var im = document.createElement('img'); im.src = URL.createObjectURL(b); d.appendChild(im);
+        var x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'Retirer la photo');
+        x.onclick = function () { photos.splice(i, 1); vignettes(); }; d.appendChild(x);
+        vign.appendChild(d);
+      });
+    }
+    document.getElementById('aide-photo-btn').addEventListener('click', function () { fichier.click(); });
+    fichier.addEventListener('change', function () {
+      var fs = Array.prototype.slice.call(fichier.files || []).slice(0, 4 - photos.length);
+      Promise.all(fs.map(reduire)).then(function (bs) { photos = photos.concat(bs).slice(0, 4); vignettes(); fichier.value = ''; });
+    });
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
-      var t = q.value.trim(); if (!t) return;
-      var b = form.querySelector('button'); b.disabled = true;
+      var t = q.value.trim(); if (!t && !photos.length) return;
+      var b = form.querySelector('button[type=submit]'); b.disabled = true;
       var fd = new FormData(); fd.append('csrf_token', csrf); fd.append('question', t);
+      photos.forEach(function (p, i) { fd.append('photos[]', p, 'aide-' + (i + 1) + '.jpg'); });
       fetch(url, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); })
-        .then(function (d) { q.value = ''; rendre(d); }).finally(function () { b.disabled = false; });
+        .then(function (d) { q.value = ''; photos = []; vignettes(); rendre(d); }).finally(function () { b.disabled = false; });
     });
     charger();
   })();
   </script>
   <style>
+  .aide-bulle { position: fixed; right: 16px; bottom: calc(86px + var(--safe-b, 0px)); z-index: 70; width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--p, #ee7d1a); color: #fff; box-shadow: 0 6px 18px rgba(15,23,42,.28); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .aide-bulle svg { width: 28px; height: 28px; }
+  .aide-pastille { position: absolute; top: 4px; right: 4px; width: 14px; height: 14px; border-radius: 50%; background: #dc2626; border: 2px solid #fff; }
   .aide-item { margin-bottom:.8rem; }
   .aide-q { background:#eef2ff; color:#1e1b4b; border-radius:10px 10px 10px 2px; padding:.55rem .7rem; font-size:.92rem; }
   .aide-q small { display:block; color:#6366f1; font-size:.72rem; }
+  .aide-ph { display:flex; gap:.3rem; flex-wrap:wrap; margin-top:.35rem; }
+  .aide-ph img { width:64px; height:64px; object-fit:cover; border-radius:6px; }
   .aide-r { background:#f7f9fc; border:1px solid var(--line); border-radius:10px 10px 2px 10px; padding:.6rem .75rem; margin:.35rem 0 0 1.2rem; font-size:.92rem; line-height:1.5; }
   .aide-r b { display:block; font-size:.74rem; color:var(--t2); margin-bottom:.15rem; }
   .aide-wait { color:var(--t2); font-style:italic; }
   .aide-ko { background:var(--amber-lt); color:#8a5300; }
+  .aide-vignettes { display:flex; gap:.4rem; flex-wrap:wrap; margin-top:.4rem; }
+  .aide-vg { position:relative; }
+  .aide-vg img { width:64px; height:64px; object-fit:cover; border-radius:6px; display:block; }
+  .aide-vg button { position:absolute; top:-6px; right:-6px; width:22px; height:22px; border-radius:50%; border:0; background:#111827; color:#fff; font-size:14px; line-height:1; }
   </style>
   <?php endif; ?>
 
@@ -709,10 +742,8 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
       <?php $calc = tech_report_pricing($iv); if ($calc['lines']): ?>
         <div class="ta-label" style="margin-top:.7rem;">Prestations</div>
         <?php foreach ($calc['lines'] as $l): ?>
-          <div class="ta-row"><span><?= e($l['label']) ?><?= $l['unit'] !== 'pourcent' ? ' × '.e(rtrim(rtrim(number_format((float)$l['qty'], 2, ',', ''), '0'), ',')) : '' ?></span><span><?= e(money_fr((float)$l['total_ht'])) ?></span></div>
+          <div class="ta-row"><span><?= e($l['label']) ?><?= $l['unit'] !== 'pourcent' ? ' × '.e(rtrim(rtrim(number_format((float)$l['qty'], 2, ',', ''), '0'), ',')) : '' ?></span><span></span></div>
         <?php endforeach; ?>
-        <div class="ta-row"><span>Total HT</span><span><?= e(money_fr($calc['total_ht'])) ?></span></div>
-        <div class="ta-row"><span><b>Total TTC</b> (TVA <?= e(str_replace('.', ',', (string)$calc['vat_rate'])) ?> %)</span><span><b><?= e(money_fr($calc['total_ttc'])) ?></b></span></div>
       <?php endif; ?>
       <?php if (!empty($iv['tech_notes_extra'])): ?><div class="ta-label" style="margin-top:.7rem;">Remarques</div><div class="ta-text"><?= e($iv['tech_notes_extra']) ?></div><?php endif; ?>
       <?php if ($mats): ?>
@@ -812,13 +843,7 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
       <div class="ta-card-h"><h3>Prestations</h3><button type="button" onclick="addLine()">+ Ajouter</button></div>
       <div class="ta-card-b">
         <div id="lines"></div>
-        <div id="lines-empty" class="ta-muted" style="font-size:.9rem;">Ajoutez les prestations réalisées (tarifs de la grille, non modifiables). Facultatif : le bureau peut valider sans.</div>
-        <div class="ta-total" id="total-box">
-          <div><span>Total HT</span><b id="t-ht">0,00 €</b></div>
-          <div><span>TVA <span id="t-rate"></span></span><b id="t-tva">0,00 €</b></div>
-          <div class="big"><span>Total TTC</span><b id="t-ttc">0,00 €</b></div>
-          <div class="ta-muted" id="t-free" style="font-size:.78rem;" hidden>Inclut du matériel hors grille : le bureau vérifiera ces prix.</div>
-        </div>
+        <div id="lines-empty" class="ta-muted" style="font-size:.9rem;">Ajoutez les prestations réalisées. Le bureau s'occupe des prix. Facultatif : le bureau peut valider sans.</div>
       </div>
     </section>
 
@@ -888,12 +913,12 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
       </div>
     </section>
 
-    <?php $reqPhotos = intervention_photos_required($iv); $photoTypes = get_presets('photo_type'); ?>
+    <?php $reqPhotos = intervention_photos_to_take($iv); $photoTypes = get_presets('photo_type'); ?>
     <section class="ta-card" id="photos">
       <div class="ta-card-h"><h3 class="req">Photos (2 minimum)</h3><span class="ta-muted" style="font-size:.85rem;" id="photo-count"><?= count($photos) ?></span></div>
       <div class="ta-card-b">
         <?php if ($reqPhotos): ?>
-          <div class="ta-label">Demandées par le dispatcher</div>
+          <div class="ta-label">Photos demandées<?= intervention_photos_auto($iv) ? ' (la plaque signalétique est obligatoire en chauffage et climatisation)' : '' ?></div>
           <div id="req-photos" style="margin-bottom:.8rem;">
             <?php foreach ($reqPhotos as $rp): ?>
               <div class="ta-req-photo" data-type="<?= e($rp) ?>">
@@ -963,9 +988,7 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
         <div style="margin-top:.7rem;">
           <label class="ta-label" for="f-paynote">Remarque de paiement</label>
           <input class="ta-input" id="f-paynote" type="text" name="payment_note" maxlength="500" value="<?= e((string)($iv['payment_note'] ?? '')) ?>" placeholder="Ex. : le propriétaire paie">
-          <div class="ta-phrases" data-target="f-paynote" data-mode="set">
-            <?php foreach (payment_note_presets() as $pn): ?><button type="button"><?= e($pn) ?></button><?php endforeach; ?>
-          </div>
+          <?= ta_pick_html(payment_note_presets(), 'f-paynote', 'remplace', 'Remarque toute prête : tapez pour chercher…') ?>
         </div>
       </div>
     </section>
@@ -1033,12 +1056,33 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
   <?php endif; ?>
 </div></div>
 
+<?php if ($addr !== ''): ?>
+<!-- Adresse : copier, ou ouvrir le GPS de son choix -->
+<div class="ta-sheet" id="sheet-adresse" onclick="if(event.target===this)closeSheet(this.id)">
+  <div class="ta-sheet-in">
+    <h3>Adresse du client</h3>
+    <div class="ta-text" style="margin:.3rem 0 .9rem;"><?= e($addr) ?></div>
+    <div style="display:grid;gap:.5rem;">
+      <button type="button" class="ta-btn ta-copy-btn big" data-copy="<?= e($addr) ?>"><?= ta_icon('copy') ?><span>Copier l'adresse</span></button>
+      <a class="ta-btn waze" href="<?= e(ta_waze_url($addr)) ?>" target="_blank" rel="noopener"><?= ta_icon('waze') ?>Waze</a>
+      <a class="ta-btn" href="<?= e(ta_route_url($addr)) ?>" target="_blank" rel="noopener"><?= ta_icon('route') ?>Google Maps</a>
+      <a class="ta-btn" href="<?= e(ta_apple_maps_url($addr)) ?>" target="_blank" rel="noopener"><?= ta_icon('pin') ?>Plans (Apple)</a>
+      <button type="button" class="ta-btn" onclick="closeSheet('sheet-adresse')">Fermer</button>
+    </div>
+  </div>
+</div>
+<?php endif; ?>
+
 <!-- Modifier les coordonnées -->
 <div class="ta-sheet" id="sheet-client" onclick="if(event.target===this)closeSheet(this.id)">
   <form class="ta-sheet-in" method="post">
     <h3>Coordonnées du client</h3>
     <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
     <input type="hidden" name="action" value="update_client">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;" class="ta-field">
+      <div><label class="ta-label" for="f-cfn">Prénom</label><input class="ta-input" id="f-cfn" type="text" name="client_firstname" value="<?= e($iv['firstname'] ?? '') ?>" autocomplete="off"></div>
+      <div><label class="ta-label" for="f-cln">Nom</label><input class="ta-input" id="f-cln" type="text" name="client_lastname" value="<?= e($iv['lastname'] ?? '') ?>" autocomplete="off" required></div>
+    </div>
     <div class="ta-field"><label>Téléphone</label><input class="ta-input" type="tel" name="client_phone" value="<?= e($iv['client_phone'] ?? '') ?>"></div>
     <div class="ta-field"><label>E-mail</label><input class="ta-input" type="email" name="client_email" value="<?= e($iv['client_email'] ?? '') ?>" placeholder="client@exemple.fr" autocomplete="off"></div>
     <div class="ta-field"><label>Adresse</label><input class="ta-input" type="text" name="client_address" value="<?= e($iv['client_address'] ?? '') ?>"></div>
@@ -1059,6 +1103,16 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
 
 <script>
 function openSheet(id){ document.getElementById(id).classList.add('open'); }
+// Boutons « Copier » : presse-papiers, avec une solution de secours pour les anciens navigateurs.
+document.querySelectorAll('.ta-copy-btn').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var t = b.getAttribute('data-copy') || '', lab = b.querySelector('span'), avant = lab ? lab.textContent : '';
+    var ok = function () { if (lab) { lab.textContent = 'Copié ✓'; setTimeout(function () { lab.textContent = avant; }, 1800); } };
+    if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t).then(ok, function () { secours(t); ok(); }); }
+    else { secours(t); ok(); }
+  });
+});
+function secours(t) { var a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (e) {} a.remove(); }
 function closeSheet(id){ document.getElementById(id).classList.remove('open'); }
 
 // Oui / Non
@@ -1137,7 +1191,9 @@ function deleteSaved(btn, idx) {
 if (document.getElementById('photo-grid')) refreshPhotos();
 
 // Matériel utilisé
-var matPresets = <?= json_encode(array_values(array_map(static fn($p) => ['label' => (string)$p['label'], 'cat' => (string)($p['category'] ?? '')], get_presets('material'))), JSON_UNESCAPED_UNICODE) ?>;
+// Matériel du métier de l'intervention seulement, classé par partie (materials_parts_for()).
+var matParts = <?= json_encode(materials_parts_for((string)($iv['category'] ?? '')), JSON_UNESCAPED_UNICODE) ?>;
+var matPresets = []; Object.keys(matParts).forEach(function (g) { matParts[g].forEach(function (l) { matPresets.push({ label: l, cat: g }); }); });
 var matGroups = <?= json_encode(array_map(static fn($c) => $c['label'], intervention_category_config()) + ['' => 'Divers'], JSON_UNESCAPED_UNICODE) ?>;
 var ivCat = <?= json_encode((string)($iv['category'] ?? '')) ?>;
 var matLabels = matPresets.map(function (p) { return p.label; });
@@ -1158,13 +1214,9 @@ function renderMats() {
     var known = !m.name || matLabels.indexOf(m.name) > -1;
     var sel = el('select', { className: 'ta-select' });
     sel.appendChild(el('option', { value: '', textContent: 'Choisir…' }));
-    // Le métier de l'intervention d'abord, puis le reste.
-    var cats = Object.keys(matGroups).sort(function (a, b) { return (b === ivCat) - (a === ivCat); });
-    cats.forEach(function (c) {
-      var items = matPresets.filter(function (p) { return p.cat === c; });
-      if (!items.length) return;
-      var og = el('optgroup', { label: matGroups[c] });
-      items.forEach(function (p) { og.appendChild(el('option', { value: p.label, textContent: p.label, selected: p.label === m.name })); });
+    Object.keys(matParts).forEach(function (g) {
+      var og = el('optgroup', { label: g });
+      matParts[g].forEach(function (l) { og.appendChild(el('option', { value: l, textContent: l, selected: l === m.name })); });
       sel.appendChild(og);
     });
     sel.appendChild(el('option', { value: '__autre__', textContent: 'Autre…', selected: !known }));
@@ -1184,7 +1236,8 @@ function renderMats() {
     unit.onchange = function () { m.unit = unit.value; syncMats(); };
     del.onclick = function () { mats.splice(i, 1); renderMats(); };
     // Matériel hors catalogue : prix HT unitaire facturé (contrôlé par le bureau).
-    var price = el('input', { className: 'ta-input other', type: 'text', inputMode: 'decimal', placeholder: 'Prix HT unitaire facturé (€) — vide si inclus', value: m.price || '' });
+    // Pas de prix saisi par le technicien (29/12/2026) : le bureau chiffre le matériel hors liste.
+    var price = el('input', { className: 'ta-input other', type: 'hidden', value: m.price || '' });
     price.hidden = known;
     price.oninput = function () { m.price = price.value; syncMats(); };
     var prevSel = sel.onchange;
@@ -1199,27 +1252,15 @@ renderMats();
 
 // Prestations de la grille : le technicien choisit un code et une quantité, le prix n'est pas modifiable.
 // Ce total est indicatif : le serveur recalcule toujours à partir de la grille.
-var grid = <?= json_encode(price_grid_public((string)($iv['category'] ?? '')), JSON_UNESCAPED_UNICODE) ?>;
+// Prestations sans prix : le technicien ne voit aucun montant (le bureau chiffre).
+var grid = <?= json_encode(array_map(static fn($g) => ['code' => $g['code'], 'label' => $g['label'], 'unit' => $g['unit'], 'percent' => $g['percent'], 'category' => $g['category']], price_grid_public((string)($iv['category'] ?? ''))), JSON_UNESCAPED_UNICODE) ?>;
 var vatRate = <?= json_encode(iv_vat_rate($iv, !empty($iv['c_id']) ? get_client_by_id((int)$iv['c_id']) : null)) ?>;
 var gridBy = {}; grid.forEach(function (g) { gridBy[g.code] = g; });
 var lines = [];
 try { lines = JSON.parse(document.getElementById('lines-json').value) || []; } catch (e) { lines = []; }
 function eur(n) { return n.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + '\u00a0€'; }
 function num(v) { v = parseFloat(String(v || '').replace(',', '.')); return isNaN(v) ? 0 : v; }
-function computeTotal() {
-  if (!lines || !gridBy) return;   // appelé avant l'initialisation (déclaration remontée)
-  var base = 0, pct = 0, free = false;
-  lines.forEach(function (l) { var g = gridBy[l.code]; if (!g) return; if (g.percent) pct += g.price; else base += Math.round(g.price * num(l.qty) * 100) / 100; });
-  mats.forEach(function (m) { var p = num(m.price); if (p > 0 && m.name) { base += Math.round(p * (num(m.qty) || 1) * 100) / 100; free = true; } });
-  var ht = base + Math.round(base * pct) / 100, tva = Math.round(ht * vatRate) / 100;
-  document.getElementById('t-ht').textContent = eur(ht);
-  document.getElementById('t-tva').textContent = eur(tva);
-  document.getElementById('t-ttc').textContent = eur(ht + tva);
-  document.getElementById('t-rate').textContent = String(vatRate).replace('.', ',') + ' %';
-  document.getElementById('t-free').hidden = !free;
-  var amt = document.querySelector('[name=amount_ttc]');
-  if (amt && lines.length) { amt.value = (ht + tva).toFixed(2).replace('.', ','); amt.readOnly = true; }
-}
+function computeTotal() { /* plus de total affiché au technicien (29/12/2026) */ }
 function syncLines() {
   document.getElementById('lines-json').value = JSON.stringify(lines.filter(function (l) { return l.code; }));
   document.getElementById('lines-empty').style.display = lines.length ? 'none' : '';
@@ -1236,20 +1277,19 @@ function renderLines() {
     grid.forEach(function (g) { (groups[g.category] = groups[g.category] || []).push(g); });
     Object.keys(groups).sort(function (a, b) { return (a === 'commun') - (b === 'commun'); }).forEach(function (c) {
       var og = el('optgroup', { label: c === 'commun' ? 'Commun' : (matGroups[c] || c) });
-      groups[c].forEach(function (g) { og.appendChild(el('option', { value: g.code, textContent: g.label + (g.percent ? ' (+' + g.price + ' %)' : ' — ' + eur(g.price) + ' HT'), selected: g.code === l.code })); });
+      groups[c].forEach(function (g) { og.appendChild(el('option', { value: g.code, textContent: g.label, selected: g.code === l.code })); });
       sel.appendChild(og);
     });
     var g = gridBy[l.code];
     var qty = el('input', { className: 'ta-input', type: 'number', min: '0', step: '0.5', inputMode: 'decimal', value: l.qty || 1, placeholder: 'Qté' });
     qty.hidden = !!(g && g.percent);
-    var price = el('div', { className: 'ta-line-price', textContent: g ? (g.percent ? '+' + g.price + ' %' : eur(g.price * num(l.qty))) : '' });
     var del = el('button', { type: 'button', className: 'ta-mat-del', textContent: '×', title: 'Retirer' });
     sel.onchange = function () { l.code = sel.value; renderLines(); };
-    qty.oninput = function () { l.qty = qty.value; var gg = gridBy[l.code]; price.textContent = gg && !gg.percent ? eur(gg.price * num(qty.value)) : price.textContent; syncLines(); };
+    qty.oninput = function () { l.qty = qty.value; syncLines(); };
     del.onclick = function () { lines.splice(i, 1); renderLines(); };
     var selBox = el('div', { className: 'ta-line-sel' });
     selBox.appendChild(sel);
-    row.append(selBox, qty, price, del);
+    row.append(selBox, qty, del);
     // Nouvelle ligne : case « Rechercher » au-dessus de la longue liste des prestations.
     if (!l.code && window.emaeSelectRecherche) window.emaeSelectRecherche(sel);
     box.appendChild(row);
@@ -1360,18 +1400,8 @@ function finish() {
 </script>
 <?php endif; ?>
 <script>
-// Phrases toutes prêtes : un appui ajoute la phrase à la zone de texte (le technicien peut ensuite la modifier).
-document.querySelectorAll('.ta-phrases').forEach(function (box) {
-  var t = document.getElementById(box.dataset.target);
-  if (!t) return;
-  box.addEventListener('click', function (ev) {
-    var b = ev.target.closest('button'); if (!b) return;
-    var p = b.textContent.trim();
-    if (box.dataset.mode === 'set') { t.value = p; box.querySelectorAll('button').forEach(function (x) { x.classList.remove('on'); }); }
-    else if (t.value.indexOf(p) < 0) t.value = t.value.trim() ? t.value.replace(/\s+$/, '') + ' ' + p : p;
-    b.classList.add('on'); t.dispatchEvent(new Event('input', { bubbles: true }));
-  });
-});
+
 </script>
+<script src="<?= e(asset_url('assets/js/choix.js')) ?>"></script>
 </body>
 </html>

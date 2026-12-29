@@ -3249,6 +3249,40 @@ function update_intervention(int $id, array $data): void
 }
 
 /** Liste de matériel lisible : accepte du texte libre ou la liste JSON du formulaire. */
+/**
+ * Matériel proposé pour un métier, classé par partie : catalogue includes/materials_parts.php,
+ * plus le matériel ajouté par le bureau pour ce métier (Listes prédéfinies), plus les
+ * consommables communs. Métier inconnu ou vide : tous les métiers, préfixés par leur nom.
+ */
+function materials_parts_for(string $category): array
+{
+    $cat = (array)require __DIR__.'/materials_parts.php';
+    // Métiers sans liste classée : ascenseur (ancien catalogue, une seule partie), débouchage = plomberie.
+    $ancien = (array)require __DIR__.'/materials_catalog.php';
+    if ($category === 'debouchage') $category = 'plomberie';
+    if ($category !== '' && !isset($cat[$category]) && !empty($ancien[$category])) $cat[$category] = ['Matériel' => $ancien[$category]];
+    $labels = array_map(static fn($c) => (string)$c['label'], intervention_category_config());
+    $metiers = $category !== '' && isset($cat[$category]) ? [$category] : array_values(array_filter(array_keys($cat), static fn($k) => $k !== ''));
+    $out = [];
+    foreach ($metiers as $m) {
+        foreach ($cat[$m] as $partie => $items) $out[(count($metiers) > 1 ? ($labels[$m] ?? $m).' — ' : '').$partie] = array_values($items);
+    }
+    // Matériel ajouté par le bureau pour ce métier (ou sans métier) et absent du catalogue.
+    $connus = [];
+    foreach ($cat as $parts) foreach ($parts as $items) foreach ($items as $i) $connus[mb_strtolower($i)] = true;
+    foreach ($ancien as $items) foreach ($items as $i) $connus[mb_strtolower($i)] = true;   // remplacés par les listes classées
+    $autres = [];
+    foreach ((array)get_presets('material') as $p) {
+        $l = trim((string)($p['label'] ?? '')); $c = (string)($p['category'] ?? '');
+        if ($l === '' || isset($connus[mb_strtolower($l)])) continue;
+        if ($category !== '' && isset($cat[$category]) && $c !== $category) continue;
+        $autres[] = $l;
+    }
+    if ($autres) $out['Autres (ajoutés par le bureau)'] = array_values(array_unique($autres));
+    foreach ($cat[''] ?? [] as $partie => $items) $out[$partie] = array_values($items);
+    return $out;
+}
+
 function materials_text(?string $raw): string
 {
     $raw = trim((string)$raw);
@@ -3284,6 +3318,24 @@ function intervention_photos_required(array $iv): array
     $raw = json_decode((string)($iv['photos_required'] ?? ''), true);
     if (!is_array($raw)) return [];
     return array_values(array_unique(array_filter(array_map(static fn($v) => trim((string)$v), $raw), static fn($v) => $v !== '')));
+}
+
+/** Photos toujours demandées selon le métier : la plaque signalétique en chauffage et en climatisation. */
+function intervention_photos_auto(array $iv): array
+{
+    return in_array((string)($iv['category'] ?? ''), ['chauffage', 'climatisation'], true) ? ['Photo plaque signalétique'] : [];
+}
+
+/** Photos à prendre : celles cochées par le dispatcher, plus celles du métier (sans doublon de plaque). */
+function intervention_photos_to_take(array $iv): array
+{
+    $list = intervention_photos_required($iv);
+    $aPlaque = (bool)array_filter($list, static fn($p) => mb_stripos($p, 'plaque') !== false);
+    foreach (intervention_photos_auto($iv) as $p) {
+        if (mb_stripos($p, 'plaque') !== false && $aPlaque) continue;
+        $list[] = $p;
+    }
+    return array_values(array_unique($list));
 }
 
 /** Chemins des photos d'une intervention, quel que soit leur format d'enregistrement

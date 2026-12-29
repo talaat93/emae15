@@ -318,3 +318,18 @@ details.ta-card:not([open]) > summary { border-bottom: 0; }
 /* Garder sa place : fiche que l'on vient de quitter, message qui suit */
 .ta-repere { outline: 3px solid var(--p); outline-offset: 2px; }
 .ta-flash-suit { position: fixed; left: 1rem; right: 1rem; top: calc(70px + env(safe-area-inset-top, 0px)); z-index: 80; max-width: 608px; margin: 0 auto; box-shadow: 0 6px 24px rgba(15, 23, 42, .25); }
+
+/* Bouton « Copier » (informations du client, adresse) */
+.ta-copy-btn { display: inline-flex; align-items: center; gap: .35rem; font-size: .82rem; font-weight: 600; color: var(--blue); background: #eef4ff; border: 0; border-radius: 8px; padding: .35rem .6rem; cursor: pointer; flex-shrink: 0; }
+.ta-copy-btn svg { width: 16px; height: 16px; }
+.ta-copy-btn.big { font-size: 1rem; justify-content: center; padding: .75rem; }
+.ta-copy-btn.big svg { width: 20px; height: 20px; }
+
+/* Listes déroulantes avec recherche (assets/js/choix.js) */
+.ta-pick { position: relative; margin-top: .45rem; }
+.ta-pick-in { width: 100%; font-size: .9rem; }
+.ta-pick-list { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 40; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(15,23,42,.12); max-height: 260px; overflow-y: auto; list-style: none; margin: 0; padding: .25rem; }
+.ta-pick-list li { padding: .55rem .65rem; border-radius: 7px; font-size: .9rem; cursor: pointer; }
+.ta-pick-list li:hover, .ta-pick-list li.on { background: #eef4ff; }
+.ta-pick-list li.vide { color: var(--t3); cursor: default; font-size: .84rem; }
+.ta-pick-list li.vide:hover { background: none; }

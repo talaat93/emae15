@@ -205,7 +205,19 @@ function ref_phrases_html(string $type, string $category, string $targetId): str
     $list = $ref[$type][$category] ?? [];
     if (!$list) foreach ($ref[$type] as $l) $list = array_merge($list, $l);
     if (!$list) return '';
-    $h = '<div class="ta-phrases" data-target="'.e($targetId).'">';
-    foreach ($list as $p) $h .= '<button type="button">'.e($p).'</button>';
-    return $h.'</div>';
+    return ta_pick_html($list, $targetId, 'ajout', 'Phrase toute prête : tapez pour chercher…');
+}
+
+/**
+ * Liste déroulante avec recherche (sur une ligne) qui remplace les bulles de phrases : on tape
+ * quelques lettres, les phrases correspondantes s'affichent, on en choisit une. Elle s'ajoute au
+ * champ $targetId ($mode « ajout ») ou le remplace ($mode « remplace »). Script : assets/js/choix.js.
+ */
+function ta_pick_html(array $list, string $targetId, string $mode = 'ajout', string $placeholder = 'Tapez pour chercher…'): string
+{
+    $list = array_values(array_unique(array_filter(array_map(static fn($p) => trim((string)$p), $list), static fn($p) => $p !== '')));
+    if (!$list) return '';
+    return '<div class="ta-pick" data-target="'.e($targetId).'" data-mode="'.e($mode).'" data-options="'.e(json_encode($list, JSON_UNESCAPED_UNICODE)).'">'
+        .'<input type="text" class="ta-input ta-pick-in" placeholder="'.e($placeholder).'" autocomplete="off" aria-label="'.e($placeholder).'" role="combobox" aria-expanded="false">'
+        .'<ul class="ta-pick-list" role="listbox" hidden></ul></div>';
 }
