@@ -19,7 +19,7 @@ $action = trim((string)($_GET['action'] ?? $_POST['action'] ?? ''));
 
 // Un technicien n'a accès qu'à la lecture des listes prédéfinies : les modifications
 // d'interventions passent par sa propre fiche, qui vérifie qu'elle lui est attribuée.
-if (empty($_SESSION['disp_id']) && empty($_SESSION['admin_id']) && $action !== 'get_presets') {
+if (empty($_SESSION['disp_id']) && empty($_SESSION['admin_id']) && !in_array($action, ['get_presets', 'cp'], true)) {
     http_response_code(403);
     echo json_encode(['error' => 'Non autorisé']);
     exit;
@@ -162,6 +162,23 @@ try {
                 ];
             }
             echo json_encode($out, JSON_UNESCAPED_UNICODE);
+            break;
+
+        // ── Codes postaux et communes (liste officielle enregistrée dans le site) ─
+        case 'cp':
+            echo json_encode(cpost_search(mb_substr((string)($_GET['q'] ?? ''), 0, 60)), JSON_UNESCAPED_UNICODE);
+            break;
+
+        // ── Client déjà connu pour ce numéro de téléphone ─
+        case 'find_client_phone':
+            $c = null;
+            try { $c = qual_find_client((string)($_GET['phone'] ?? ''), ''); } catch (Throwable $e) {}
+            echo json_encode($c ? [
+                'id' => (int)$c['id'], 'name' => trim(($c['lastname'] ?? '').' '.($c['firstname'] ?? '')),
+                'address' => trim(($c['address'] ?? '').' '.($c['postal_code'] ?? '').' '.($c['city'] ?? '')),
+                'phone' => (string)($c['phone'] ?? ''), 'client_type' => (string)($c['client_type'] ?? ''),
+                'street' => (string)($c['address'] ?? ''), 'postal' => (string)($c['postal_code'] ?? ''), 'city' => (string)($c['city'] ?? ''),
+            ] : null, JSON_UNESCAPED_UNICODE);
             break;
 
         // ── Estimation tarifaire (grille) : le navigateur n'envoie que des codes et quantités ─

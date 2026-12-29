@@ -196,7 +196,7 @@ foreach ((array)($post['est_code'] ?? []) as $k => $c) if (trim((string)$c) !== 
 
       <?php $ctSel = (string)($post['client_type'] ?? ($preClient['client_type'] ?? '')); ?>
       <div class="ni-field-k">Type de client</div>
-      <div class="ni-chips" role="radiogroup" aria-label="Type de client">
+      <div class="ni-chips" role="radiogroup" aria-label="Type de client" style="margin-bottom:1rem;">
         <?php foreach (['particulier' => 'Particulier', 'professionnel' => 'Professionnel (société, agence, syndic)'] as $ck => $cl): ?>
           <label class="ni-chip"><input type="radio" name="client_type" value="<?= e($ck) ?>" <?= $ctSel === $ck ? 'checked' : '' ?>><span><?= e($cl) ?></span></label>
         <?php endforeach; ?>
@@ -222,22 +222,26 @@ foreach ((array)($post['est_code'] ?? []) as $k => $c) if (trim((string)$c) !== 
         <div class="d-form-section-title">Informations du nouveau client</div>
         <div class="d-grid-2">
           <div class="d-field">
+            <label class="req" for="new-phone">Téléphone</label>
+            <div class="ni-phone">
+              <input type="tel" name="new_phone" id="new-phone" value="<?= e($post['new_phone'] ?? '') ?>" placeholder="06 12 34 56 78" autocomplete="off">
+              <button type="button" class="d-btn d-btn--secondary d-btn--sm" id="btn-paste-phone" title="Coller le numéro copié (iPhone : Récents, appui long sur le numéro, Copier)">Coller le numéro</button>
+            </div>
+            <div id="phone-known" class="ni-known" hidden></div>
+          </div>
+          <div class="d-field">
+            <label>Email</label>
+            <input type="email" name="new_email" value="<?= e($post['new_email'] ?? '') ?>" placeholder="jean.dupont@mail.com">
+          </div>
+        </div>
+        <div class="d-grid-2">
+          <div class="d-field">
             <label class="req">Nom</label>
             <input type="text" name="new_lastname" value="<?= e($post['new_lastname'] ?? '') ?>" placeholder="Dupont">
           </div>
           <div class="d-field">
             <label>Prénom</label>
             <input type="text" name="new_firstname" value="<?= e($post['new_firstname'] ?? '') ?>" placeholder="Jean">
-          </div>
-        </div>
-        <div class="d-grid-2">
-          <div class="d-field">
-            <label class="req">Téléphone</label>
-            <input type="tel" name="new_phone" value="<?= e($post['new_phone'] ?? '') ?>" placeholder="06 12 34 56 78">
-          </div>
-          <div class="d-field">
-            <label>Email</label>
-            <input type="email" name="new_email" value="<?= e($post['new_email'] ?? '') ?>" placeholder="jean.dupont@mail.com">
           </div>
         </div>
         <div class="d-field" id="field-address">
@@ -247,11 +251,11 @@ foreach ((array)($post['est_code'] ?? []) as $k => $c) if (trim((string)$c) !== 
         <div class="d-grid-2">
           <div class="d-field">
             <label>Code postal</label>
-            <input type="text" name="new_postal_code" id="new-postal-code" value="<?= e($post['new_postal_code'] ?? '') ?>" placeholder="75001">
+            <input type="text" name="new_postal_code" id="new-postal-code" inputmode="numeric" maxlength="5" data-cp-city="new-city" data-cp-api="<?= e(url_for('dispatcher/api.php')) ?>" value="<?= e($post['new_postal_code'] ?? '') ?>" placeholder="75001">
           </div>
           <div class="d-field">
             <label>Ville</label>
-            <input type="text" name="new_city" id="new-city" value="<?= e($post['new_city'] ?? '') ?>" placeholder="Paris">
+            <input type="text" name="new_city" id="new-city" data-cp-postal="new-postal-code" value="<?= e($post['new_city'] ?? '') ?>" placeholder="Paris">
           </div>
         </div>
         <div class="d-grid-2">
@@ -322,6 +326,11 @@ foreach ((array)($post['est_code'] ?? []) as $k => $c) if (trim((string)$c) !== 
         <?php endforeach; ?>
       </div>
 
+      <div id="ni-photos">
+        <?= disp_photo_request_field(array_map('strval', (array)($post['photos_required'] ?? []))) ?>
+        <div class="ni-photo-note" id="ni-photo-note" hidden></div>
+      </div>
+
       <div class="ni-auto" id="ni-auto" aria-live="polite">
         <div class="ni-auto-k">Résumé automatique</div>
         <div class="ni-auto-t" id="ni-auto-t">Choisissez le métier et le type de demande.</div>
@@ -329,7 +338,7 @@ foreach ((array)($post['est_code'] ?? []) as $k => $c) if (trim((string)$c) !== 
       </div>
 
       <details class="ni-more">
-        <summary>Plus d'options : intitulé précis, photos à demander, matériel prévu</summary>
+        <summary>Plus d'options : intitulé précis, matériel prévu</summary>
         <div class="d-field" style="margin-top:.8rem;">
           <label>Intitulé précis (facultatif, sinon « type de demande — appareil »)</label>
           <div style="display:flex;gap:.5rem;align-items:flex-start;">
@@ -343,7 +352,6 @@ foreach ((array)($post['est_code'] ?? []) as $k => $c) if (trim((string)$c) !== 
             <button type="button" class="d-btn d-btn--ghost" id="btn-add-type-preset" style="flex-shrink:0;padding:.55rem .9rem;" title="Ajouter cet intitulé aux listes prédéfinies">＋</button>
           </div>
         </div>
-        <?= disp_photo_request_field(array_map('strval', (array)($post['photos_required'] ?? []))) ?>
         <div class="d-form-section-title">Matériel prévu</div>
         <div id="materials-container"></div>
         <button type="button" onclick="addMaterialRow()" class="d-btn d-btn--ghost d-btn--sm" style="margin-bottom:.75rem;">Ajouter un matériau</button>
@@ -986,6 +994,7 @@ foreach ((array)($post['est_code'] ?? []) as $k => $c) if (trim((string)$c) !== 
 })();
 </script>
 
+<script src="<?= e(asset_url('assets/js/suggest.js')) ?>"></script>
 <style>
 .ni-hidden { position:absolute !important; width:1px; height:1px; opacity:0; pointer-events:none; }
 .ni-steps { position:sticky; top:0; z-index:20; display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; background:var(--d-bg, #f4f5f7); padding:.55rem 0 .7rem; margin-bottom:.4rem; }
@@ -1060,6 +1069,10 @@ foreach ((array)($post['est_code'] ?? []) as $k => $c) if (trim((string)$c) !== 
 .ni-tech-b button { font-size:.78rem; padding:.3rem .6rem; }
 .ni-empty { font-size:.84rem; color:var(--d-t2); }
 .ni-draft[hidden] { display:none; }
+.ni-photo-note { font-size:.78rem; color:#166534; margin:-.3rem 0 .6rem; } .ni-photo-note[hidden] { display:none; }
+.ni-phone { display:flex; gap:.5rem; } .ni-phone input { flex:1; min-width:0; } .ni-phone button { white-space:nowrap; }
+.ni-known { margin-top:.45rem; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:.55rem .75rem; font-size:.84rem; color:#1e3a8a; display:flex; flex-wrap:wrap; gap:.4rem .75rem; align-items:center; }
+.ni-known[hidden] { display:none; } .ni-known.tip { background:#f8fafc; border-color:var(--d-border); color:var(--d-t2); }
 .ni-draft { background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:.6rem .9rem; margin-bottom:1rem; font-size:.86rem; display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
 @media (max-width: 1100px) { .ni-layout { grid-template-columns:minmax(0,1fr); } .ni-side { position:static; order:2; } }
 @media (max-width: 640px) {
@@ -1205,6 +1218,107 @@ foreach ((array)($post['est_code'] ?? []) as $k => $c) if (trim((string)$c) !== 
     var el = $(id); if (el) el.addEventListener('change', function () { lat.value = ''; lng.value = ''; geocode(($('new-address') || {}).value || '', ($('new-postal-code') || {}).value || '', ($('new-city') || {}).value || ''); });
   });
   <?php if ($preClient): ?>history(<?= (int)$preClient['id'] ?>); geocode(<?= json_encode((string)($preClient['address'] ?? '')) ?>, <?= json_encode((string)($preClient['postal_code'] ?? '')) ?>, <?= json_encode((string)($preClient['city'] ?? '')) ?>);<?php endif; ?>
+
+  /* Téléphone : coller le numéro copié (iPhone : Récents → appui long → Copier), mise en forme,
+     et client reconnu s'il existe déjà. */
+  var phone = $('new-phone'), known = $('phone-known');
+  function fmtPhone(v) {
+    var d = String(v || '').replace(/[^\d+]/g, '');
+    if (d.indexOf('+33') === 0) d = '0' + d.slice(3); else if (d.indexOf('0033') === 0) d = '0' + d.slice(4); else if (/^33\d{9}$/.test(d)) d = '0' + d.slice(2);
+    d = d.replace(/\D/g, '');
+    return /^0\d{9}$/.test(d) ? d.replace(/(\d{2})(?=\d)/g, '$1 ') : String(v || '').trim();
+  }
+  function useClient(c) {
+    var r = $('r-existing'); r.checked = true; r.dispatchEvent(new Event('change'));
+    $('inp-client-id').value = c.id;
+    $('client-selected-text').textContent = [c.name, c.address, c.phone].filter(Boolean).join('  ·  ');
+    $('client-selected').style.display = 'block'; $('client-search-field').style.display = 'none';
+    known.hidden = true;
+    window.niClientChosen(String(c.id), { name: c.name, type: c.client_type, address: c.street, postal: c.postal, city: c.city });
+  }
+  var lookup = debounce(function () {
+    var digits = phone.value.replace(/\D/g, '');
+    if (digits.length < 9) { known.hidden = true; return; }
+    fetch(api + '?action=find_client_phone&phone=' + encodeURIComponent(phone.value), { credentials: 'same-origin' })
+      .then(function (r) { return r.json(); }).then(function (c) {
+        if (!c || !c.id) { known.hidden = true; return; }
+        known.className = 'ni-known';
+        known.innerHTML = '<span>Ce numéro est déjà client : <b>' + esc(c.name) + '</b>' + (c.address ? ' — ' + esc(c.address) : '') + '</span>';
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'd-btn d-btn--primary d-btn--sm'; b.textContent = 'Utiliser ce client';
+        b.onclick = function () { useClient(c); };
+        known.appendChild(b); known.hidden = false;
+      }).catch(function () {});
+  }, 300);
+  phone.addEventListener('input', lookup);
+  phone.addEventListener('blur', function () { phone.value = fmtPhone(phone.value); });
+  phone.addEventListener('paste', function () { setTimeout(function () { phone.value = fmtPhone(phone.value); lookup(); }, 0); });
+  $('btn-paste-phone').addEventListener('click', function () {
+    function tip() {
+      phone.focus(); known.className = 'ni-known tip';
+      known.textContent = 'Le navigateur ne permet pas de lire le presse-papiers ici : collez avec ⌘V (Mac) ou Ctrl+V (PC) dans le champ.';
+      known.hidden = false;
+    }
+    if (!navigator.clipboard || !navigator.clipboard.readText) { tip(); return; }
+    navigator.clipboard.readText().then(function (t) {
+      var v = fmtPhone(t);
+      if (!/\d{6,}/.test(String(t).replace(/\D/g, ''))) { known.className = 'ni-known tip'; known.textContent = 'Le texte copié ne ressemble pas à un numéro de téléphone.'; known.hidden = false; return; }
+      phone.value = v; phone.dispatchEvent(new Event('input', { bubbles: true })); lookup();
+    }).catch(tip);
+  });
+
+  /* Photos demandées : cochées selon le métier et l'appareil. Une case touchée à la main n'est plus changée. */
+  var PHOTO_RULES = <?= json_encode(newiv_photo_rules(), JSON_UNESCAPED_UNICODE) ?>;
+  var photoBox = document.querySelector('#ni-photos .d-chips'), photoNote = $('ni-photo-note');
+  var autoPhotos = [], manualPhotos = {};
+  function photosFor(cat, equip) {
+    for (var i = 0; i < PHOTO_RULES.length; i++) {
+      var r = PHOTO_RULES[i];
+      if (r[0] === cat && (!r[1] || new RegExp(r[1], 'i').test(equip))) return r[2];
+    }
+    return [];
+  }
+  function photoInput(label, create) {
+    var found = null;
+    photoBox.querySelectorAll('input[name="photos_required[]"]').forEach(function (x) { if (x.value === label) found = x; });
+    if (found || !create) return found;
+    var l = document.createElement('label'); l.className = 'd-chip'; l.dataset.auto = '1';
+    var c = document.createElement('input'); c.type = 'checkbox'; c.name = 'photos_required[]'; c.value = label;
+    var sp = document.createElement('span'); sp.textContent = label;
+    l.appendChild(c); l.appendChild(sp); photoBox.appendChild(l);
+    c.addEventListener('change', function () { manualPhotos[label] = true; });
+    return c;
+  }
+  if (photoBox) {
+    photoBox.addEventListener('change', function (e) { if (e.target && e.target.name === 'photos_required[]' && e.isTrusted) manualPhotos[e.target.value] = true; });
+  }
+  function updatePhotos() {
+    if (!photoBox) return;
+    var want = photosFor(catSel.value, inst.value || '');
+    autoPhotos.forEach(function (lab) {
+      if (want.indexOf(lab) !== -1 || manualPhotos[lab]) return;
+      var x = photoInput(lab, false); if (!x) return;
+      x.checked = false;
+      if (x.parentNode.dataset.auto) x.parentNode.remove();
+    });
+    want.forEach(function (lab) { if (manualPhotos[lab]) return; var x = photoInput(lab, true); x.checked = true; });
+    autoPhotos = want.slice();
+    photoNote.textContent = want.length ? 'Cochées selon l\'intervention : ' + want.join(', ') + '. Décochez si inutile.' : '';
+    photoNote.hidden = !want.length;
+  }
+  catSel.addEventListener('change', updatePhotos);
+  if (eqSel) eqSel.addEventListener('change', function () { setTimeout(updatePhotos, 0); });
+  <?php if ($_SERVER['REQUEST_METHOD'] !== 'POST'): ?>updatePhotos();<?php endif; ?>
+
+  /* Barre de suggestions dans « Panne et informations » : pannes du métier d'abord, puis les autres, puis les précisions fréquentes. */
+  var PANNES = <?= json_encode(ref_load()['panne'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
+  var INFOS = <?= json_encode(newiv_info_phrases(), JSON_UNESCAPED_UNICODE) ?>;
+  if (window.emaeSuggest) {
+    window.emaeSuggest(fault, function () {
+      var list = (PANNES[catSel.value] || []).slice();
+      Object.keys(PANNES).forEach(function (k) { if (k !== catSel.value) PANNES[k].forEach(function (p) { if (list.indexOf(p) === -1) list.push(p); }); });
+      return list.concat(INFOS);
+    });
+  }
 
   /* Résumé de l'étape 2 et colonne de droite. */
   function clientText() {
