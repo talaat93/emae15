@@ -28,6 +28,7 @@ require_once __DIR__ . '/assignment.php';
 require_once __DIR__ . '/referentiel.php';
 require_once __DIR__ . '/nouvelle_intervention.php';
 require_once __DIR__ . '/codes_postaux.php';
+require_once __DIR__ . '/saisie.php';
 require_once __DIR__ . '/team.php';
 require_once __DIR__ . '/correction.php';
 require_once __DIR__ . '/disp_notify.php';
@@ -1482,6 +1483,14 @@ if (!file_exists($_mf82)) {
     unset($_me);
 }
 unset($_mf82);
+
+// v15.83 — Mots appris (saisie intelligente) : nombre d'utilisations de chaque élément des listes.
+$_mf83 = __DIR__.'/../storage/.mig_v15_mots_appris';
+if (!file_exists($_mf83)) {
+    try { db_execute('ALTER TABLE preset_items ADD COLUMN uses INT NOT NULL DEFAULT 0'); } catch (Throwable $_me) {}
+    @file_put_contents($_mf83, date('c'));
+}
+unset($_mf83);
 // Contexte zone de l'admin — défini avant toute logique de page (traitements POST inclus)
 if (str_contains(str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? '')), '/admin/')) {
     boot_session();
