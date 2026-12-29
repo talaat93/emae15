@@ -647,6 +647,7 @@ function fmt_dur(int $mins): string {
               <div style="margin-bottom:1rem;">
                 <div style="font-size:.76rem;color:var(--d-t3);"><?= e(date('d/m à H:i', strtotime((string)$as['created_at']))) ?> · <?= e(assist_status_label((string)$as['status'])) ?></div>
                 <div style="background:#eef2ff;border-radius:8px;padding:.55rem .7rem;font-size:.87rem;margin-top:.2rem;"><?= nl2br(e((string)$as['question'])) ?></div>
+                <?php if ($asPh = assist_photos($as)): ?><div style="display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.35rem;"><?php foreach ($asPh as $ph): ?><a href="<?= e(asset_url($ph)) ?>" target="_blank"><img src="<?= e(asset_url($ph)) ?>" alt="Photo jointe" style="width:72px;height:72px;object-fit:cover;border-radius:6px;border:1px solid var(--d-border);"></a><?php endforeach; ?></div><?php endif; ?>
                 <?php if ($as['status'] === 'repondu'): ?>
                   <div style="background:var(--d-card-2);border-radius:8px;padding:.55rem .7rem;font-size:.87rem;margin:.35rem 0 0 1.2rem;"><b style="font-size:.74rem;color:var(--d-t2);display:block;"><?= e(assist_author_label($as['answered_by'] ?? null)) ?></b><?= nl2br(e((string)$as['answer'])) ?></div>
                 <?php else: ?>

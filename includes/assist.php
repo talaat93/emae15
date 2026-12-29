@@ -33,11 +33,20 @@ function assist_table(): void
             answered_by VARCHAR(20) NULL,
             claimed_at DATETIME NULL,
             relay_token VARCHAR(40) NULL,
+            photos TEXT NULL,
             answered_at DATETIME NULL,
             created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             INDEX idx_status (status, created_at),
             INDEX idx_iv (intervention_id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    } catch (Throwable $e) {}
+}
+
+/** Colonne des photos jointes (migration v15.68) pour une table créée avant la livraison 22. */
+function assist_add_photos_column(): void
+{
+    try {
+        if (!db_fetch("SHOW COLUMNS FROM assist_requests LIKE 'photos'")) db_execute('ALTER TABLE assist_requests ADD COLUMN photos TEXT NULL');
     } catch (Throwable $e) {}
 }
 
@@ -76,17 +85,30 @@ function assist_new_token(): string
 function assist_touch_poll(): void { set_integration_setting('assist_last_poll', (string)time()); }
 function assist_last_poll(): ?int { $v = (int)integration_setting('assist_last_poll', '0'); return $v > 0 ? $v : null; }
 
-function assist_ask(int $ivId, int $techId, string $question): ?int
+function assist_ask(int $ivId, int $techId, string $question, array $photos = []): ?int
 {
     assist_table();
     $q = trim($question);
+    $photos = array_values(array_filter(array_map('strval', $photos), static fn($p) => preg_match('#^storage/uploads/interventions/\d+/aide_[\w.-]+$#', $p) === 1));
+    if ($q === '' && $photos) $q = '(photo jointe, sans texte)';
     if ($q === '') return null;
-    db_execute('INSERT INTO assist_requests (intervention_id, technician_id, question) VALUES (?,?,?)', [$ivId, $techId, mb_substr($q, 0, 2000)]);
+    if ($photos) {
+        db_execute('INSERT INTO assist_requests (intervention_id, technician_id, question, photos) VALUES (?,?,?,?)', [$ivId, $techId, mb_substr($q, 0, 2000), json_encode($photos)]);
+    } else {
+        db_execute('INSERT INTO assist_requests (intervention_id, technician_id, question) VALUES (?,?,?)', [$ivId, $techId, mb_substr($q, 0, 2000)]);
+    }
     $id = db_last_id();
     $iv = db_fetch('SELECT status FROM interventions WHERE id = ?', [$ivId]);
     $t = get_tech_by_id($techId);
     log_intervention_history($ivId, (string)($iv['status'] ?? ''), (string)($iv['status'] ?? ''), 'technicien', $techId, (string)($t['name'] ?? ''), 'Demande d\'aide : '.mb_substr($q, 0, 150));
     return $id;
+}
+
+/** Photos jointes à une demande d'aide (chemins dans storage/uploads/interventions/). */
+function assist_photos(array $req): array
+{
+    $p = json_decode((string)($req['photos'] ?? ''), true);
+    return is_array($p) ? array_values(array_filter($p, 'is_string')) : [];
 }
 
 function assist_for_intervention(int $ivId): array
@@ -100,7 +122,7 @@ function assist_for_intervention(int $ivId): array
  * Texte envoyé à Claude (PC ou relais) : consignes, contexte technique de l'intervention,
  * question. Fonction pure : $iv = ligne d'intervention, $tech = nom du technicien.
  */
-function assist_prompt(array $iv, string $question, array $earlier = []): string
+function assist_prompt(array $iv, string $question, array $earlier = [], int $nbPhotos = 0): string
 {
     $cat = intervention_category_config()[$iv['category'] ?? '']['label'] ?? 'dépannage du bâtiment';
     $ctx = array_filter([
@@ -125,6 +147,10 @@ function assist_prompt(array $iv, string $question, array $earlier = []): string
         $txt .= "\nÉCHANGES PRÉCÉDENTS SUR CETTE INTERVENTION\n";
         foreach (array_slice($earlier, -3) as $e) $txt .= '- Question : '.mb_substr((string)$e['question'], 0, 400)."\n  Réponse : ".mb_substr((string)$e['answer'], 0, 600)."\n";
     }
+    if ($nbPhotos > 0) {
+        $txt .= "\nPHOTOS : le technicien a joint ".$nbPhotos." photo(s) que tu ne peux pas voir (le bureau les voit). "
+            ."Si elles sont utiles pour répondre, demande-lui de décrire ce qu'elles montrent (code affiché, pièce, plaque signalétique).\n";
+    }
     return $txt."\nQUESTION DU TECHNICIEN\n<<<\n".trim($question)."\n>>>\n\nRéponds directement, sans formule d'introduction.";
 }
 
@@ -134,7 +160,7 @@ function assist_prompt_for(array $req): string
     $iv = db_fetch('SELECT i.*, c.city AS client_city FROM interventions i LEFT JOIN clients c ON c.id = i.client_id WHERE i.id = ?', [(int)$req['intervention_id']]) ?: [];
     $earlier = array_values(array_filter(assist_for_intervention((int)$req['intervention_id']),
         static fn($e) => (int)$e['id'] < (int)$req['id'] && $e['status'] === 'repondu' && trim((string)$e['answer']) !== ''));
-    return assist_prompt($iv, (string)$req['question'], $earlier);
+    return assist_prompt($iv, (string)$req['question'], $earlier, count(assist_photos($req)));
 }
 
 /**
