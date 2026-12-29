@@ -27,6 +27,14 @@ function notify_tech_report_incomplete(int $id, string $msg): void { global $TEC
 function review_invoice_auto(): bool { return true; }
 function review_accept(int $ivId, ?int $rid, string $t, int $aid, string $an, string $note = '', bool $inv = true): ?int { global $ACCEPTED, $STATUS; $ACCEPTED = true; $STATUS = 'facture_brouillon'; return 1; }
 
+// Photos demandées : les vraies fonctions de includes/helpers.php, seules.
+$hsrc = file_get_contents(dirname(__DIR__).'/includes/helpers.php');
+foreach (['intervention_photos_required', 'intervention_photos_auto', 'intervention_photos_to_take'] as $fn) {
+    $a = strpos($hsrc, 'function '.$fn.'(');
+    $depth = 0; $i = strpos($hsrc, '{', strpos($hsrc, ')', $a));
+    for ($k = $i; $k < strlen($hsrc); $k++) { if ($hsrc[$k] === '{') $depth++; if ($hsrc[$k] === '}' && --$depth === 0) break; }
+    eval(substr($hsrc, $a, $k - $a + 1));
+}
 // Les vraies fonctions de relecture, seules (le reste du fichier dépend de la base).
 $src = file_get_contents(dirname(__DIR__).'/includes/review.php');
 foreach (['review_rule_missing', 'review_finish'] as $fn) {
@@ -85,6 +93,21 @@ echo "\n5. Sans Claude (contrôles standard) : inchangé\n";
 reset_iv();
 $r = review_finish(7, ['ok' => false, 'simulated' => true, 'error' => 'SIMULATION'], 'technicien');
 check('complet, à valider (aucune prestation)', [$r['complete'], $STATUS], [true, 'rapport_verifie']);
+
+echo "\n6. Chauffage et climatisation : photo de la plaque signalétique obligatoire\n";
+reset_iv(['category' => 'chauffage']);
+check('chauffage sans plaque : manque', review_rule_missing($IV), ['Photo manquante : photo plaque signalétique']);
+reset_iv(['category' => 'climatisation', 'tech_photos' => '[{"type":"Photo plaque signalétique","path":"a.jpg"},{"type":"","path":"b.jpg"}]']);
+check('climatisation avec plaque : complet', review_rule_missing($IV), []);
+reset_iv(['category' => 'plomberie']);
+check('plomberie : pas de plaque demandée', review_rule_missing($IV), []);
+reset_iv(['category' => 'chauffage', 'photos_required' => '["Plaque signalétique"]']);
+check('plaque déjà demandée par le dispatcher : pas de doublon', intervention_photos_to_take($IV), ['Plaque signalétique']);
+reset_iv(['category' => 'chauffage', 'photos_required' => '["Photo du compteur"]']);
+check('photos du dispatcher + plaque', intervention_photos_to_take($IV), ['Photo du compteur', 'Photo plaque signalétique']);
+reset_iv(['category' => 'chauffage']);
+$r = review_finish(7, $claudeOk, 'technicien');
+check('relecture : rapport sans plaque renvoyé au technicien', [$r['complete'], $STATUS], [false, 'a_revoir']);
 
 echo "\n".($fail === 0 ? "TOUTES LES $pass ASSERTIONS PASSENT" : "$fail ÉCHEC(S) sur ".($pass + $fail))."\n";
 exit($fail === 0 ? 0 : 1);

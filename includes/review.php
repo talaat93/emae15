@@ -104,6 +104,9 @@ function review_rule_missing(array $iv): array
     // Une intervention sans prestation peut être validée (garantie, contrat, geste commercial…) :
     // ce n'est plus un manque bloquant, seulement un avertissement dans la relecture.
     if (count(intervention_photo_paths($iv)) < 2)            $miss[] = 'Moins de 2 photos';
+    // Photos demandées (dispatcher + plaque signalétique en chauffage / climatisation) : type requis.
+    $types = array_map(static fn($p) => is_array($p) ? (string)($p['type'] ?? '') : '', (array)(json_decode((string)($iv['tech_photos'] ?? '[]'), true) ?: []));
+    foreach (array_diff(intervention_photos_to_take($iv), $types) as $p) $miss[] = 'Photo manquante : '.mb_strtolower($p);
     if (empty($iv['client_signature']))                      $miss[] = 'Signature du client absente';
     if (trim((string)($iv['tech_client_name'] ?? '')) === '') $miss[] = 'Nom du signataire absent';
     if (($iv['tech_job_completed'] ?? null) !== null && (int)$iv['tech_job_completed'] === 0 && trim((string)($iv['tech_incomplete_reason'] ?? '')) === '') {

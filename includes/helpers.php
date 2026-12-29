@@ -3286,6 +3286,24 @@ function intervention_photos_required(array $iv): array
     return array_values(array_unique(array_filter(array_map(static fn($v) => trim((string)$v), $raw), static fn($v) => $v !== '')));
 }
 
+/** Photos toujours demandées selon le métier : la plaque signalétique en chauffage et en climatisation. */
+function intervention_photos_auto(array $iv): array
+{
+    return in_array((string)($iv['category'] ?? ''), ['chauffage', 'climatisation'], true) ? ['Photo plaque signalétique'] : [];
+}
+
+/** Photos à prendre : celles cochées par le dispatcher, plus celles du métier (sans doublon de plaque). */
+function intervention_photos_to_take(array $iv): array
+{
+    $list = intervention_photos_required($iv);
+    $aPlaque = (bool)array_filter($list, static fn($p) => mb_stripos($p, 'plaque') !== false);
+    foreach (intervention_photos_auto($iv) as $p) {
+        if (mb_stripos($p, 'plaque') !== false && $aPlaque) continue;
+        $list[] = $p;
+    }
+    return array_values(array_unique($list));
+}
+
 /** Chemins des photos d'une intervention, quel que soit leur format d'enregistrement
  *  (ancienne liste de chemins ou nouvelle liste {type, path}). */
 function intervention_photo_paths(array $iv): array

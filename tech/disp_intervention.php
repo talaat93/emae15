@@ -244,7 +244,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $allPhotos = iv_photos($after);
             if (count($allPhotos) < 2)                            $missing[] = 'au moins 2 photos';
-            $lackPhotos = array_diff(intervention_photos_required($iv), array_column($allPhotos, 'type'));
+            $lackPhotos = array_diff(intervention_photos_to_take($iv), array_column($allPhotos, 'type'));
             if ($lackPhotos)                                      $missing[] = 'les photos demandées ('.implode(', ', $lackPhotos).')';
             if (empty($after['payment_status']))                  $missing[] = 'le paiement (payé ou non)';
             if (trim((string)$after['tech_client_name']) === '')  $missing[] = 'le nom du client signataire';
@@ -899,12 +899,12 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
       </div>
     </section>
 
-    <?php $reqPhotos = intervention_photos_required($iv); $photoTypes = get_presets('photo_type'); ?>
+    <?php $reqPhotos = intervention_photos_to_take($iv); $photoTypes = get_presets('photo_type'); ?>
     <section class="ta-card" id="photos">
       <div class="ta-card-h"><h3 class="req">Photos (2 minimum)</h3><span class="ta-muted" style="font-size:.85rem;" id="photo-count"><?= count($photos) ?></span></div>
       <div class="ta-card-b">
         <?php if ($reqPhotos): ?>
-          <div class="ta-label">Demandées par le dispatcher</div>
+          <div class="ta-label">Photos demandées<?= intervention_photos_auto($iv) ? ' (la plaque signalétique est obligatoire en chauffage et climatisation)' : '' ?></div>
           <div id="req-photos" style="margin-bottom:.8rem;">
             <?php foreach ($reqPhotos as $rp): ?>
               <div class="ta-req-photo" data-type="<?= e($rp) ?>">

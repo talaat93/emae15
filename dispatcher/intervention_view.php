@@ -414,7 +414,7 @@ function fmt_dur(int $mins): string {
             <div><?= intervention_category_badge((string)($iv['category'] ?? '')) ?></div>
           </div>
           <div class="d-card-body">
-            <?php $reqP = intervention_photos_required($iv);
+            <?php $reqP = intervention_photos_to_take($iv);
             if ($reqP):
               $gotTypes = array_map(static fn($p) => is_array($p) ? (string)($p['type'] ?? '') : '', (array)(json_decode((string)($iv['tech_photos'] ?? '[]'), true) ?: [])); ?>
             <div class="d-info-row" style="flex-direction:column;gap:.35rem;">
