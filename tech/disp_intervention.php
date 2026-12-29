@@ -1411,5 +1411,6 @@ function finish() {
 </script>
 <script src="<?= e(asset_url('assets/js/choix.js')) ?>"></script>
 <script src="<?= e(asset_url('assets/js/cp.js')) ?>"></script>
+<script src="<?= e(asset_url('assets/js/email.js')) ?>"></script>
 </body>
 </html>
