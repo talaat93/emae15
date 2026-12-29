@@ -317,6 +317,20 @@ foreach ((array)($post['est_code'] ?? []) as $k => $c) if (trim((string)$c) !== 
         <textarea id="f-fault" name="fault_reported" rows="3" placeholder="Cliquez sur les symptômes ci-dessus, puis ajoutez : code erreur, depuis quand, circonstances…"><?= e($post['fault_reported'] ?? '') ?></textarea>
       </div>
 
+        <div class="d-field">
+          <label for="type_label_select">Intitulé précis <small style="font-weight:400;color:var(--d-t3);">(liste selon la famille choisie ; sinon « type de demande — appareil »)</small></label>
+          <div style="display:flex;gap:.5rem;align-items:flex-start;">
+            <div style="flex:1;">
+              <select name="type_label" id="type_label_select" class="d-input">
+                <option value="">— Automatique —</option>
+                <?php if (!empty($post['type_label']) && $post['type_label'] !== '__autre__'): ?><option value="<?= e($post['type_label']) ?>" selected><?= e($post['type_label']) ?></option><?php endif; ?>
+              </select>
+              <input type="text" name="type_label_custom" id="type_label_custom" class="d-input" placeholder="Saisir un intitulé…" style="display:none;margin-top:.35rem;" value="">
+            </div>
+            <button type="button" class="d-btn d-btn--ghost" id="btn-add-type-preset" style="flex-shrink:0;padding:.55rem .9rem;" title="Ajouter cet intitulé aux listes prédéfinies">＋</button>
+          </div>
+        </div>
+
       <?php $lvSel = (string)($post['level'] ?? 'normale'); ?>
       <div class="ni-field-k">Priorité</div>
       <div class="ni-levels" role="radiogroup" aria-label="Priorité">
@@ -338,20 +352,7 @@ foreach ((array)($post['est_code'] ?? []) as $k => $c) if (trim((string)$c) !== 
       </div>
 
       <details class="ni-more">
-        <summary>Plus d'options : intitulé précis, matériel prévu</summary>
-        <div class="d-field" style="margin-top:.8rem;">
-          <label>Intitulé précis (facultatif, sinon « type de demande — appareil »)</label>
-          <div style="display:flex;gap:.5rem;align-items:flex-start;">
-            <div style="flex:1;">
-              <select name="type_label" id="type_label_select" class="d-input">
-                <option value="">— Automatique —</option>
-                <?php if (!empty($post['type_label']) && $post['type_label'] !== '__autre__'): ?><option value="<?= e($post['type_label']) ?>" selected><?= e($post['type_label']) ?></option><?php endif; ?>
-              </select>
-              <input type="text" name="type_label_custom" id="type_label_custom" class="d-input" placeholder="Saisir un intitulé…" style="display:none;margin-top:.35rem;" value="">
-            </div>
-            <button type="button" class="d-btn d-btn--ghost" id="btn-add-type-preset" style="flex-shrink:0;padding:.55rem .9rem;" title="Ajouter cet intitulé aux listes prédéfinies">＋</button>
-          </div>
-        </div>
+        <summary>Plus d'options : matériel prévu</summary>
         <div class="d-form-section-title">Matériel prévu</div>
         <div id="materials-container"></div>
         <button type="button" onclick="addMaterialRow()" class="d-btn d-btn--ghost d-btn--sm" style="margin-bottom:.75rem;">Ajouter un matériau</button>
@@ -646,34 +647,42 @@ foreach ((array)($post['est_code'] ?? []) as $k => $c) if (trim((string)$c) !== 
   var typeLabelCustom  = document.getElementById('type_label_custom');
   var btnAddType       = document.getElementById('btn-add-type-preset');
 
+  // Intitulés précis : ceux de la famille choisie d'abord, puis ceux des autres familles du métier,
+  // puis ceux ajoutés dans « Listes prédéfinies ».
+  var presetCache = {};
   function loadTypePresets(cat) {
     if (!typeLabelSelect) return;
-    typeLabelSelect.innerHTML = '<option value="">— Chargement… —</option>';
-    if (!cat) {
-      typeLabelSelect.innerHTML = '<option value="">— Choisir la catégorie d\'abord —</option>';
-      return;
-    }
-    fetch(apiBase + '?action=get_presets&type=intervention_type&category=' + encodeURIComponent(cat))
-      .then(function(r){ return r.json(); })
-      .then(function(data){
-        typeLabelSelect.innerHTML = '<option value="">— Choisir —</option>';
-        if (Array.isArray(data) && data.length > 0) {
-          data.forEach(function(p){
-            var opt = document.createElement('option');
-            opt.value = p.label;
-            opt.textContent = p.label;
-            typeLabelSelect.appendChild(opt);
-          });
-        }
-        var otherOpt = document.createElement('option');
-        otherOpt.value = '__autre__';
-        otherOpt.textContent = 'Autre…';
-        typeLabelSelect.appendChild(otherOpt);
-      })
-      .catch(function(){
-        typeLabelSelect.innerHTML = '<option value="">— Erreur chargement —</option>';
+    var keep = typeLabelSelect.value;
+    function draw(presets) {
+      var R = window.EMAE_REF || { intitule: {} }, fam = window.EMAE_FAM || '', I = R.intitule || {};
+      typeLabelSelect.innerHTML = '<option value="">— Automatique (type de demande — appareil) —</option>';
+      var groups = [], seen = {};
+      if (fam && I[cat + '|' + fam]) groups.push([fam, I[cat + '|' + fam]]);
+      Object.keys(I).forEach(function (k) { if (cat && k.indexOf(cat + '|') === 0 && k !== cat + '|' + fam) groups.push([k.split('|')[1], I[k]]); });
+      if (presets.length) groups.push(['Listes prédéfinies', presets]);
+      groups.forEach(function (g) {
+        var og = document.createElement('optgroup'); og.label = g[0];
+        g[1].forEach(function (l) { if (seen[l]) return; seen[l] = 1; var o = document.createElement('option'); o.value = o.textContent = l; og.appendChild(o); });
+        if (og.children.length) typeLabelSelect.appendChild(og);
       });
+      if (keep && keep !== '__autre__' && !seen[keep]) { var k = document.createElement('option'); k.value = k.textContent = keep; typeLabelSelect.appendChild(k); }
+      var otherOpt = document.createElement('option'); otherOpt.value = '__autre__'; otherOpt.textContent = 'Autre… (écrire)';
+      typeLabelSelect.appendChild(otherOpt);
+      typeLabelSelect.value = keep && keep !== '__autre__' ? keep : '';
+      if (window.emaeSelectRecherche) window.emaeSelectRecherche(typeLabelSelect);
+    }
+    if (!cat) { draw([]); return; }
+    if (presetCache[cat]) { draw(presetCache[cat]); return; }
+    fetch(apiBase + '?action=get_presets&type=intervention_type&category=' + encodeURIComponent(cat))
+      .then(function (r) { return r.json(); })
+      .then(function (data) { presetCache[cat] = Array.isArray(data) ? data.map(function (p) { return p.label; }) : []; draw(presetCache[cat]); })
+      .catch(function () { draw([]); });
   }
+  // Famille choisie dans le sélecteur d'appareil : la liste suit.
+  document.addEventListener('refchange', function (e) {
+    var d = e.detail || {};
+    if (window.EMAE_FAM !== d.fam) { window.EMAE_FAM = d.fam; if (categorySelect) loadTypePresets(categorySelect.value); }
+  });
 
   if (categorySelect) {
     categorySelect.addEventListener('change', function(){
@@ -1125,6 +1134,7 @@ foreach ((array)($post['est_code'] ?? []) as $k => $c) if (trim((string)$c) !== 
     sel.onchange = function () { estSoon(); }; q.oninput = function () { estSoon(); };
     row.appendChild(sel); row.appendChild(q); row.appendChild(del); rowsBox.appendChild(row);
     fillEst(sel);
+    if (window.emaeSelectRecherche) window.emaeSelectRecherche(sel);
   }
   function fillEst(sel) {
     var want = sel.value || sel.dataset.want || '';
@@ -1314,8 +1324,13 @@ foreach ((array)($post['est_code'] ?? []) as $k => $c) if (trim((string)$c) !== 
   var INFOS = <?= json_encode(newiv_info_phrases(), JSON_UNESCAPED_UNICODE) ?>;
   if (window.emaeSuggest) {
     window.emaeSuggest(fault, function () {
-      var list = (PANNES[catSel.value] || []).slice();
-      Object.keys(PANNES).forEach(function (k) { if (k !== catSel.value) PANNES[k].forEach(function (p) { if (list.indexOf(p) === -1) list.push(p); }); });
+      // Famille choisie, puis le métier, puis les autres familles du métier, puis tout le reste.
+      var c = catSel.value, f = window.EMAE_FAM || '', list = [];
+      var add = function (arr) { (arr || []).forEach(function (p) { if (list.indexOf(p) === -1) list.push(p); }); };
+      if (f) add(PANNES[c + '|' + f]);
+      add(PANNES[c]);
+      Object.keys(PANNES).forEach(function (k) { if (c && k.indexOf(c + '|') === 0) add(PANNES[k]); });
+      Object.keys(PANNES).forEach(function (k) { add(PANNES[k]); });
       return list.concat(INFOS);
     });
   }
