@@ -57,6 +57,9 @@ function disp_notify(string $kind, string $title, string $body = '', string $url
         if ($dedupe !== null && db_fetch('SELECT id FROM disp_notifications WHERE dedupe_key = ?', [$dedupe])) return false;
         db_execute('INSERT INTO disp_notifications (kind, title, body, url, intervention_id, dedupe_key) VALUES (?,?,?,?,?,?)',
             [$kind, mb_substr($title, 0, 255), mb_substr($body, 0, 500), mb_substr($url, 0, 255), $ivId, $dedupe]);
+        // Application dispatcher installée : notification sur chaque appareil abonné.
+        try { push_send_to_type('disp', $title, $body, $url !== '' ? notif_abs_url($url) : notif_abs_url('dispatcher/notifications.php'), 'disp-'.$kind.($ivId ? '-'.$ivId : '')); }
+        catch (Throwable $e) { error_log('[EMAE push dispatcher] '.$e->getMessage()); }
         return true;
     } catch (Throwable $e) { return false; }
 }
