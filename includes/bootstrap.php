@@ -1460,6 +1460,18 @@ if (!file_exists($_mf80)) {
     @file_put_contents($_mf80, date('c'));
 }
 unset($_mf80);
+
+// v15.81 — Base complète en cascade (famille → type → marque → modèle → pannes, intitulés) :
+// includes/referentiel_v2_seed.php. Seuls les éléments absents sont ajoutés ; rien n'est supprimé.
+$_mf81 = __DIR__.'/../storage/.mig_v15_referentiel_v2';
+if (!file_exists($_mf81)) {
+    // Catégories « type d'appareil|marque » plus longues : le champ passe de 60 à 120 caractères.
+    try { db_execute('ALTER TABLE preset_items MODIFY category VARCHAR(120) NULL'); } catch (Throwable $_me) {}
+    try { ref_seed_v2_db(); @file_put_contents($_mf81, date('c')); }
+    catch (Throwable $_me) { error_log('Migration référentiel v2 : '.$_me->getMessage()); }
+    unset($_me);
+}
+unset($_mf81);
 // Contexte zone de l'admin — défini avant toute logique de page (traitements POST inclus)
 if (str_contains(str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? '')), '/admin/')) {
     boot_session();
