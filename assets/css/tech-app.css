@@ -371,3 +371,23 @@ details.ta-card:not([open]) > summary { border-bottom: 0; }
 .ta-chip input:checked + span { border-color: var(--navy); background: var(--navy); color: #fff; }
 .ta-chip input:focus-visible + span { outline: 2px solid var(--p); outline-offset: 2px; }
 #bilan-motif { margin-top: .2rem; }
+
+/* Carte de ma journée (tech/_day_map.php) */
+.ta-daymap { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; margin: 0 0 .9rem; }
+.ta-daymap-h { display: flex; align-items: center; gap: .6rem; padding: .6rem .8rem; }
+.ta-daymap-h .t { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.ta-daymap-h b { font-size: .95rem; color: var(--t1); }
+.ta-daymap-h span { font-size: .8rem; color: var(--t3); }
+.ta-daymap-big { border: 0; background: #eef4ff; color: var(--blue); font-weight: 600; font-size: .82rem; border-radius: 8px; padding: .35rem .65rem; cursor: pointer; }
+.ta-daymap-map { height: 220px; transition: height .2s; z-index: 0; }
+.ta-daymap-map.is-big { height: 62vh; }
+.ta-daymap-pin { width: 30px; height: 30px; border-radius: 50%; border: 3px solid #fff; color: #fff; font: 700 13px/24px Inter, sans-serif; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,.35); box-sizing: border-box; }
+.ta-daymap-pin.is-now { box-shadow: 0 0 0 5px rgba(240,123,29,.3), 0 2px 6px rgba(0,0,0,.35); }
+.ta-daymap-pop { font-family: Inter, sans-serif; font-size: .85rem; line-height: 1.35; color: #16243f; }
+.ta-daymap-pop b { display: block; font-size: .95rem; }
+.ta-daymap-pop small { display: block; color: #64748b; margin-bottom: .2rem; }
+.ta-daymap-pop .addr { color: #475569; margin-top: .15rem; }
+.ta-daymap-pop .acts { display: flex; gap: .4rem; margin-top: .5rem; }
+.ta-daymap-pop .acts a { flex: 1; text-align: center; padding: .45rem .5rem; border-radius: 8px; background: #eef2f7; color: #16243f; font-weight: 600; text-decoration: none; }
+.ta-daymap-pop .acts a.go { background: #16243f; color: #fff; }
+.ta-daymap-none { font-size: .84rem; color: var(--t3); margin: 0 0 .8rem; }

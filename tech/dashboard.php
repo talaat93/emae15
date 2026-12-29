@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__.'/../includes/bootstrap.php';
 require_once __DIR__.'/../includes/tech_recherche.php';
 require_once __DIR__.'/_ui.php';
+require_once __DIR__.'/_day_map.php';
 $tech = require_tech_auth();
 
 $techId   = (int)$tech['id'];
@@ -226,6 +227,7 @@ echo tech_position_tracker($tech);   // trajet en cours : la position continue d
     <?php if (!$todayList): ?>
       <div class="ta-empty"><b>Rien de prévu aujourd'hui</b>Les nouvelles interventions apparaîtront ici dès que le dispatcher vous les attribue.</div>
     <?php endif; ?>
+    <?= ta_day_map($todayList) ?>
     <?php
     $lastSection = null;
     foreach ($todayList as $iv):
