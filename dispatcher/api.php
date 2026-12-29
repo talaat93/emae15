@@ -161,6 +161,13 @@ try {
                     'load' => (int)$sg['load'], 'km' => $sg['km'], 'slot' => $sg['slot'], 'date' => $sg['date'], 'reason' => (string)$sg['reason'],
                 ];
             }
+            // Comptes non actifs : affichés en bas, pour comprendre pourquoi un technicien n'est pas proposé.
+            try {
+                foreach (db_fetch_all("SELECT id, name, status FROM technicians WHERE status <> 'actif' ORDER BY name") as $t) {
+                    $out[] = ['id' => (int)$t['id'], 'name' => (string)$t['name'], 'best' => false, 'skills' => [], 'skill_ok' => true, 'busy_now' => false,
+                              'load' => 0, 'km' => null, 'slot' => null, 'date' => null, 'reason' => '', 'inactive' => true];
+                }
+            } catch (Throwable $e) {}
             echo json_encode($out, JSON_UNESCAPED_UNICODE);
             break;
 
