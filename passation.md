@@ -1099,6 +1099,11 @@ connexion y ramène. Les comptes se créent dans `admin/technicians.php`, où ce
 - **Chauffe-eau électrique** (29/12/2026), sous Plomberie : six cours `ce-…` (3 leçons, cours complet, entretien,
   22 pannes), pièces, quiz, mesures, exercices et liste d'entretien dans `includes/formation_chauffe_eau.php`. Toute clé
   en `ce-` appartient à cet appareil (`formation_appareil()`), ce qui évite de mélanger deux « Thermostat » différents.
+- **Pannes dans les leçons** (29/12/2026) : `formation_pannes_lecons()` (`includes/formation_pannes.php`) dit après quelle
+  page chaque panne arrive. Les pages ne sont pas copiées : elles restent dans `pannes/` et `ce-pannes/`. Lue à un
+  endroit, une panne est lue partout.
+- **Trouver une panne** (`?v=pannes`) : symptômes (`formation_symptomes()`), recherche par mot, fiche lisible au téléphone,
+  tirée des mêmes pages. Raccourcis : accueil Formation, case de l'appareil, onglet SAV, codes défaut, intervention.
 - Protégé par `tests/test_formation.php`.
 
 ## Application technicien : garder sa place, chercher partout (28/12/2026)

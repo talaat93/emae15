@@ -22,6 +22,7 @@ require_once __DIR__.'/formation_chauffe_eau.php';
 require_once __DIR__.'/formation_quiz.php';
 require_once __DIR__.'/formation_pieces.php';
 require_once __DIR__.'/formation_terrain.php';
+require_once __DIR__.'/formation_pannes.php';
 
 /** Cours proposés, dans l'ordre d'affichage : identifiant => [titre, résumé]. */
 function formation_catalogue(): array
@@ -102,7 +103,7 @@ function formation_rubrique_du_cours(string $cours): string
 
 function formation_dir(): string { return __DIR__.'/formation'; }
 
-/** Pages d'un cours : liste de ['id', 'titre', 'partie'?]. Vide si le cours est inconnu. */
+/** Pages d'un cours : liste de ['id', 'titre', 'partie'?, 'de'? (cours d'origine d'une panne reprise)]. Vide si le cours est inconnu. */
 function formation_pages(string $cours): array
 {
     static $cache = [];
@@ -110,21 +111,24 @@ function formation_pages(string $cours): array
     if (!isset(formation_catalogue()[$cours])) return [];
     $json = @file_get_contents(formation_dir().'/'.$cours.'/pages.json');
     $data = $json === false ? null : json_decode($json, true);
-    return $cache[$cours] = is_array($data['pages'] ?? null) ? $data['pages'] : [];
+    return $cache[$cours] = formation_avec_pannes($cours, is_array($data['pages'] ?? null) ? $data['pages'] : []);
 }
 
 /** Contenu d'une page, ou null. Seuls les identifiants listés dans pages.json sont lus. */
 function formation_page(string $cours, string $id): ?string
 {
-    if (!in_array($id, array_column(formation_pages($cours), 'id'), true)) return null;
-    $html = @file_get_contents(formation_dir().'/'.$cours.'/'.$id.'.html');
+    $n = array_search($id, array_column(formation_pages($cours), 'id'), true);
+    if ($n === false) return null;
+    $html = @file_get_contents(formation_dir().'/'.(formation_pages($cours)[$n]['de'] ?? $cours).'/'.$id.'.html');
     return $html === false ? null : $html;
 }
 
 function formation_css(string $cours): string
 {
     if (!isset(formation_catalogue()[$cours])) return '';
-    return (string)@file_get_contents(formation_dir().'/'.$cours.'/cours.css');
+    $css = (string)@file_get_contents(formation_dir().'/'.$cours.'/cours.css');
+    if (isset(formation_pannes_lecons()[$cours])) $css .= "\n".formation_css(formation_cours_pannes(formation_appareil($cours)));
+    return $css;
 }
 
 /**
@@ -201,11 +205,19 @@ function formation_lectures(int $techId): array
     $out = [];
     try { $rows = db_fetch_all('SELECT cours, vues, maj FROM formation_lectures WHERE tech_id = ?', [$techId]); }
     catch (Throwable $e) { return []; }
+    // Une panne lue dans une leçon est lue aussi dans le cours des pannes, et inversement.
+    $lues = []; $pannes = ['' => [], 'ce' => []]; $maj = [];
     foreach ($rows as $r) {
-        $connus = array_column(formation_pages((string)$r['cours']), 'id');
-        if (!$connus) continue;
-        $vues = array_values(array_intersect($connus, explode(',', (string)$r['vues'])));
-        $out[$r['cours']] = ['vues' => $vues, 'pct' => (int)floor(100 * count($vues) / count($connus)), 'maj' => (string)$r['maj']];
+        $c = (string)$r['cours']; $lues[$c] = explode(',', (string)$r['vues']); $maj[$c] = (string)$r['maj'];
+        $app = formation_appareil($c);
+        foreach ($lues[$c] as $id) if (formation_est_panne($id)) { $pannes[$app][$id] = $id; $maj['+'.$app] = max($maj['+'.$app] ?? '', (string)$r['maj']); }
+    }
+    foreach (formation_catalogue() as $c => $_) {
+        $app = formation_appareil($c); $connus = array_column(formation_pages($c), 'id');
+        $vues = array_values(array_intersect($connus, array_merge($lues[$c] ?? [], $pannes[$app])));
+        if (!$vues) continue;
+        $r = ['maj' => $maj[$c] ?? $maj['+'.$app] ?? ''];
+        $out[$c] = ['vues' => $vues, 'pct' => (int)floor(100 * count($vues) / count($connus)), 'maj' => (string)$r['maj']];
     }
     return $out;
 }

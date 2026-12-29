@@ -71,9 +71,9 @@ function fv_piece(string $slug): string
 function fv_cours(string $slug, array $lect, array $res, string $r = ''): string
 {
     [$t, $resume] = formation_catalogue()[$slug];
-    $n = count(formation_pages($slug)); $pct = $lect[$slug]['pct'] ?? 0; $q = $r !== '' ? '&r='.$r : '';
+    $ps = formation_pages($slug); $n = count($ps); $np = count(array_filter($ps, static fn($p) => isset($p['de']) && strlen($p['id']) === 3)); $pct = $lect[$slug]['pct'] ?? 0; $q = $r !== '' ? '&r='.$r : '';
     $h = '<div class="fo-cours"><a class="fo-item" href="'.e(fv_url('c='.$slug.$q)).'"><div class="grow"><b>'.e($t).'</b><small>'.e($resume).'</small>'
-        .'<div class="fo-jauge" role="img" aria-label="'.$pct.' % lu"><i style="width:'.$pct.'%"></i></div><small class="fo-nb">'.$n.' pages · '.($pct >= 100 ? 'terminé' : $pct.' % lu').'</small></div><span aria-hidden="true">→</span></a>';
+        .'<div class="fo-jauge" role="img" aria-label="'.$pct.' % lu"><i style="width:'.$pct.'%"></i></div><small class="fo-nb">'.$n.' pages'.($np ? ', dont '.$np.' pannes' : '').' · '.($pct >= 100 ? 'terminé' : $pct.' % lu').'</small></div><span aria-hidden="true">→</span></a>';
     if (isset(formation_quiz()[$slug])) $h .= '<a class="fo-quiz" href="'.e(fv_url('v=quiz&x='.$slug.$q)).'"><b>Quiz noté</b> '.count(formation_quiz()[$slug][1]).' questions'.fv_etat($res[$slug] ?? null).'</a>';
     return $h.'</div>';
 }
@@ -105,6 +105,7 @@ function fv_accueil(array $tech): void
     ta_head('Formation — '.company_name());
     echo '<link rel="stylesheet" href="'.e(asset_url('assets/css/formation.css')).'?v='.(int)@filemtime(__DIR__.'/../assets/css/formation.css').'">';
     echo '<header class="ta-top">'.ta_logo().'<div class="grow"><h1>Formation</h1><div class="sub">Choisissez un métier</div></div></header><main class="ta-main">';
+    echo fv_acces_pannes('');
     echo '<div class="ta-h2">À suivre en premier</div>'.fv_cours('securite', formation_lectures((int)$tech['id']), formation_resultats((int)$tech['id']));
     echo '<div class="ta-h2">Les métiers</div>'.fv_cases('');
     echo '<div class="fo-prudence" style="margin-top:1rem">Cours de formation interne. Ils ne donnent ni habilitation électrique, ni qualification gaz. Sur une installation, la notice du fabricant fait foi.</div>';
@@ -115,6 +116,7 @@ function fv_rubrique(array $tech, string $r): void
 {
     [$nom, $desc, $parent, $cours, $outils] = formation_rubriques()[$r];
     fv_entete($nom, $desc, $parent !== '' ? fv_url('r='.$parent) : fv_url());
+    if ($outils) echo fv_acces_pannes($r);
     if (formation_enfants($r)) echo fv_cases($r);
     if ($cours) {
         $lect = formation_lectures((int)$tech['id']); $res = formation_resultats((int)$tech['id']);
@@ -275,5 +277,89 @@ function fv_codes(string $x): void
         $n = array_sum(array_map(static fn($f) => count($f['codes']), formation_codes($p, $fiches)));
         if ($n && isset($pages[$p])) echo fv_lien(fv_url('v=codes&x='.$p), $pages[$p], $n.' code'.($n > 1 ? 's' : '').' dans les fiches SAV');
     }
+    fv_pied();
+}
+
+/* ── Accès rapide aux pannes, pour le technicien en dépannage ── */
+
+/** Gros bouton « Trouver une panne ». $r : case de l'appareil, ou '' pour choisir ensuite. */
+function fv_acces_pannes(string $r): string
+{
+    $n = $r !== '' ? count(formation_pannes_liste(formation_appareil(formation_rubriques()[$r][3][0] ?? ''))) : count(formation_pannes_liste('')) + count(formation_pannes_liste('ce'));
+    return '<a class="fo-depannage" href="'.e(fv_url('v=pannes'.($r !== '' ? '&r='.$r : ''))).'">'.ta_icon('tool').'<div class="grow"><b>Trouver une panne</b><small>En dépannage : par symptôme ou par mot, '.$n.' pannes</small></div><span aria-hidden="true">→</span></a>';
+}
+
+/** Suite d'adresse qui garde l'appareil et l'intervention d'où l'on vient. */
+function fv_suite_pannes(string $app): string
+{
+    $iv = (int)($_GET['iv'] ?? 0);
+    return '&r='.formation_case($app).($iv > 0 ? '&iv='.$iv : '');
+}
+
+function fv_panne_lien(string $app, string $id, array $p, bool $cache = false): string
+{
+    $mots = formation_code_norm(implode(' ', array_merge([(int)substr($id, 1).' '.$p['titre'], $p['famille'], $p['voit'], $p['suspect']], $p['causes'],
+        array_keys(array_filter(formation_symptomes($app), static fn($ids) => in_array($id, $ids, true))))));
+    return '<a class="fo-item fo-panne" data-id="'.e($id).'" data-mots="'.e($mots).'" href="'.e(fv_url('v=pannes&x='.($app === 'ce' ? 'ce-' : '').$id.fv_suite_pannes($app))).'"'.($cache ? ' hidden' : '').'>'
+        .'<i>'.(int)substr($id, 1).'</i><div class="grow"><b>'.e($p['titre']).'</b><small>Premier suspect : '.e($p['suspect']).'</small></div><span aria-hidden="true">→</span></a>';
+}
+
+function fv_pannes(string $x): void
+{
+    $iv = (int)($_GET['iv'] ?? 0); $r = (string)($_GET['r'] ?? '');
+    if ($x !== '' && preg_match('/^(ce-)?(p\d\d)$/', $x, $m) && ($p = formation_panne($m[1] !== '' ? 'ce' : '', $m[2]))) { fv_panne($m[1] !== '' ? 'ce' : '', $m[2], $p); return; }
+    $choisi = $r === formation_case('ce') ? 'ce' : ($r === formation_case('') ? '' : null);
+    $retour = $iv > 0 ? url_for('tech/disp_intervention.php?id='.$iv) : ($choisi === null ? fv_url() : fv_url('r='.$r));
+    fv_entete('Trouver une panne', $choisi === null ? 'Sur quel appareil ?' : formation_rubriques()[$r][0], $retour, ' data-position="haut"');
+    $noms = ['' => 'Chaudière gaz', 'ce' => 'Chauffe-eau électrique'];
+    echo '<nav class="fo-appareils" aria-label="Appareil">';
+    foreach ($noms as $a => $nom) echo '<a href="'.e(fv_url('v=pannes'.fv_suite_pannes($a))).'"'.($choisi === $a ? ' class="on" aria-current="page"' : '').'>'.e($nom).'</a>';
+    echo '</nav><label class="fo-chercher"><span>Chercher par mot</span><input type="search" id="fo-mot" placeholder="fuite, flamme, eau tiède…" autocomplete="off" enterkeyhint="search"></label>';
+    if ($choisi !== null) {
+        echo '<div id="fo-symptomes" class="fo-symptomes" role="group" aria-label="Que se passe-t-il ?"><p>Que se passe-t-il ?</p>';
+        foreach (formation_symptomes($choisi) as $s => $ids) echo '<button type="button" data-ids="'.e(implode(' ', $ids)).'" aria-pressed="false">'.e($s).'</button>';
+        echo '</div>';
+        echo $choisi === '' ? '<div class="fo-danger"><b>Odeur de gaz, ou plusieurs personnes avec mal de tête ou nausées&nbsp;?</b> Aérez, faites sortir tout le monde sans toucher à un interrupteur, puis appelez de dehors : urgence gaz <a href="tel:0800473333">0 800 47 33 33</a>, secours <a href="tel:112">112</a>.</div>'
+            : '<div class="fo-danger"><b>Eau brûlante, odeur de brûlé ou eau sur les fils&nbsp;?</b> Coupez le disjoncteur 20 A avant toute recherche.</div>';
+    }
+    echo '<div id="fo-pannes"'.($choisi === null ? ' data-attend="1"' : '').'><p class="fo-legende" id="fo-nb" aria-live="polite"></p>';
+    foreach ($choisi === null ? ['', 'ce'] : [$choisi] as $a) {
+        $fam = '';
+        foreach (formation_pannes_liste($a) as $id => $p) {
+            $g = $choisi === null ? $noms[$a] : $p['famille'];
+            if ($g !== $fam) { echo '<div class="ta-h2"'.($choisi === null ? ' hidden' : '').'>'.e($fam = $g).'</div>'; }
+            echo fv_panne_lien($a, $id, $p, $choisi === null);
+        }
+    }
+    echo '</div><div class="ta-empty" id="fo-rien" hidden><b>Aucune panne trouvée</b>Essayez un autre mot, plus court.</div>';
+    if ($choisi === '') echo '<div class="ta-h2">Vous avez un code défaut ?</div>'.fv_lien(url_for('tech/sav.php'), 'Fiches SAV par marque', 'Le sens du code, puis la panne correspondante');
+    echo fv_script('formation-pannes.js');
+    fv_pied();
+}
+
+/** Fiche d'une panne, lisible sur un téléphone tenu droit. */
+function fv_panne(string $app, string $id, array $p): void
+{
+    $cours = formation_cours_pannes($app); $rang = array_flip(array_column(formation_pages($cours), 'id')); $n = (int)substr($id, 1);
+    fv_entete('Panne '.$n, formation_rubriques()[formation_case($app)][0], fv_url('v=pannes'.fv_suite_pannes($app)), ' data-position="haut"');
+    echo '<article class="fo-pn"><h2>'.e($p['titre']).'</h2><p class="fo-voit">'.e($p['voit']).'</p>'
+        .'<div class="fo-suspect"><small>Premier suspect</small><b>'.e($p['suspect']).'</b></div><div class="ta-h2">Chercher pas à pas</div><ol class="fo-etapes">';
+    foreach ($p['etapes'] as [$qui, $t, $d]) echo '<li class="'.($qui === 'Pro' ? 'pro' : 'vous').'"><div><b>'.e($t).'</b><p>'.e($d).'</p>'.($qui === 'Pro' ? '<em>Personne habilitée ou qualifiée</em>' : '').'</div></li>';
+    echo '</ol><div class="fo-outil">'.ta_icon('tool').'<div><b>'.e($p['outil'][0]).'</b><p>'.e($p['outil'][1]).'</p></div></div>';
+    foreach (['Causes possibles' => 'causes', 'À vérifier' => 'vous', 'Intervention qualifiée' => 'pro'] as $t => $k) {
+        echo '<details'.($k === 'causes' ? ' open' : '').'><summary>'.$t.'</summary><ul>';
+        foreach ($p[$k] as $l) echo '<li>'.e($l).'</li>';
+        echo '</ul></details>';
+    }
+    echo '<div class="ta-h2">Comprendre</div><div class="fo-images" data-url="'.e(url_for('tech/formation.php?c='.$cours.'&p='.$id.'b')).'"></div><script type="application/json" id="fo-css">'.json_encode(formation_css($cours), JSON_HEX_TAG | JSON_HEX_AMP).'</script><p class="fo-pourquoi">'.e($p['pourquoi']).'</p>';
+    $pieces = array_filter(formation_de(formation_pieces(), $app), static fn($x) => in_array($id, $x['pannes'], true));
+    if ($pieces) { echo '<div class="ta-h2">Les pièces concernées</div>'; foreach ($pieces as $s => $x) echo fv_lien(fv_url('v=pieces&x='.$s), $x['nom'], $x['role']); }
+    if ($app === '' && isset(formation_pannes_codes()[$id]) && formation_codes($id, sav_all())) echo fv_lien(fv_url('v=codes&x='.$id), 'Codes défaut de cette panne', 'Par marque, d\'après les fiches SAV');
+    $autres = [];
+    foreach (formation_symptomes($app) as $ids) if (in_array($id, $ids, true)) $autres = array_merge($autres, $ids);
+    $autres = array_diff(array_unique($autres), [$id]);
+    if ($autres) { echo '<div class="ta-h2">Ce n\'est pas ça ? Même symptôme</div>'; foreach (array_slice($autres, 0, 6) as $o) echo fv_panne_lien($app, $o, (array)formation_panne($app, $o)); }
+    $l = formation_panne_lecon($app, $id);
+    echo '<div class="fo-boutons">'.($l ? '<a class="ta-btn" href="'.e(fv_url('c='.$l[0]).'#'.$l[1]).'">Revoir dans la leçon</a>' : '').'<a class="ta-btn" href="'.e(fv_url('c='.$cours).'#'.($rang[$id] + 1)).'">Voir les trois pages du cours</a></div></article>'.fv_script('formation-pannes.js');
     fv_pied();
 }

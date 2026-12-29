@@ -3,7 +3,7 @@ declare(strict_types=1);
 /**
  * Application technicien — onglet Formation (includes/formation.php).
  * Sans paramètre : les cours. ?c=cours : la lecture. ?c=cours&p=page : le contenu d'une page,
- * demandé par assets/js/formation.js. ?v=quiz|pieces|mesures|entretien|exercices|codes : les autres
+ * demandé par assets/js/formation.js. ?v=quiz|pannes|pieces|mesures|entretien|exercices|codes : les autres
  * écrans (includes/formation_vues.php). ?photo= / ?video= : photos et vidéos, après connexion.
  */
 require_once __DIR__.'/../includes/bootstrap.php';
@@ -40,6 +40,7 @@ if ($cours !== '' && isset($_GET['p'])) {
 $x = (string)($_GET['x'] ?? '');
 switch ((string)($_GET['v'] ?? '')) {
     case 'quiz':      if (isset(formation_quiz()[$x])) { fv_quiz($tech, $x); exit; } break;
+    case 'pannes':    fv_pannes($x); exit;
     case 'pieces':    fv_pieces($x); exit;
     case 'mesures':   fv_mesures($x); exit;
     case 'entretien': fv_entretien(); exit;
@@ -58,6 +59,8 @@ $css = '<link rel="stylesheet" href="'.e(asset_url('assets/css/formation.css')).
 [$titre] = $catalogue[$cours];
     ta_head($titre, ' class="fo-lecture"');
     echo $css;
+    $exc = formation_etiquettes_pages(); // clés « cours/page » : valables aussi quand une leçon reprend la panne
+    foreach ($pages as $p) if (isset($p['de'], $exc[$p['de'].'/'.$p['id']])) $exc[$cours.'/'.$p['id']] = $exc[$p['de'].'/'.$p['id']];
     $cfg = [
         'cours' => $cours,
         'url'   => url_for('tech/formation.php?c='.$cours.'&p='),
@@ -67,8 +70,8 @@ $css = '<link rel="stylesheet" href="'.e(asset_url('assets/css/formation.css')).
         'csrf'  => csrf_token(),
         'vues'  => formation_lectures((int)$tech['id'])[$cours]['vues'] ?? [],
         'etiquettes' => formation_etiquettes(formation_appareil($cours)),
-        'exceptions' => formation_etiquettes_pages(),
-        'codes' => $cours === 'pannes' ? array_keys(formation_pannes_codes()) : [],
+        'exceptions' => $exc,
+        'codes' => formation_appareil($cours) === '' ? array_keys(formation_pannes_codes()) : [],
         'codesUrl' => fv_url('v=codes&x='),
         'quiz'  => isset(formation_quiz()[$cours]) ? fv_url('v=quiz&x='.$cours.(isset(formation_rubriques()[(string)($_GET['r'] ?? '')]) ? '&r='.$_GET['r'] : '')) : '',
     ];

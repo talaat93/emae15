@@ -469,6 +469,13 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
     <?php if ($savM['marque'] || in_array((string)($iv['category'] ?? ''), ['chauffage', 'climatisation'], true)): ?>
     <a class="ta-sav-btn" href="<?= e(url_for($savUrl)) ?>"><?= ta_icon('tool') ?><span><?= e($savLabel) ?></span></a>
     <?php endif; ?>
+    <?php
+    // Accès direct aux pannes classiques, sur le bon appareil quand le texte de l'intervention le dit.
+    require_once __DIR__.'/../includes/formation.php';
+    $panneApp = formation_appareil_du_texte(implode(' ', [(string)($iv['installation_type'] ?? ''), (string)($iv['type_label'] ?? ''), $panneTxt, $panneDesc]));
+    if ($panneApp !== '' || in_array((string)($iv['category'] ?? ''), ['chauffage', 'plomberie'], true)): ?>
+    <a class="ta-sav-btn" href="<?= e(url_for('tech/formation.php?v=pannes'.($panneApp !== '' ? '&r='.formation_case($panneApp === 'ce' ? 'ce' : '') : '').'&iv='.$id)) ?>"><?= ta_icon('book') ?><span>Trouver une panne<?= $panneApp === 'ce' ? ' (chauffe-eau)' : ($panneApp === 'gaz' ? ' (chaudière gaz)' : '') ?></span></a>
+    <?php endif; ?>
     <?php if ($panneTxt !== ''): ?><div class="ta-panne-d"><?= e($panneTxt) ?></div><?php endif; ?>
     <?php if ($panneDesc !== ''): ?><div class="ta-panne-d"><?= e($panneDesc) ?></div><?php endif; ?>
     <?php if ($panneTxt === '' && $panneDesc === ''): ?><div class="ta-panne-d ta-muted">Pas de description : appelez le client ou le bureau si besoin.</div><?php endif; ?>

@@ -91,7 +91,7 @@ if ($fiche):
           <div class="sav-code"><b><?= e((string)($k[0] ?? '')) ?></b><span><?= e((string)($k[1] ?? '')) ?><?php if (($k[2] ?? '') !== ''): ?> <span class="ta-muted" style="font-size:.72rem;">(<?= e($pg((string)$k[2])) ?>)</span><?php endif; ?><?php
             // Renvoi vers la panne expliquée dans la formation (chaudières gaz).
             if (str_contains((string)$fiche['categorie'], 'gaz')) foreach (array_slice(formation_pannes_du_code((string)($k[1] ?? '')), 0, 2) as $p):
-              $rang = array_search($p, array_column(formation_pages('pannes'), 'id'), true); ?><a class="sav-cours" href="<?= e(url_for('tech/formation.php?c=pannes').'#'.($rang + 1)) ?>">Cours : <?= e(formation_pages('pannes')[$rang]['titre']) ?></a><?php endforeach; ?></span></div>
+              ?><a class="sav-cours" href="<?= e(url_for('tech/formation.php?v=pannes&x='.$p.($ivId > 0 ? '&iv='.$ivId : ''))) ?>">Panne : <?= e((string)(formation_panne('', $p)['titre'] ?? '')) ?></a><?php endforeach; ?></span></div>
         <?php endforeach; ?>
       </div>
     </div>
@@ -123,6 +123,7 @@ echo $extraCss;
   </div>
 </header>
 <main class="ta-main">
+  <a class="sav-item" style="border-color:var(--p);" href="<?= e(url_for('tech/formation.php?v=pannes')) ?>"><?= ta_icon('tool') ?><div class="grow"><b>Trouver une panne</b><small>Par symptôme : chaudière gaz, chauffe-eau électrique</small></div></a>
   <?php if (!$fiches): ?><div class="ta-empty"><b>Aucune fiche</b>Les fiches SAV apparaîtront ici.</div><?php endif; ?>
   <?php
   $groupes = [];
