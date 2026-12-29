@@ -40,7 +40,7 @@ body.fo-lecture { padding-bottom: 0; }
 /* Plein écran : tout l'écran, tourné d'un quart de tour si le téléphone est tenu droit. */
 .fo-plein .fo-cadre { position: fixed; inset: 0; z-index: 200; width: auto; aspect-ratio: auto; border: 0; border-radius: 0; background: #1B2430; touch-action: none; }
 .fo-plein { overflow: hidden; }
-.fo-plein .fo-fermer { display: block; position: absolute; top: calc(.5rem + env(safe-area-inset-top, 0px)); right: calc(.5rem + env(safe-area-inset-right, 0px)); width: 44px; height: 44px; border: 0; border-radius: 22px; background: rgba(27, 36, 48, .72); color: #fff; font-size: 1.1rem; cursor: pointer; }
+.fo-plein .fo-fermer { display: block; position: absolute; top: calc(.5rem + env(safe-area-inset-top, 0px)); right: calc(.5rem + env(safe-area-inset-right, 0px)); width: 44px; height: 44px; border: 2px solid #fff; border-radius: 22px; background: #1B2430; color: #fff; font-size: 1.1rem; cursor: pointer; }
 
 /* Accueil : avancement et quiz */
 .fo-cours { margin-bottom: .6rem; }
