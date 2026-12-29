@@ -24,8 +24,8 @@ function formation_catalogue(): array
 {
     return [
         'securite' => ['Sécurité — À suivre en premier', 'Odeur de gaz, monoxyde de carbone, électricité, et ce que chacun a le droit de faire.'],
-        'lecon1' => ['Leçon 1 — Comment une chaudière chauffe la maison', 'Le gaz, la flamme, l\'échangeur, le radiateur et le circulateur.'],
-        'lecon2' => ['Leçon 2 — L\'eau chaude sanitaire', 'L\'échangeur à plaques, la vanne 3 voies et le détecteur de débit.'],
+        'lecon1' => ['Leçon 1 — Comment une chaudière chauffe la maison', 'Le gaz, la flamme, le corps de chauffe, le radiateur et le circulateur.'],
+        'lecon2' => ['Leçon 2 — L\'eau chaude sanitaire', 'L\'échangeur à plaques (eau/eau), la vanne 3 voies et le détecteur de débit.'],
         'lecon3' => ['Leçon 3 — La carte électronique et les sécurités', 'Les capteurs, les actionneurs, l\'allumage et la mise en sécurité.'],
         'entretien' => ['L\'entretien annuel, étape par étape', 'Les dix étapes communes à toutes les chaudières, puis ce qui change selon le combustible.'],
         'pannes' => ['30 pannes classiques', 'Pour chaque panne : la comprendre, puis la chercher pas à pas.'],

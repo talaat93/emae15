@@ -13,11 +13,11 @@ function formation_pieces(): array
     $brotje = 'Chaudi%C3%A8re_%C3%A0_gaz_Br%C3%B6tje_WGB_28_C_(int%C3%A9rieur).jpg';
     return [
         'echangeur-plaques' => [
-            'nom' => 'Échangeur à plaques', 'role' => 'Il passe la chaleur de l\'eau du chauffage à l\'eau du robinet, sans mélanger les deux.',
+            'nom' => 'Échangeur à plaques (eau/eau)', 'role' => 'Il passe la chaleur de l\'eau du chauffage à l\'eau du robinet, sans mélanger les deux.',
             'ou' => 'En bas de la chaudière, près du bloc hydraulique. Il a quatre raccordements : deux pour le primaire, deux pour l\'eau sanitaire.',
             'voir' => 'Un bloc de métal plein, plus haut que large, avec sur la tranche de fines plaques serrées les unes contre les autres.',
             'panne' => 'Eau tiède ou qui change de température : entartrage. Pression du chauffage qui monte toute seule : plaque percée possible.',
-            'pannes' => ['p19', 'p22'], 'etiquettes' => ['Échangeur à plaques', 'Échangeur à plaques eau/eau', 'Plaque saine', 'Plaque percée'],
+            'pannes' => ['p19', 'p22'], 'etiquettes' => ['Échangeur à plaques', 'Échangeur à plaques eau/eau', 'Échangeur à plaques (eau/eau)', 'Plaque saine', 'Plaque percée'],
             'photo' => ['echangeur-plaques', 'Grand modèle, sur une station d\'eau chaude. Dans une chaudière murale, il est bien plus petit, mais on reconnaît les mêmes plaques serrées.', 'Thmsfrst', $c4, $w.'FriWa_Heizung.jpg'],
         ],
         'soupape' => [
@@ -37,7 +37,7 @@ function formation_pieces(): array
         ],
         'circulateur' => [
             'nom' => 'Circulateur', 'role' => 'Il pousse l\'eau du chauffage dans tout le circuit.',
-            'ou' => 'En bas de la chaudière, sur le retour, juste avant l\'échangeur.',
+            'ou' => 'En bas de la chaudière, sur le retour, juste avant le corps de chauffe.',
             'voir' => 'Un moteur rond posé sur un corps en fonte ou en plastique, avec une plaque signalétique et un câble. Une grosse vis au centre sur les anciens modèles.',
             'panne' => 'Radiateurs froids alors que la chaudière monte vite en température, bruit ou vibration.',
             'pannes' => ['p12', 'p16'], 'etiquettes' => ['Circulateur'],
@@ -68,17 +68,17 @@ function formation_pieces(): array
         ],
         'bruleur' => [
             'nom' => 'Brûleur', 'role' => 'Il mélange l\'air et le gaz et porte la flamme.',
-            'ou' => 'Dans la chambre de combustion, sous l\'échangeur sur une chaudière classique.',
+            'ou' => 'Dans la chambre de combustion, sous le corps de chauffe sur une chaudière classique.',
             'voir' => 'Une rangée de lames en métal percées de petites fentes, au-dessus d\'une rampe d\'injecteurs.',
             'panne' => 'Flamme jaune, suie, allumage bruyant. Une flamme jaune peut produire du monoxyde de carbone : on arrête l\'appareil.',
             'pannes' => ['p25'], 'etiquettes' => ['Brûleur', 'Flamme bleue et régulière', 'Flamme jaune et suie', 'Flamme posée', 'Flamme qui décolle'],
         ],
         'corps-chauffe' => [
-            'nom' => 'Échangeur fumées/eau (corps de chauffe)', 'role' => 'La flamme chauffe son métal, et le métal chauffe l\'eau du chauffage.',
+            'nom' => 'Corps de chauffe (échangeur fumées/eau)', 'role' => 'La flamme et les fumées chauffent son métal, et le métal chauffe l\'eau du chauffage. À ne pas confondre avec l\'échangeur à plaques, qui est un échangeur eau/eau.',
             'ou' => 'Juste au-dessus du brûleur.',
             'voir' => 'Un bloc de tubes en cuivre traversant de nombreuses ailettes très fines.',
             'panne' => 'Bruit de bouilloire, surchauffe, ailettes noires de suie ou bouchées.',
-            'pannes' => ['p16'], 'etiquettes' => ['Échangeur', 'Échangeur fumées/eau'],
+            'pannes' => ['p16'], 'etiquettes' => ['Corps de chauffe', 'Corps de chauffe (fumées/eau)', 'Corps de chauffe (échangeur fumées/eau)'],
         ],
         'extracteur' => [
             'nom' => 'Extracteur (ventilateur)', 'role' => 'Il aspire les fumées et fait entrer l\'air neuf.',
