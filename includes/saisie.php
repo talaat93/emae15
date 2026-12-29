@@ -27,36 +27,13 @@ function saisie_voies(): array
 }
 
 /**
- * Noms de rue parmi les plus répandus en France (sans le type de voie). Ils sont proposés après
- * le type choisi : « rue » + « de la République ».
+ * Noms de rue parmi les plus répandus en France, sans le type de voie (includes/data/rues.txt,
+ * environ 800 : arbres, fleurs, oiseaux, anciens métiers, lieux, dates, saints, personnalités…).
+ * Ils sont proposés après le type choisi : « rue » + « de la République ».
  */
 function saisie_rues_courantes(): array
 {
-    return [
-        'de l\'Église', 'de la Mairie', 'de la Gare', 'du Moulin', 'des Écoles', 'du Château', 'de la République', 'Victor Hugo',
-        'Pasteur', 'Jean Jaurès', 'du Général de Gaulle', 'Charles de Gaulle', 'de la Liberté', 'de la Paix', 'de la Fontaine',
-        'du Stade', 'du Calvaire', 'du Lavoir', 'du Cimetière', 'de la Croix', 'du Bois', 'de la Forêt', 'des Vignes', 'des Prés',
-        'des Champs', 'des Jardins', 'des Tilleuls', 'des Lilas', 'des Acacias', 'des Peupliers', 'des Chênes', 'des Platanes',
-        'des Marronniers', 'des Érables', 'des Saules', 'des Charmes', 'des Roses', 'des Mimosas', 'des Violettes', 'des Bleuets',
-        'des Coquelicots', 'des Jonquilles', 'des Primevères', 'des Hirondelles', 'des Alouettes', 'des Mésanges', 'des Fauvettes',
-        'des Rossignols', 'du Pont', 'de la Rivière', 'du Lac', 'de l\'Étang', 'de la Source', 'du Puits', 'du Four', 'de la Forge',
-        'de la Poste', 'du Commerce', 'de l\'Industrie', 'de l\'Usine', 'de la Carrière', 'de Paris', 'Nationale', 'Haute', 'Basse',
-        'Neuve', 'du Centre', 'du Soleil', 'du Marché', 'des Halles', 'de la Tour', 'des Remparts', 'des Fossés', 'de la Porte',
-        'de l\'Hôpital', 'du Collège', 'des Sports', 'du Parc', 'de la Résistance', 'du 8 Mai 1945', 'du 11 Novembre',
-        'du 19 Mars 1962', 'du 14 Juillet', 'du Maréchal Foch', 'du Maréchal Leclerc', 'du Maréchal Joffre', 'du Général Leclerc',
-        'Jean Moulin', 'Jules Ferry', 'Louis Pasteur', 'Gambetta', 'Carnot', 'Voltaire', 'Jean-Jacques Rousseau', 'Émile Zola',
-        'Anatole France', 'd\'Alsace-Lorraine', 'Paul Bert', 'Clemenceau', 'Pierre Curie', 'Pierre et Marie Curie', 'Albert Camus',
-        'Jacques Prévert', 'Georges Brassens', 'Antoine de Saint-Exupéry', 'Molière', 'Racine', 'Jean de La Fontaine', 'Lamartine',
-        'Alphonse Daudet', 'Frédéric Mistral', 'Edmond Rostand', 'Henri Barbusse', 'Gabriel Péri', 'Paul Vaillant-Couturier',
-        'Salvador Allende', 'Pablo Picasso', 'Danielle Casanova', 'Thiers', 'Saint-Martin', 'Saint-Pierre', 'Saint-Jean',
-        'Saint-Michel', 'Notre-Dame', 'Sainte-Anne', 'de l\'Abbé Pierre', 'du Docteur Schweitzer', 'Robespierre', 'Danton',
-        'Montesquieu', 'Diderot', 'Condorcet', 'Hoche', 'Kléber', 'Marceau', 'Mozart', 'Beethoven', 'Berlioz', 'Debussy', 'Ravel',
-        'Bizet', 'de Verdun', 'de Stalingrad', 'de la Libération', 'des Déportés', 'des Anciens Combattants', 'des Fusillés',
-        'des Martyrs', 'de Lattre de Tassigny', 'Aristide Briand', 'Léon Blum', 'Jean Mermoz', 'Roger Salengro', 'Louis Blériot',
-        'du Président Wilson', 'Georges Clemenceau', 'Maurice Ravel', 'des Fleurs', 'des Pins', 'des Sapins', 'des Cerisiers',
-        'des Pommiers', 'des Noyers', 'des Bouleaux', 'des Vergers', 'des Mûriers', 'des Genêts', 'des Bruyères', 'de la Vallée',
-        'de la Plaine', 'de la Colline', 'du Plateau', 'du Port', 'de la Plage', 'de la Mer', 'des Mouettes', 'des Dunes',
-    ];
+    return saisie_liste('rues.txt');
 }
 
 /** Liste nationale (une valeur par ligne, lignes « # » ignorées). */

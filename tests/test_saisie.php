@@ -30,14 +30,15 @@ check('majuscule au début', saisie_pannes_nouvelles('fuite sous le ballon', [])
 
 echo "\n3. Listes nationales et types de voie\n";
 $pre = saisie_liste('prenoms.txt'); $nom = saisie_liste('noms.txt');
-check('1 000 prénoms', count($pre), 1000);
-check('1 000 noms', count($nom), 1000);
+check('5 000 prénoms', count($pre), 5000);
+check('5 000 noms', count($nom), 5000);
+check('sans doublon', [count(array_unique($pre)), count(array_unique($nom))], [5000, 5000]);
 check('les plus fréquents en tête', [$pre[0], $nom[0]], ['Jean', 'Martin']);
 check('accents remis', [in_array('Hélène', $pre, true), in_array('Guérin', $nom, true), in_array('Petit', $nom, true)], [true, true, true]);
 $voies = []; foreach (saisie_voies() as [$v, $ab]) $voies[$v] = $ab;
 check('bd → boulevard', in_array('bd', $voies['boulevard'] ?? [], true), true);
 check('bou → boulevard', in_array('bou', $voies['boulevard'] ?? [], true), true);
-check('rues courantes', count(saisie_rues_courantes()) >= 150 && in_array('de la République', saisie_rues_courantes(), true), true);
+check('environ 800 rues courantes', count(saisie_rues_courantes()) >= 600 && in_array('de la République', saisie_rues_courantes(), true) && in_array('des Tilleuls', saisie_rues_courantes(), true), true);
 check('clé de comparaison', saisie_cle('  Hôpital-Saint Éloi '), 'hopital saint eloi');
 
 echo "\n".($fail === 0 ? "TOUTES LES $pass ASSERTIONS PASSENT" : "$fail ÉCHEC(S) sur ".($pass + $fail))."\n";
