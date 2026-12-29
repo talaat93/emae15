@@ -326,7 +326,7 @@ foreach ((array)($post['est_code'] ?? []) as $k => $c) if (trim((string)$c) !== 
         <?php endforeach; ?>
       </div>
 
-      <div id="ni-photos">
+      <div id="ni-photos" style="margin-top:1rem;">
         <?= disp_photo_request_field(array_map('strval', (array)($post['photos_required'] ?? []))) ?>
         <div class="ni-photo-note" id="ni-photo-note" hidden></div>
       </div>

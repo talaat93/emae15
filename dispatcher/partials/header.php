@@ -62,7 +62,8 @@ function disp_vat_values(): array
 /** Choix des photos à demander au technicien (cases à cocher + saisie libre). */
 function disp_photo_request_field(array $selected): string
 {
-    $presets = array_map(static fn($p) => (string)$p['label'], get_presets('photo_type'));
+    // Sans doublon : une même photo listée deux fois dans « Listes prédéfinies » n'apparaît qu'une fois.
+    $presets = array_values(array_unique(array_map(static fn($p) => trim((string)$p['label']), get_presets('photo_type'))));
     $others  = array_values(array_diff($selected, $presets));
     $h = '<div class="d-field"><label>Photos à demander au technicien</label><div class="d-chips">';
     foreach ($presets as $p) {
