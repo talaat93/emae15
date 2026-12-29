@@ -304,6 +304,14 @@ function review_finish(int $ivId, array $r, string $trigger = 'system'): array
     }
     if ($declared['has_free']) $res['inconsistencies'][] = 'Matériel hors grille facturé : prix saisis par le technicien, à vérifier.';
     $hasLines = (bool)tech_report_lines($iv);
+    // Prestations sans prix (« à définir » dans Tarifs) : pas de facture automatique, le bureau chiffre.
+    $gridMapP = price_grid_map();
+    $sansPrix = [];
+    foreach (tech_report_lines($iv) as $l) {
+        $code = strtoupper((string)($l['code'] ?? ''));
+        if ($code !== '' && isset($gridMapP[$code]) && (float)($gridMapP[$code]['price_ht'] ?? 0) <= 0 && (int)($gridMapP[$code]['is_percent'] ?? 0) === 0) $sansPrix[] = (string)$gridMapP[$code]['label'];
+    }
+    if ($sansPrix) $res['inconsistencies'][] = 'Prestation sans prix (à définir dans Tarifs) : '.implode(', ', array_unique($sansPrix)).'. Aucune facture préparée automatiquement.';
     if (!$hasLines) $res['inconsistencies'][] = 'Aucune prestation déclarée : aucune facture préparée automatiquement. Validez avec ou sans facture.';
 
     $notice = $fromClaude ? null : ($r['error'] ?? 'Claude indisponible').' Relecture faite avec les contrôles standard.';
@@ -323,9 +331,9 @@ function review_finish(int $ivId, array $r, string $trigger = 'system'): array
     }
     // Sans prestation, ou facture automatique désactivée : le dispatcher décide (avec ou sans facture).
     // Claude a des remarques : pas de facture automatique, le dispatcher vérifie d'abord.
-    if (!$hasLines || !review_invoice_auto() || $claudeDoubt) {
+    if (!$hasLines || !review_invoice_auto() || $claudeDoubt || $sansPrix) {
         wf_set_status($ivId, 'rapport_verifie', $actorType, 0, $actorName,
-            'Rapport complet, à valider par le dispatcher'.(!$hasLines ? ' (aucune prestation déclarée)' : '').($claudeDoubt ? ' (remarques de Claude à vérifier)' : ''), ['review_message' => null]);
+            'Rapport complet, à valider par le dispatcher'.(!$hasLines ? ' (aucune prestation déclarée)' : '').($claudeDoubt ? ' (remarques de Claude à vérifier)' : '').($sansPrix ? ' (prestation sans prix)' : ''), ['review_message' => null]);
         return ['ok' => true, 'complete' => true, 'source' => $fromClaude ? 'claude' : 'regles', 'notice' => $notice, 'status' => 'rapport_verifie'];
     }
     review_accept($ivId, $reviewId, $actorType, 0, $actorName);

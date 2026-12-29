@@ -17,7 +17,7 @@ function db_last_id(): int { return 1; }
 function review_tables(): void {}
 function get_client_by_id(int $id): ?array { return null; }
 function iv_vat_rate(array $iv, ?array $c): float { return 10.0; }
-function price_grid_map(): array { return ['ENT-CHAUD' => ['code' => 'ENT-CHAUD']]; }
+function price_grid_map(): array { return ['ENT-CHAUD' => ['code' => 'ENT-CHAUD', 'label' => 'Entretien', 'price_ht' => 100, 'is_percent' => 0], 'CH-NEUF' => ['code' => 'CH-NEUF', 'label' => 'Prestation neuve', 'price_ht' => 0, 'is_percent' => 0]]; }
 function tech_report_lines(array $iv): array { return (array)json_decode((string)($iv['tech_lines'] ?? '[]'), true); }
 function pricing_compute(array $lines, float $vat): array { return ['total_ttc' => count($lines) * 100.0, 'has_free' => false]; }
 function money_fr(float $v): string { return number_format($v, 2, ',', ' ').' €'; }
@@ -108,6 +108,14 @@ check('photos du dispatcher + plaque', intervention_photos_to_take($IV), ['Photo
 reset_iv(['category' => 'chauffage']);
 $r = review_finish(7, $claudeOk, 'technicien');
 check('relecture : rapport sans plaque renvoyé au technicien', [$r['complete'], $STATUS], [false, 'a_revoir']);
+
+echo "\n7. Prestation sans prix : pas de facture automatique, le bureau fixe le prix\n";
+reset_iv(['tech_lines' => '[{"code":"CH-NEUF","qty":1}]']);
+$claudeOk['data']['lines'] = [['code' => 'CH-NEUF', 'qty' => 1]];
+$r = review_finish(7, $claudeOk, 'technicien');
+check('pas de brouillon, à valider', [$ACCEPTED, $STATUS], [false, 'rapport_verifie']);
+check('point à vérifier : prestation sans prix', (bool)array_filter($REVIEW['inconsistencies'], fn($x) => str_contains($x, 'Prestation sans prix') && str_contains($x, 'Prestation neuve')), true);
+check('pas de renvoi au technicien', $TECH_MSG, null);
 
 echo "\n".($fail === 0 ? "TOUTES LES $pass ASSERTIONS PASSENT" : "$fail ÉCHEC(S) sur ".($pass + $fail))."\n";
 exit($fail === 0 ? 0 : 1);
