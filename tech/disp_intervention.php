@@ -1184,12 +1184,12 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
     <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
     <input type="hidden" name="action" value="update_client">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;" class="ta-field">
-      <div><label class="ta-label" for="f-cfn">Prénom</label><input class="ta-input" id="f-cfn" type="text" name="client_firstname" value="<?= e($iv['firstname'] ?? '') ?>" autocomplete="off"></div>
-      <div><label class="ta-label" for="f-cln">Nom</label><input class="ta-input" id="f-cln" type="text" name="client_lastname" value="<?= e($iv['lastname'] ?? '') ?>" autocomplete="off" required></div>
+      <div><label class="ta-label" for="f-cfn">Prénom</label><input class="ta-input" id="f-cfn" type="text" name="client_firstname" data-saisie="prenom" value="<?= e($iv['firstname'] ?? '') ?>" autocomplete="off"></div>
+      <div><label class="ta-label" for="f-cln">Nom</label><input class="ta-input" id="f-cln" type="text" name="client_lastname" data-saisie="nom" value="<?= e($iv['lastname'] ?? '') ?>" autocomplete="off" required></div>
     </div>
     <div class="ta-field"><label>Téléphone</label><input class="ta-input" type="tel" name="client_phone" value="<?= e($iv['client_phone'] ?? '') ?>"></div>
     <div class="ta-field"><label>E-mail</label><input class="ta-input" type="email" name="client_email" value="<?= e($iv['client_email'] ?? '') ?>" placeholder="client@exemple.fr" autocomplete="off"></div>
-    <div class="ta-field"><label>Adresse</label><input class="ta-input" type="text" name="client_address" value="<?= e($iv['client_address'] ?? '') ?>"></div>
+    <div class="ta-field"><label>Adresse</label><input class="ta-input" type="text" name="client_address" data-saisie="adresse" data-saisie-cp="f-client-postal" value="<?= e($iv['client_address'] ?? '') ?>"></div>
     <div style="display:grid;grid-template-columns:110px 1fr;gap:.6rem;" class="ta-field">
       <div><label class="ta-label">Code postal</label><input class="ta-input" type="text" name="client_postal" id="f-client-postal" value="<?= e($iv['client_postal'] ?? '') ?>" inputmode="numeric" maxlength="5" data-cp-city="f-client-city" data-cp-api="<?= e(url_for('dispatcher/api.php')) ?>"></div>
       <div><label class="ta-label">Ville</label><input class="ta-input" type="text" name="client_city" id="f-client-city" value="<?= e($iv['client_city'] ?? '') ?>" data-cp-postal="f-client-postal"></div>
@@ -1509,5 +1509,6 @@ function finish() {
 <script src="<?= e(asset_url('assets/js/choix.js')) ?>"></script>
 <script src="<?= e(asset_url('assets/js/cp.js')) ?>"></script>
 <script src="<?= e(asset_url('assets/js/email.js')) ?>"></script>
+<script src="<?= e(asset_url('assets/js/saisie.js')) ?>"></script>
 </body>
 </html>
