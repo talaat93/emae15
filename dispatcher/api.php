@@ -310,6 +310,11 @@ try {
             echo json_encode($out);
             break;
 
+        // ── Techniciens en trajet (position partagée) ──────────
+        case 'tech_positions':
+            echo json_encode(tech_live_positions());
+            break;
+
         // ── Géocodage ──────────────────────────────────────────
         case 'geocode':
             $address = trim((string)($_GET['address'] ?? ''));
