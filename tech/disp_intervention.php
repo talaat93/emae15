@@ -285,8 +285,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('error', 'Adresse e-mail invalide : rien n\'a été modifié.');
             header('Location: '.$self); exit;
         }
+        // Nom mal écrit par le bureau : le technicien le corrige (un nom vide garde l'ancien).
+        $prenom = mb_substr(trim(preg_replace('/\s+/u', ' ', (string)($_POST['client_firstname'] ?? ''))), 0, 100);
+        $nom    = mb_substr(trim(preg_replace('/\s+/u', ' ', (string)($_POST['client_lastname'] ?? ''))), 0, 100);
+        if ($nom === '') { $prenom = (string)($iv['firstname'] ?? ''); $nom = (string)($iv['lastname'] ?? ''); }
         if ($cid > 0) {
             try {
+                $ancien = trim(($iv['firstname'] ?? '').' '.($iv['lastname'] ?? ''));
+                $nouveau = trim($prenom.' '.$nom);
+                db_execute('UPDATE clients SET firstname = ?, lastname = ? WHERE id = ?', [$prenom, $nom, $cid]);
+                if ($nouveau !== $ancien) {
+                    log_intervention_history($id, (string)$iv['status'], (string)$iv['status'], 'technicien', $techId, (string)($tech['name'] ?? 'Technicien'),
+                        'Nom du client corrigé : « '.$ancien.' » → « '.$nouveau.' »');
+                }
                 db_execute(
                     "UPDATE clients SET phone = ?, email = ?, address = ?, postal_code = ?, city = ?, floor = ?, digicode = ? WHERE id = ?",
                     [
@@ -1039,6 +1050,10 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
     <h3>Coordonnées du client</h3>
     <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
     <input type="hidden" name="action" value="update_client">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;" class="ta-field">
+      <div><label class="ta-label" for="f-cfn">Prénom</label><input class="ta-input" id="f-cfn" type="text" name="client_firstname" value="<?= e($iv['firstname'] ?? '') ?>" autocomplete="off"></div>
+      <div><label class="ta-label" for="f-cln">Nom</label><input class="ta-input" id="f-cln" type="text" name="client_lastname" value="<?= e($iv['lastname'] ?? '') ?>" autocomplete="off" required></div>
+    </div>
     <div class="ta-field"><label>Téléphone</label><input class="ta-input" type="tel" name="client_phone" value="<?= e($iv['client_phone'] ?? '') ?>"></div>
     <div class="ta-field"><label>E-mail</label><input class="ta-input" type="email" name="client_email" value="<?= e($iv['client_email'] ?? '') ?>" placeholder="client@exemple.fr" autocomplete="off"></div>
     <div class="ta-field"><label>Adresse</label><input class="ta-input" type="text" name="client_address" value="<?= e($iv['client_address'] ?? '') ?>"></div>
