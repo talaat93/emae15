@@ -69,9 +69,11 @@ $med = formation_medias();
   <?php endforeach; ?>
 
 <?php elseif ($onglet === 'photos'): ?>
-  <p class="fa-aide">Prenez la pièce de près, bien éclairée, chaudière arrêtée. Évitez l'adresse et le nom du client. Votre photo remplace celle de départ. La position GPS est effacée à l'envoi.</p>
+  <p class="fa-aide">Prenez la pièce de près, bien éclairée, appareil arrêté. Évitez l'adresse et le nom du client. Votre photo remplace celle de départ. La position GPS est effacée à l'envoi.</p>
+  <?php foreach (['' => 'Chaudière gaz', 'ce' => 'Chauffe-eau électrique'] as $app => $nomApp): ?>
+  <h2 class="fa-appareil"><?= e($nomApp) ?></h2>
   <div class="fa-grille">
-  <?php foreach (formation_pieces() as $s => $p): $m = $med['photo:'.$s] ?? null; $perso = $m && $m['fichier'] !== ''; ?>
+  <?php foreach (formation_de(formation_pieces(), $app) as $s => $p): $m = $med['photo:'.$s] ?? null; $perso = $m && $m['fichier'] !== ''; ?>
     <section class="admin-panel" id="photo-<?= e($s) ?>"><div class="admin-panel__body">
       <h2><?= e($p['nom']) ?></h2>
       <?php if ($perso || isset($p['photo'])): ?><img src="<?= e(url_for($ici.'?photo='.$s.'&t='.strtotime((string)($m['maj'] ?? '')))) ?>" alt="" loading="lazy"><?php else: ?><div class="fa-vide">Pas encore de photo</div><?php endif; ?>
@@ -83,11 +85,14 @@ $med = formation_medias();
     </div></section>
   <?php endforeach; ?>
   </div>
+  <?php endforeach; ?>
 
 <?php else: ?>
   <p class="fa-aide">Vidéos de 30 à 60 secondes, téléphone à l'horizontale. Envoyez le fichier (maximum <?= e((string)min_ini_taille()) ?> sur ce serveur), ou collez un lien vers une vidéo « non répertoriée ».</p>
+  <?php foreach (['' => 'Chaudière gaz', 'ce' => 'Chauffe-eau électrique'] as $app => $nomApp): ?>
+  <h2 class="fa-appareil"><?= e($nomApp) ?></h2>
   <div class="fa-grille">
-  <?php foreach (formation_mesures() as $s => $mes): $m = $med['video:'.$s] ?? null; ?>
+  <?php foreach (formation_de(formation_mesures(), $app) as $s => $mes): $m = $med['video:'.$s] ?? null; ?>
     <section class="admin-panel" id="video-<?= e($s) ?>"><div class="admin-panel__body">
       <h2><?= e($mes[0]) ?></h2>
       <?php if ($m && $m['fichier'] !== ''): ?><video controls preload="metadata" src="<?= e(url_for($ici.'?video='.$s.'&t='.strtotime((string)$m['maj']))) ?>"></video><?php elseif ($m): ?><p><a href="<?= e($m['lien']) ?>" target="_blank" rel="noopener">Voir la vidéo liée</a></p><?php else: ?><div class="fa-vide">Pas encore de vidéo</div><?php endif; ?>
@@ -102,6 +107,7 @@ $med = formation_medias();
     </div></section>
   <?php endforeach; ?>
   </div>
+  <?php endforeach; ?>
 <?php endif; ?>
 <?php
 /** Plus petite des deux limites d'envoi du serveur, telle qu'écrite dans sa configuration. */
@@ -121,6 +127,7 @@ function min_ini_taille(): string
 .fa-note{padding:.2rem .6rem;border-radius:8px;font-weight:700;white-space:nowrap}.fa-note.ok{background:#e6fff2;color:#14653a}.fa-note.non{background:#fff3e0;color:#7a3c00}
 .fa-aide{margin-bottom:1rem;max-width:70ch}
 .fa-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem;align-items:start}
+.fa-appareil{font-size:1.2rem;margin:1.4rem 0 .8rem}
 .fa-grille h2{font-size:1.02rem;margin:0 0 .6rem}.fa-grille form{margin-top:.8rem;display:grid;gap:.5rem;justify-items:start}.fa-grille input[type=file],.fa-grille input[type=url]{width:100%;max-width:100%}
 .fa-grille img,.fa-grille video,.fa-vide{width:100%;height:180px;object-fit:contain;border-radius:10px;background:#eef2f9}
 .fa-vide{display:flex;align-items:center;justify-content:center;border:1px dashed #b8c5de;color:#56678a;font-size:.9rem}

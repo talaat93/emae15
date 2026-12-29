@@ -66,15 +66,18 @@ foreach (formation_rubriques() as $r => $x) {
 check('parents et cours existent', $pbr, []);
 check('aucun cours oublié', array_values(array_diff(array_keys(formation_catalogue()), $ranges)), []);
 check('les quatre métiers', formation_enfants(''), ['electricite', 'chauffage', 'plomberie', 'autres']);
+check('chauffe-eau rangé en plomberie', count(formation_cours_de('plomberie')), 6);
 check('chauffage compte les cours sans doublon', count(formation_cours_de('chauffage')), 6);
 
 echo "\n5. Pièces\n";
-$ids = array_column(formation_pages('pannes'), 'id'); $pb = [];
-$vues = [];
+$idsDe = ['' => array_column(formation_pages('pannes'), 'id'), 'ce' => array_column(formation_pages('ce-pannes'), 'id')]; $pb = [];
+$vues = []; // une étiquette n'ouvre qu'une pièce, appareil par appareil
 foreach (formation_pieces() as $s => $p) {
+    $app = formation_appareil($s);
+    if ($app === 'ce' && !isset(formation_dessins()[$s])) $pb[] = "$s sans dessin";
     foreach (['nom', 'role', 'ou', 'voir', 'panne'] as $k) if (trim($p[$k] ?? '') === '') $pb[] = "$s sans $k";
-    foreach ($p['pannes'] as $x) if (!in_array($x, $ids, true)) $pb[] = "$s : panne $x";
-    foreach ($p['etiquettes'] as $e) { $n = formation_etiquette($e); if (isset($vues[$n])) $pb[] = "étiquette en double : $n"; $vues[$n] = 1; }
+    foreach ($p['pannes'] as $x) if (!in_array($x, $idsDe[$app], true)) $pb[] = "$s : panne $x";
+    foreach ($p['etiquettes'] as $e) { $n = formation_etiquette($e); if (isset($vues[$app][$n])) $pb[] = "étiquette en double : $n"; $vues[$app][$n] = 1; }
     if (isset($p['photo']) && (count($p['photo']) !== 5 || !is_file(formation_dir().'/photos/'.$p['photo'][0].'.jpg'))) $pb[] = "$s : photo";
 }
 check('fiches complètes, photos présentes et créditées', $pb, []);
@@ -82,11 +85,39 @@ check('clé de photo inventée refusée', formation_media_fichier('photo:../../c
 check('clé de vidéo inventée refusée', formation_media_cle_ok('video:../x'), false);
 check('dossier des envois fermé au web', str_contains((string)file_get_contents($ROOT.'/.htaccess'), 'RewriteRule ^storage/uploads/formation/ - [F,L]'), true);
 
+check('chaque appareil garde ses pièces', [formation_etiquettes('')[formation_etiquette('Disjoncteur')] ?? '', formation_etiquettes('ce')['thermostat'] ?? '', isset(formation_etiquettes('ce')['disjoncteur'])], ['alimentation', 'ce-thermostat', false]);
+check('mesures du chauffe-eau complètes', array_unique(array_map('count', formation_ce_mesures())), ['ce-tension' => 8]);
+
+echo "\n5 bis. Pannes : réparties dans les leçons et accessibles en dépannage\n";
+foreach (['' => 30, 'ce' => 22] as $app => $nb) {
+    $toutes = array_keys(formation_pannes_liste($app)); $placees = []; $nom = $app === '' ? 'gaz' : 'chauffe-eau';
+    foreach (formation_pannes_lecons() as $l => $plan) if (formation_appareil($l) === $app) {
+        foreach ($plan as $page => $ids) $placees = array_merge($placees, $ids);
+        $h = array_column(json_decode((string)file_get_contents(formation_dir()."/$l/pages.json"), true)['pages'], 'id');
+        check("$l : pannes placées après des pages qui existent", array_diff(array_keys($plan), $h), []);
+        check("$l : trois pages par panne", count(formation_pages($l)), count($h) + 3 * count(array_merge(...array_values($plan))));
+        check("$l : pas deux pages de même identifiant", count(array_unique(array_column(formation_pages($l), 'id'))), count(formation_pages($l)));
+    }
+    sort($placees);
+    check("$nom : $nb pannes lisibles", count($toutes), $nb);
+    check("$nom : chaque panne dans une leçon et une seule", $placees, $toutes);
+    $sym = array_values(array_unique(array_merge(...array_values(formation_symptomes($app))))); sort($sym);
+    check("$nom : chaque panne sous un symptôme", $sym, $toutes);
+    $trous = [];
+    foreach (formation_pannes_liste($app) as $id => $p) if (in_array('', [$p['titre'], $p['famille'], $p['voit'], $p['suspect'], $p['pourquoi'], ...$p['outil']], true) || count($p['etapes']) < 3 || !$p['causes'] || !$p['vous'] || !$p['pro']) $trous[] = $id;
+    check("$nom : fiches de dépannage complètes", $trous, []);
+}
+check('panne inconnue', formation_panne('', '../p01'), null);
+check('appareil reconnu : ballon', formation_appareil_du_texte('Fuite sur ballon d\'eau chaude'), 'ce');
+check('appareil reconnu : chaudière', formation_appareil_du_texte('Chaudière Saunier Duval en panne'), 'gaz');
+check('appareil non traité : fioul', formation_appareil_du_texte('Chaudière fioul'), '');
+check('intervention sans appareil', formation_appareil_du_texte('Évier bouché'), '');
+
 echo "\n6. Exercices : une seule bonne décision par étape\n";
 foreach (formation_exercices() as $x => $ex) {
     $n = array_map(static fn($q) => count(array_filter($q[1], static fn($c) => $c[1])), $ex[2]);
     check($x, array_unique($n), [1]);
-    if ($ex[4] !== '') check("$x : panne liée", in_array($ex[4], $ids, true), true);
+    if ($ex[4] !== '') check("$x : panne liée", in_array($ex[4], $idsDe[formation_appareil($x)], true), true);
 }
 
 echo "\n7. Codes défaut → pannes du cours\n";

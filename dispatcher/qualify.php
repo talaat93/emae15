@@ -506,7 +506,7 @@ $quote   = $s['quote_id'] ? db_fetch('SELECT * FROM quotes WHERE id = ?', [(int)
             <?php foreach ($clientLabels as $k => $label): ?>
               <div class="d-field" <?= in_array($k, ['address', 'access_info', 'availability'], true) ? 'style="grid-column:1/-1;"' : '' ?>>
                 <label class="<?= in_array($k, $required, true) ? 'req' : '' ?>" for="c_<?= $k ?>"><?= e($label) ?></label>
-                <input id="c_<?= $k ?>" name="c_<?= $k ?>" value="<?= e((string)($c[$k] ?? '')) ?>" <?= in_array($k, $required, true) ? 'required' : '' ?> <?= $k === 'email' ? 'type="email"' : '' ?>>
+                <input id="c_<?= $k ?>" name="c_<?= $k ?>" <?= ['firstname' => 'data-saisie="prenom"', 'lastname' => 'data-saisie="nom"', 'address' => 'data-saisie="adresse" data-saisie-cp="c_postal_code"'][$k] ?? '' ?> value="<?= e((string)($c[$k] ?? '')) ?>" <?= in_array($k, $required, true) ? 'required' : '' ?> <?= $k === 'email' ? 'type="email"' : '' ?>>
               </div>
             <?php endforeach; ?>
             <div class="d-field"><label for="c_client_type">Type de client</label>

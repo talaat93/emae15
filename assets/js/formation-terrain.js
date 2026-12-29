@@ -6,12 +6,13 @@
   /* Liste d'entretien : cochée sur ce téléphone seulement. */
   var zone = $('fo-entretien');
   if (zone) {
-    var CLE = 'emae_entretien2', etat = { n: [], co: '' };
+    var CLE = zone.dataset.cle || 'emae_entretien2', etat = { n: [], co: '' };
     try { etat = Object.assign(etat, JSON.parse(localStorage.getItem(CLE) || '{}')); } catch (e) { /* navigation privée */ }
     var cases = zone.querySelectorAll('input[type=checkbox]'), co = $('fo-co'), avis = $('fo-co-avis');
     var montrer = function () {
       var faits = zone.querySelectorAll('input[type=checkbox]:checked').length;
       $('fo-avance').textContent = faits + ' points cochés sur ' + cases.length + '.';
+      if (!co) return;
       var v = co.value === '' ? NaN : +co.value;
       avis.hidden = !(v >= 0);
       avis.className = 'fo-co-avis ' + (v >= 50 ? 'danger' : v >= 10 ? 'alerte' : 'ok');
@@ -20,16 +21,17 @@
         : 'Situation normale. Notez la valeur sur l\'attestation.';
     };
     var garder = function () {
-      etat.n = []; cases.forEach(function (c) { if (c.checked) etat.n.push(+c.dataset.n); }); etat.co = co.value;
+      etat.n = []; cases.forEach(function (c) { if (c.checked) etat.n.push(+c.dataset.n); }); if (co) etat.co = co.value;
       try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch (e) { /* navigation privée */ }
       montrer();
     };
     cases.forEach(function (c) { c.checked = etat.n.indexOf(+c.dataset.n) >= 0; });
-    co.value = etat.co; montrer();
+    if (co) co.value = etat.co;
+    montrer();
     zone.addEventListener('input', garder);
     $('fo-vider').addEventListener('click', function () {
       if (!confirm('Effacer cette liste et en commencer une nouvelle ?')) return;
-      cases.forEach(function (c) { c.checked = false; }); co.value = ''; garder(); window.scrollTo(0, 0);
+      cases.forEach(function (c) { c.checked = false; }); if (co) co.value = ''; garder(); window.scrollTo(0, 0);
     });
   }
 

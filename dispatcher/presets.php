@@ -34,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $activeTab = trim((string)($_GET['tab'] ?? 'intervention_type'));
-if (!in_array($activeTab, array_merge(['intervention_type','material','photo_type'], array_keys(ref_types())), true)) {
+if (!in_array($activeTab, array_merge(['intervention_type','material','photo_type','appris'], array_keys(ref_types())), true)) {
     $activeTab = 'intervention_type';
 }
 
@@ -61,6 +61,7 @@ $catsCfg    = intervention_category_config();
         'photo_type'        => ['label'=>'Types de photos',        'icon'=>''],
     ];
     foreach (ref_types() as $rk => $rl) $tabs[$rk] = ['label' => $rl, 'icon' => ''];
+    $tabs['appris'] = ['label' => 'Mots appris', 'icon' => ''];
     foreach ($tabs as $tk => $tv): ?>
       <a href="?tab=<?= urlencode($tk) ?>"
          class="d-btn <?= $activeTab === $tk ? 'd-btn--primary' : 'd-btn--ghost' ?> d-btn--sm"
@@ -265,17 +266,54 @@ $catsCfg    = intervention_category_config();
 
   <?php
   // ── Référentiel : appareils, marques, modèles, pannes, phrases ──
+  // ── Mots appris au fil des fiches (rues, prénoms, noms, pannes) ──
+  elseif ($activeTab === 'appris'):
+    $groupes = ['appris_rue' => 'Rues', 'appris_prenom' => 'Prénoms', 'appris_nom' => 'Noms', 'appris_panne' => 'Pannes écrites à la main'];
+    try { $items = db_fetch_all("SELECT * FROM preset_items WHERE type IN ('appris_rue','appris_prenom','appris_nom','appris_panne') ORDER BY type, uses DESC, label"); }
+    catch (Throwable $e) { $items = []; }
+    $byType = [];
+    foreach ($items as $it) $byType[(string)$it['type']][] = $it;
+  ?>
+  <div class="d-card">
+    <div class="d-card-head"><div class="d-card-title">Mots appris</div><span style="font-size:.8rem;color:var(--d-t2);"><?= count($items) ?> éléments</span></div>
+    <div class="d-card-body">
+      <p style="font-size:.84rem;color:var(--d-t2);margin:0 0 1rem;">Le site retient ce qui est nouveau à chaque fiche (rue avec son code postal, prénom et nom absents de la liste nationale, panne écrite à la main) pour le proposer la fois suivante, les plus utilisés d'abord. Les nouvelles marques et nouveaux modèles vont dans les onglets Marques et Modèles. Retirez ici ce qui est mal écrit.</p>
+      <?php if (!$items): ?><p style="color:var(--d-t2);font-size:.88rem;">Rien d'appris pour l'instant.</p><?php endif; ?>
+      <?php foreach ($groupes as $gt => $gl): if (empty($byType[$gt])) continue; ?>
+        <div style="margin-bottom:1.1rem;">
+          <div style="font-size:.75rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#F07B1D;margin-bottom:.45rem;"><?= e($gl) ?> · <?= count($byType[$gt]) ?></div>
+          <div style="display:flex;flex-wrap:wrap;gap:.4rem;">
+            <?php foreach ($byType[$gt] as $item): $cat = (string)($item['category'] ?? ''); ?>
+              <form method="post" style="display:inline;">
+                <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>"><input type="hidden" name="post_action" value="delete">
+                <input type="hidden" name="preset_id" value="<?= (int)$item['id'] ?>"><input type="hidden" name="active_tab" value="appris">
+                <span style="display:inline-flex;align-items:center;gap:.35rem;background:var(--d-card-2);border:1px solid var(--d-border);border-radius:20px;padding:.25rem .7rem;font-size:.83rem;color:var(--d-t1);">
+                  <?= e($item['label']) ?><?php if ($cat !== ''): ?><span style="color:var(--d-t3);font-size:.75rem;"><?= e(str_contains($cat, '|') ? str_replace('|', ' — ', $cat) : $cat) ?></span><?php endif; ?>
+                  <span style="color:var(--d-t3);font-size:.72rem;" title="Utilisations">×<?= (int)($item['uses'] ?? 0) ?></span>
+                  <button type="submit" onclick="return confirm('Retirer « <?= e(addslashes((string)$item['label'])) ?> » ?')" style="background:none;border:none;color:var(--d-t2);cursor:pointer;padding:0;font-size:.85rem;line-height:1;" title="Retirer">×</button>
+                </span>
+              </form>
+            <?php endforeach; ?>
+          </div>
+        </div>
+      <?php endforeach; ?>
+    </div>
+  </div>
+
+  <?php
   elseif (isset(ref_types()[$activeTab])):
     $rt = $activeTab;
     $ref = ref_load();
-    $byMetier = in_array($rt, ['equipement', 'panne', 'phrase_diag', 'phrase_travaux'], true);
+    $byMetier = in_array($rt, ['equipement', 'panne', 'phrase_diag', 'phrase_travaux', 'famille'], true);
     try { $items = db_fetch_all("SELECT * FROM preset_items WHERE type = ? AND active = 1 ORDER BY category, sort_order, id", [$rt]); }
     catch (Throwable $e) { $items = []; }
     $grouped = [];
     foreach ($items as $item) $grouped[(string)($item['category'] ?? '')][] = $item;
     $groupLabel = static function (string $c) use ($byMetier, $catsCfg): string {
+        // « chauffage|Chaudière » → « Chauffage — Chaudière ».
+        if (str_contains($c, '|')) { [$m, $rest] = explode('|', $c, 2); return (isset($catsCfg[$m]) ? $catsCfg[$m]['label'] : $m).' — '.$rest; }
         if ($byMetier) return $c !== '' ? ($catsCfg[$c]['label'] ?? ucfirst($c)) : 'Tous métiers';
-        return str_replace('|', ' — ', $c);
+        return $c;
     };
     $help = [
         'equipement'     => 'Proposés au dispatcher selon le métier choisi. Ils remplissent le « Type d\'installation ».',
@@ -284,11 +322,16 @@ $catsCfg    = intervention_category_config();
         'panne'          => 'Un clic du dispatcher ajoute la panne à la fiche.',
         'phrase_diag'    => 'Un appui du technicien ajoute la phrase à son diagnostic ; il peut toujours écrire la sienne.',
         'phrase_travaux' => 'Un appui du technicien ajoute la phrase à ses travaux réalisés.',
-    ][$rt];
+        'famille'        => 'Premier choix du dispatcher, selon le métier (« Chaudière », « Pompe à chaleur »…).',
+        'type_app'       => 'Types d\'appareil proposés selon la famille (catégorie « métier|famille », ex. chauffage|Chaudière).',
+        'intitule'       => 'Intitulés précis proposés selon la famille (catégorie « métier|famille »).',
+    ][$rt] ?? '';
     // Suggestions de catégorie pour l'ajout.
     $catSuggest = [];
     if ($rt === 'marque') foreach ($ref['equipement'] as $l) $catSuggest = array_merge($catSuggest, $l);
     if ($rt === 'modele') foreach ($ref['marque'] as $eqp => $brands) foreach ($brands as $b) $catSuggest[] = $eqp.'|'.$b;
+    if (in_array($rt, ['type_app', 'intitule', 'panne'], true)) foreach ($ref['famille'] as $m => $fams) foreach ($fams as $f) $catSuggest[] = $m.'|'.$f;
+    if ($rt === 'marque') foreach ($ref['type_app'] as $types) $catSuggest = array_merge($catSuggest, $types);
     $catSuggest = array_values(array_unique($catSuggest));
   ?>
   <div class="d-card" style="margin-bottom:1.5rem;">
@@ -331,16 +374,23 @@ $catsCfg    = intervention_category_config();
         <input type="hidden" name="active_tab"  value="<?= e($rt) ?>">
         <div class="d-grid-2" style="margin-bottom:1rem;">
           <div class="d-field">
-            <?php if ($byMetier): ?>
+            <?php if ($byMetier && $rt !== 'panne'): ?>
               <label>Métier</label>
               <select name="category" class="d-input">
                 <option value="">— Tous métiers —</option>
                 <?php foreach ($catsCfg as $ck => $cv): ?><option value="<?= e($ck) ?>"><?= e($cv['label']) ?></option><?php endforeach; ?>
               </select>
             <?php else: ?>
-              <label><?= $rt === 'marque' ? 'Appareil' : 'Appareil|Marque' ?> <span style="color:#ef4444">*</span></label>
-              <input type="text" name="category" class="d-input" list="ref-cats" required maxlength="60"
-                     placeholder="<?= $rt === 'marque' ? 'Ex. : Chaudière gaz' : 'Ex. : Chaudière gaz|Saunier Duval' ?>">
+              <?php [$catLbl, $catPh] = match ($rt) {
+                  'marque'   => ['Type d\'appareil', 'Ex. : Chaudière gaz'],
+                  'modele'   => ['Type d\'appareil|Marque', 'Ex. : Chaudière gaz|Saunier Duval'],
+                  'panne'    => ['Métier, ou métier|famille', 'Ex. : chauffage|Chaudière'],
+                  default    => ['Métier|famille', 'Ex. : chauffage|Chaudière'],
+              };
+              if ($rt === 'panne') $catSuggest = array_merge(array_keys($catsCfg), $catSuggest); ?>
+              <label><?= e($catLbl) ?> <span style="color:#ef4444">*</span></label>
+              <input type="text" name="category" class="d-input" list="ref-cats" required maxlength="120"
+                     placeholder="<?= e($catPh) ?>">
               <datalist id="ref-cats"><?php foreach ($catSuggest as $cs): ?><option value="<?= e($cs) ?>"><?php endforeach; ?></datalist>
             <?php endif; ?>
           </div>

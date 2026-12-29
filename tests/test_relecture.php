@@ -17,7 +17,7 @@ function db_last_id(): int { return 1; }
 function review_tables(): void {}
 function get_client_by_id(int $id): ?array { return null; }
 function iv_vat_rate(array $iv, ?array $c): float { return 10.0; }
-function price_grid_map(): array { return ['ENT-CHAUD' => ['code' => 'ENT-CHAUD']]; }
+function price_grid_map(): array { return ['ENT-CHAUD' => ['code' => 'ENT-CHAUD', 'label' => 'Entretien', 'price_ht' => 100, 'is_percent' => 0], 'CH-NEUF' => ['code' => 'CH-NEUF', 'label' => 'Prestation neuve', 'price_ht' => 0, 'is_percent' => 0]]; }
 function tech_report_lines(array $iv): array { return (array)json_decode((string)($iv['tech_lines'] ?? '[]'), true); }
 function pricing_compute(array $lines, float $vat): array { return ['total_ttc' => count($lines) * 100.0, 'has_free' => false]; }
 function money_fr(float $v): string { return number_format($v, 2, ',', ' ').' €'; }
@@ -27,6 +27,14 @@ function notify_tech_report_incomplete(int $id, string $msg): void { global $TEC
 function review_invoice_auto(): bool { return true; }
 function review_accept(int $ivId, ?int $rid, string $t, int $aid, string $an, string $note = '', bool $inv = true): ?int { global $ACCEPTED, $STATUS; $ACCEPTED = true; $STATUS = 'facture_brouillon'; return 1; }
 
+// Photos demandées : les vraies fonctions de includes/helpers.php, seules.
+$hsrc = file_get_contents(dirname(__DIR__).'/includes/helpers.php');
+foreach (['intervention_photos_required', 'intervention_photos_auto', 'intervention_photos_to_take'] as $fn) {
+    $a = strpos($hsrc, 'function '.$fn.'(');
+    $depth = 0; $i = strpos($hsrc, '{', strpos($hsrc, ')', $a));
+    for ($k = $i; $k < strlen($hsrc); $k++) { if ($hsrc[$k] === '{') $depth++; if ($hsrc[$k] === '}' && --$depth === 0) break; }
+    eval(substr($hsrc, $a, $k - $a + 1));
+}
 // Les vraies fonctions de relecture, seules (le reste du fichier dépend de la base).
 $src = file_get_contents(dirname(__DIR__).'/includes/review.php');
 foreach (['review_rule_missing', 'review_finish'] as $fn) {
@@ -85,6 +93,29 @@ echo "\n5. Sans Claude (contrôles standard) : inchangé\n";
 reset_iv();
 $r = review_finish(7, ['ok' => false, 'simulated' => true, 'error' => 'SIMULATION'], 'technicien');
 check('complet, à valider (aucune prestation)', [$r['complete'], $STATUS], [true, 'rapport_verifie']);
+
+echo "\n6. Chauffage et climatisation : photo de la plaque signalétique obligatoire\n";
+reset_iv(['category' => 'chauffage']);
+check('chauffage sans plaque : manque', review_rule_missing($IV), ['Photo manquante : photo plaque signalétique']);
+reset_iv(['category' => 'climatisation', 'tech_photos' => '[{"type":"Photo plaque signalétique","path":"a.jpg"},{"type":"","path":"b.jpg"}]']);
+check('climatisation avec plaque : complet', review_rule_missing($IV), []);
+reset_iv(['category' => 'plomberie']);
+check('plomberie : pas de plaque demandée', review_rule_missing($IV), []);
+reset_iv(['category' => 'chauffage', 'photos_required' => '["Plaque signalétique"]']);
+check('plaque déjà demandée par le dispatcher : pas de doublon', intervention_photos_to_take($IV), ['Plaque signalétique']);
+reset_iv(['category' => 'chauffage', 'photos_required' => '["Photo du compteur"]']);
+check('photos du dispatcher + plaque', intervention_photos_to_take($IV), ['Photo du compteur', 'Photo plaque signalétique']);
+reset_iv(['category' => 'chauffage']);
+$r = review_finish(7, $claudeOk, 'technicien');
+check('relecture : rapport sans plaque renvoyé au technicien', [$r['complete'], $STATUS], [false, 'a_revoir']);
+
+echo "\n7. Prestation sans prix : pas de facture automatique, le bureau fixe le prix\n";
+reset_iv(['tech_lines' => '[{"code":"CH-NEUF","qty":1}]']);
+$claudeOk['data']['lines'] = [['code' => 'CH-NEUF', 'qty' => 1]];
+$r = review_finish(7, $claudeOk, 'technicien');
+check('pas de brouillon, à valider', [$ACCEPTED, $STATUS], [false, 'rapport_verifie']);
+check('point à vérifier : prestation sans prix', (bool)array_filter($REVIEW['inconsistencies'], fn($x) => str_contains($x, 'Prestation sans prix') && str_contains($x, 'Prestation neuve')), true);
+check('pas de renvoi au technicien', $TECH_MSG, null);
 
 echo "\n".($fail === 0 ? "TOUTES LES $pass ASSERTIONS PASSENT" : "$fail ÉCHEC(S) sur ".($pass + $fail))."\n";
 exit($fail === 0 ? 0 : 1);

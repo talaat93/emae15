@@ -1,0 +1,64 @@
+{
+ "pages": [
+  {
+   "id": "cover",
+   "titre": "L’électricité, du tableau à la résistance",
+   "partie": "Comprendre le circuit"
+  },
+  {
+   "id": "puissance",
+   "titre": "Une résistance, c’est une puissance"
+  },
+  {
+   "id": "circuit",
+   "titre": "Le chemin du courant"
+  },
+  {
+   "id": "contacteur",
+   "titre": "Le contacteur : un interrupteur à distance"
+  },
+  {
+   "id": "hc",
+   "titre": "Les heures creuses"
+  },
+  {
+   "id": "positions",
+   "titre": "Les trois positions du contacteur"
+  },
+  {
+   "id": "thermostat",
+   "titre": "Le thermostat fait deux métiers",
+   "partie": "À l’intérieur du capot"
+  },
+  {
+   "id": "types",
+   "titre": "Blindée ou stéatite ?"
+  },
+  {
+   "id": "securite",
+   "titre": "Avant d’ouvrir le capot",
+   "partie": "Intervenir"
+  },
+  {
+   "id": "salledebain",
+   "titre": "Dans la salle de bain"
+  },
+  {
+   "id": "trajet",
+   "titre": "Le soir : ce qui se passe"
+  },
+  {
+   "id": "quiz",
+   "titre": "Vérifiez vos acquis",
+   "partie": "À vous de jouer"
+  },
+  {
+   "id": "reponses",
+   "titre": "Les réponses"
+  },
+  {
+   "id": "retenir",
+   "titre": "Ce qu’il faut retenir"
+  }
+ ]
+}

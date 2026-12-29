@@ -1,0 +1,68 @@
+{
+ "pages": [
+  {
+   "id": "cover",
+   "titre": "L’eau, la pression et le groupe de sécurité",
+   "partie": "La pression"
+  },
+  {
+   "id": "dilatation",
+   "titre": "L’eau chaude prend plus de place"
+  },
+  {
+   "id": "groupe",
+   "titre": "La solution : le groupe de sécurité"
+  },
+  {
+   "id": "roles",
+   "titre": "Un seul bloc, quatre rôles"
+  },
+  {
+   "id": "goutte",
+   "titre": "Il goutte pendant la chauffe : c’est normal",
+   "partie": "Autour du groupe"
+  },
+  {
+   "id": "siphon",
+   "titre": "Le siphon et la garde d’air"
+  },
+  {
+   "id": "reducteur",
+   "titre": "Trop de pression ? Le réducteur"
+  },
+  {
+   "id": "dielectrique",
+   "titre": "Le raccord diélectrique"
+  },
+  {
+   "id": "anode",
+   "titre": "L’anode se sacrifie pour la cuve",
+   "partie": "Protéger la cuve"
+  },
+  {
+   "id": "calcaire",
+   "titre": "Le calcaire, l’ennemi numéro un"
+  },
+  {
+   "id": "mitigeur",
+   "titre": "Chaud dans la cuve, tiède à la douche"
+  },
+  {
+   "id": "trajet",
+   "titre": "Dans le bon ordre, du compteur à la douche"
+  },
+  {
+   "id": "quiz",
+   "titre": "Vérifiez vos acquis",
+   "partie": "À vous de jouer"
+  },
+  {
+   "id": "reponses",
+   "titre": "Les réponses"
+  },
+  {
+   "id": "retenir",
+   "titre": "Ce qu’il faut retenir"
+  }
+ ]
+}

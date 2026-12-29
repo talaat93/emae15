@@ -62,7 +62,8 @@ function disp_vat_values(): array
 /** Choix des photos à demander au technicien (cases à cocher + saisie libre). */
 function disp_photo_request_field(array $selected): string
 {
-    $presets = array_map(static fn($p) => (string)$p['label'], get_presets('photo_type'));
+    // Sans doublon : une même photo listée deux fois dans « Listes prédéfinies » n'apparaît qu'une fois.
+    $presets = array_values(array_unique(array_map(static fn($p) => trim((string)$p['label']), get_presets('photo_type'))));
     $others  = array_values(array_diff($selected, $presets));
     $h = '<div class="d-field"><label>Photos à demander au technicien</label><div class="d-chips">';
     foreach ($presets as $p) {
@@ -92,6 +93,16 @@ function disp_photo_request_value(): ?string
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"></noscript>
 <link rel="icon" href="<?= e(asset_url('assets/img/icon-192.png')) ?>">
 <link rel="stylesheet" href="<?= e(asset_url('assets/css/dispatcher.css')) ?>">
+<?php /* Application à installer (iPhone, Android, ordinateur) et notifications push du bureau. */ ?>
+<link rel="manifest" href="<?= e(url_for('dispatcher/manifest.php')) ?>">
+<link rel="apple-touch-icon" href="<?= e(asset_url('assets/img/apple-touch-icon.png')) ?>">
+<meta name="theme-color" content="#16243f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="EMAE Dispatch">
+<script>window.DA_CFG = <?= json_encode(['swUrl' => url_for('dispatcher/sw.js'), 'scope' => url_for('dispatcher/'), 'pushUrl' => url_for('dispatcher/push.php'), 'csrf' => csrf_token()], JSON_UNESCAPED_SLASHES) ?>;</script>
+<script src="<?= e(asset_url('assets/js/disp-app.js')) ?>" defer></script>
 <?= $extraHead ?? '' ?>
 </head>
 <?php
@@ -101,6 +112,33 @@ $lf = $listFilter ?? false;
 $lfAttr = $lf ? ' data-filtre'.(is_array($lf) && !empty($lf['items']) ? ' data-filtre-items="'.e($lf['items']).'"' : '').(is_array($lf) && !empty($lf['groups']) ? ' data-filtre-groupes="'.e($lf['groups']).'"' : '') : '';
 ?>
 <body class="d-body"<?= $lfAttr ?>>
+<div class="da-install" id="da-install" hidden role="dialog" aria-label="Application EMAE Dispatch">
+  <div data-kind="push" hidden>
+    <b>Soyez prévenu en direct</b>
+    <span>Activez les notifications : nouvelle demande, intervention refusée, rapport à valider.</span>
+    <div class="da-install-actions"><button type="button" class="da-btn primary" onclick="daEnablePush(this)">Activer</button><button type="button" class="da-btn" onclick="daHideInstall()">Plus tard</button></div>
+  </div>
+  <div data-kind="android" hidden>
+    <b>Installez l'application EMAE Dispatch</b>
+    <span>Une icône sur l'écran d'accueil ou le bureau, en plein écran, avec les notifications.</span>
+    <div class="da-install-actions"><button type="button" class="da-btn primary" onclick="daInstall()">Installer</button><button type="button" class="da-btn" onclick="daHideInstall()">Plus tard</button></div>
+  </div>
+  <div data-kind="ios" hidden>
+    <b>Installez l'application sur votre iPhone</b>
+    <span>Touchez <b>Partager</b> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;vertical-align:-3px" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg> puis <b>Sur l'écran d'accueil</b>. Ouvrez ensuite EMAE Dispatch depuis l'icône pour activer les notifications.</span>
+    <div class="da-install-actions"><button type="button" class="da-btn" onclick="daHideInstall()">J'ai compris</button></div>
+  </div>
+</div>
+<style>
+.da-install { position:fixed; right:16px; bottom:16px; z-index:1000; width:min(360px, calc(100vw - 32px)); background:rgba(255,255,255,.96); backdrop-filter:saturate(180%) blur(16px); -webkit-backdrop-filter:saturate(180%) blur(16px); border:1px solid #e5e5ea; border-radius:18px; box-shadow:0 12px 40px rgba(0,0,0,.16); padding:1rem 1.1rem; font-size:.88rem; color:#1d1d1f; }
+.da-install[hidden], .da-install [hidden] { display:none; }
+.da-install b { display:block; font-size:.95rem; margin-bottom:.25rem; }
+.da-install span { color:#6e6e73; line-height:1.45; } .da-install span b { display:inline; font-size:inherit; color:#1d1d1f; }
+.da-install-actions { display:flex; gap:.5rem; margin-top:.75rem; }
+.da-btn { border:none; border-radius:999px; padding:.5rem 1rem; font:inherit; font-weight:600; cursor:pointer; background:#f2f2f7; color:#1d1d1f; }
+.da-btn.primary { background:#1d1d1f; color:#fff; }
+@media (max-width: 640px) { .da-install { left:16px; right:16px; bottom:calc(16px + env(safe-area-inset-bottom)); width:auto; } }
+</style>
 <div class="d-shell">
 <!-- SIDEBAR -->
 <aside class="d-sidebar" id="d-sidebar">
@@ -161,6 +199,9 @@ $lfAttr = $lf ? ' data-filtre'.(is_array($lf) && !empty($lf['items']) ? ' data-f
     </a>
     <a class="d-nav-item" href="<?= e(url_for('')) ?>" target="_blank" rel="noopener">
       <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span> Voir le site
+    </a>
+    <a class="d-nav-item" href="#" id="da-app-link" onclick="if (window.daShowInstall) { daShowInstall(); } return false;">
+      <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg></span> Installer l'application
     </a>
   </nav>
   <div class="d-sidebar-user">

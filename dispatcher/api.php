@@ -19,7 +19,7 @@ $action = trim((string)($_GET['action'] ?? $_POST['action'] ?? ''));
 
 // Un technicien n'a accès qu'à la lecture des listes prédéfinies : les modifications
 // d'interventions passent par sa propre fiche, qui vérifie qu'elle lui est attribuée.
-if (empty($_SESSION['disp_id']) && empty($_SESSION['admin_id']) && $action !== 'get_presets') {
+if (empty($_SESSION['disp_id']) && empty($_SESSION['admin_id']) && !in_array($action, ['get_presets', 'cp', 'saisie'], true)) {
     http_response_code(403);
     echo json_encode(['error' => 'Non autorisé']);
     exit;
@@ -44,6 +44,7 @@ try {
                     'city'        => $c['city'] ?? '',
                     'address'     => $c['address'] ?? '',
                     'postal_code' => $c['postal_code'] ?? '',
+                    'client_type' => (string)($c['client_type'] ?? ''),
                 ];
             }
             echo json_encode($out);
@@ -57,7 +58,7 @@ try {
             $end   = substr($end,   0, 10);
             try {
                 $rows = db_fetch_all(
-                    "SELECT i.id, i.ref, i.scheduled_date, i.scheduled_time, i.duration_estimate,
+                    "SELECT i.id, i.ref, i.technician_id, i.scheduled_date, i.scheduled_time, i.duration_estimate,
                             i.urgency, i.status, i.category, i.type_label,
                             c.lastname, c.firstname, t.name AS tech_name
                      FROM interventions i
@@ -70,6 +71,17 @@ try {
             } catch (Throwable $e) { $rows = []; }
             $catCfg = intervention_category_config();
             $stCfg  = intervention_status_config();
+            // Renforts (2e technicien) : pour montrer aussi leurs créneaux occupés.
+            $teamBy = [];
+            if ($rows) {
+                team_table();
+                try {
+                    $ids = array_map(static fn($r) => (int)$r['id'], $rows);
+                    foreach (db_fetch_all('SELECT tm.intervention_id, tm.technician_id, t.name FROM intervention_team tm LEFT JOIN technicians t ON t.id = tm.technician_id WHERE tm.intervention_id IN ('.implode(',', array_fill(0, count($ids), '?')).')', $ids) as $tm) {
+                        $teamBy[(int)$tm['intervention_id']][] = ['id' => (int)$tm['technician_id'], 'name' => (string)$tm['name']];
+                    }
+                } catch (Throwable $e) {}
+            }
             $events = [];
             foreach ($rows as $r) {
                 $cat   = $r['category'] ?? '';
@@ -94,7 +106,8 @@ try {
                     'extendedProps'   => [
                         'status'     => $r['status'],
                         'category'   => $cat,
-                        'technician' => $r['tech_name'] ?? '',
+                        'technician' => trim(implode(' + ', array_filter(array_merge([(string)($r['tech_name'] ?? '')], array_column($teamBy[(int)$r['id']] ?? [], 'name'))))),
+                        'tech_ids'   => array_values(array_filter(array_merge([(int)($r['technician_id'] ?? 0)], array_column($teamBy[(int)$r['id']] ?? [], 'id')))),
                         'urgency'    => (bool)$r['urgency'],
                         'client'     => $clientName,
                         'ref'        => $r['ref'] ?? '',
@@ -119,6 +132,101 @@ try {
             $actorName = (string)($_SESSION['disp_name'] ?? 'Admin');
             log_intervention_history($id, null, 'replanifié', 'dispatcher', $actorId, $actorName, "Déplacé au $date $time");
             echo json_encode(['success' => true]);
+            break;
+
+        // ── Techniciens conseillés (page Nouvelle intervention) ─
+        case 'suggest_techs':
+            $sIv = [
+                'id' => 0,
+                'category' => preg_replace('/[^a-z_]/', '', (string)($_GET['category'] ?? '')),
+                'scheduled_date' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($_GET['date'] ?? '')) ? (string)$_GET['date'] : '',
+                'scheduled_time' => preg_match('/^\d{2}:\d{2}$/', (string)($_GET['time'] ?? '')) ? (string)$_GET['time'] : '',
+                'duration_estimate' => max(15, min(600, (int)($_GET['duration'] ?? 60))),
+                'urgency' => !empty($_GET['urgency']) ? 1 : 0,
+                'latitude' => is_numeric($_GET['lat'] ?? null) ? (float)$_GET['lat'] : null,
+                'longitude' => is_numeric($_GET['lng'] ?? null) ? (float)$_GET['lng'] : null,
+            ];
+            $nowBusy = [];
+            try {
+                foreach (db_fetch_all("SELECT technician_id FROM interventions WHERE status IN ('en_route','sur_place') AND technician_id IS NOT NULL") as $b) $nowBusy[(int)$b['technician_id']] = true;
+            } catch (Throwable $e) {}
+            $catAll = intervention_category_config();
+            $out = [];
+            foreach (assign_suggestions($sIv, 50) as $i => $sg) {
+                $t = $sg['tech'];
+                $out[] = [
+                    'id' => (int)$t['id'], 'name' => (string)$t['name'], 'best' => $i === 0 && $sg['score'] > 0,
+                    'skills' => array_values(array_map(static fn($k) => $catAll[$k]['label'] ?? $k, tech_skills($t))),
+                    'skill_ok' => (bool)$sg['skill'], 'busy_now' => isset($nowBusy[(int)$t['id']]),
+                    'load' => (int)$sg['load'], 'km' => $sg['km'], 'slot' => $sg['slot'], 'date' => $sg['date'], 'reason' => (string)$sg['reason'],
+                ];
+            }
+            // Comptes non actifs : affichés en bas, pour comprendre pourquoi un technicien n'est pas proposé.
+            try {
+                foreach (db_fetch_all("SELECT id, name, status FROM technicians WHERE status <> 'actif' ORDER BY name") as $t) {
+                    $out[] = ['id' => (int)$t['id'], 'name' => (string)$t['name'], 'best' => false, 'skills' => [], 'skill_ok' => true, 'busy_now' => false,
+                              'load' => 0, 'km' => null, 'slot' => null, 'date' => null, 'reason' => '', 'inactive' => true];
+                }
+            } catch (Throwable $e) {}
+            echo json_encode($out, JSON_UNESCAPED_UNICODE);
+            break;
+
+        // ── Codes postaux et communes (liste officielle enregistrée dans le site) ─
+        case 'cp':
+            echo json_encode(cpost_search(mb_substr((string)($_GET['q'] ?? ''), 0, 60)), JSON_UNESCAPED_UNICODE);
+            break;
+
+        // ── Saisie intelligente : types de voie, rues, prénoms, noms, mots appris ─
+        case 'saisie':
+            header('Cache-Control: private, max-age=300');
+            echo json_encode(saisie_donnees(), JSON_UNESCAPED_UNICODE);
+            break;
+
+        // ── Client déjà connu pour ce numéro de téléphone ─
+        case 'find_client_phone':
+            $c = null;
+            try { $c = qual_find_client((string)($_GET['phone'] ?? ''), ''); } catch (Throwable $e) {}
+            echo json_encode($c ? [
+                'id' => (int)$c['id'], 'name' => trim(($c['lastname'] ?? '').' '.($c['firstname'] ?? '')),
+                'address' => trim(($c['address'] ?? '').' '.($c['postal_code'] ?? '').' '.($c['city'] ?? '')),
+                'phone' => (string)($c['phone'] ?? ''), 'client_type' => (string)($c['client_type'] ?? ''),
+                'street' => (string)($c['address'] ?? ''), 'postal' => (string)($c['postal_code'] ?? ''), 'city' => (string)($c['city'] ?? ''),
+            ] : null, JSON_UNESCAPED_UNICODE);
+            break;
+
+        // ── Estimation tarifaire (grille) : le navigateur n'envoie que des codes et quantités ─
+        case 'estimate':
+            $codes = (array)($_POST['code'] ?? []); $qtys = (array)($_POST['qty'] ?? []);
+            $lines = [];
+            foreach ($codes as $k => $c) {
+                $c = strtoupper(trim((string)$c)); $q = (float)str_replace(',', '.', (string)($qtys[$k] ?? 1));
+                if ($c !== '' && $q > 0 && $q <= 100) $lines[] = ['code' => $c, 'qty' => $q];
+            }
+            $vat = iv_vat_rate(['vat_rate' => in_array((string)($_POST['vat_rate'] ?? ''), ['5.5', '10', '20'], true) ? (float)$_POST['vat_rate'] : null,
+                'housing_over_2y' => !empty($_POST['housing_over_2y']) ? 1 : 0], ['client_type' => (string)($_POST['client_type'] ?? '')]);
+            $est = qual_estimate($lines, $vat);
+            $map = price_grid_map();
+            $noPrice = array_values(array_map(static fn($l) => (string)($map[$l['code']]['label'] ?? $l['code']),
+                array_filter($lines, static fn($l) => isset($map[$l['code']]) && (float)$map[$l['code']]['price_ht'] <= 0 && empty($map[$l['code']]['is_percent']))));
+            echo json_encode(['ok' => true, 'total_ht' => money_fr((float)$est['total_ht']), 'min' => money_fr((float)$est['range_min']), 'max' => money_fr((float)$est['range_max']),
+                'vat' => rtrim(rtrim(number_format((float)$est['vat_rate'], 1, ',', ''), '0'), ','), 'count' => count($est['lines']), 'no_price' => $noPrice,
+                'warnings' => array_values((array)($est['warnings'] ?? []))], JSON_UNESCAPED_UNICODE);
+            break;
+
+        // ── Historique d'un client (5 dernières interventions) ─
+        case 'client_history':
+            $cid = (int)($_GET['client_id'] ?? 0);
+            $rows = [];
+            try {
+                $rows = db_fetch_all('SELECT id, ref, scheduled_date, created_at, status, category, type_label, fault_reported FROM interventions WHERE client_id = ? ORDER BY COALESCE(scheduled_date, DATE(created_at)) DESC, id DESC LIMIT 5', [$cid]);
+            } catch (Throwable $e) {}
+            $cat = intervention_category_config(); $st = intervention_status_config();
+            echo json_encode(array_map(static fn($r) => [
+                'id' => (int)$r['id'], 'ref' => (string)($r['ref'] ?? ''),
+                'date' => date('d/m/Y', strtotime((string)($r['scheduled_date'] ?: $r['created_at']))),
+                'what' => trim(($cat[$r['category']]['label'] ?? '').' · '.((string)($r['type_label'] ?: $r['fault_reported'])), ' ·'),
+                'status' => (string)($st[$r['status']]['label'] ?? $r['status']),
+            ], $rows), JSON_UNESCAPED_UNICODE);
             break;
 
         // ── Mise à jour statut ─────────────────────────────────

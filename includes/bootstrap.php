@@ -28,6 +28,9 @@ require_once __DIR__ . '/pricing.php';
 require_once __DIR__ . '/qualification.php';
 require_once __DIR__ . '/assignment.php';
 require_once __DIR__ . '/referentiel.php';
+require_once __DIR__ . '/nouvelle_intervention.php';
+require_once __DIR__ . '/codes_postaux.php';
+require_once __DIR__ . '/saisie.php';
 require_once __DIR__ . '/team.php';
 require_once __DIR__ . '/correction.php';
 require_once __DIR__ . '/disp_notify.php';
@@ -1435,10 +1438,65 @@ if (!file_exists($_mf77)) {
     unset($_me, $__sql);
 }
 unset($_mf77);
-// Auto-migration v15.78 (29/12/2026) : position du technicien pendant le trajet (partage
-// désactivable par le technicien) et bilan de l'intervention (résultat, état, origine).
-$_mf78 = __DIR__.'/../storage/.mig_v15_78_position_bilan';
+// Auto-migration v15.78 — aide au technicien : photos jointes aux questions. Témoin posé après le travail.
+$_mf78 = __DIR__.'/../storage/.mig_v15_assist_photos';
 if (!file_exists($_mf78)) {
+    try { assist_table(); assist_add_photos_column(); @file_put_contents($_mf78, date('c')); } catch (Throwable $_me) {}
+    unset($_me);
+}
+unset($_mf78);
+// Auto-migration v15.79 — environ 30 prestations de chauffage : nouvelles lignes SANS PRIX (à définir
+// dans Tarifs), includes/price_grid_chauffage_seed.php. Seuls les codes absents sont ajoutés.
+$_mf79 = __DIR__.'/../storage/.mig_v15_grille_chauffage_30';
+if (!file_exists($_mf79)) {
+    try { price_grid_add_missing((array)require __DIR__.'/price_grid_chauffage_seed.php'); @file_put_contents($_mf79, date('c')); }
+    catch (Throwable $_me) { error_log('Migration grille chauffage : '.$_me->getMessage()); }
+    unset($_me);
+}
+unset($_mf79);
+
+// v15.80 — Nouvelle intervention : « tarif annoncé au client » et « accord du client » (distincts du devis accepté).
+$_mf80 = __DIR__.'/../storage/.mig_v15_tarif_annonce';
+if (!file_exists($_mf80)) {
+    try { db_execute('ALTER TABLE interventions ADD COLUMN price_announced TINYINT(1) NOT NULL DEFAULT 0'); } catch (Throwable $_me) {}
+    try { db_execute('ALTER TABLE interventions ADD COLUMN client_agreed TINYINT(1) NOT NULL DEFAULT 0'); } catch (Throwable $_me) {}
+    @file_put_contents($_mf80, date('c'));
+}
+unset($_mf80);
+
+// v15.81 — Base complète en cascade (famille → type → marque → modèle → pannes, intitulés) :
+// includes/referentiel_v2_seed.php. Seuls les éléments absents sont ajoutés ; rien n'est supprimé.
+$_mf81 = __DIR__.'/../storage/.mig_v15_referentiel_v2';
+if (!file_exists($_mf81)) {
+    // Catégories « type d'appareil|marque » plus longues : le champ passe de 60 à 120 caractères.
+    try { db_execute('ALTER TABLE preset_items MODIFY category VARCHAR(120) NULL'); } catch (Throwable $_me) {}
+    try { ref_seed_v2_db(); @file_put_contents($_mf81, date('c')); }
+    catch (Throwable $_me) { error_log('Migration référentiel v2 : '.$_me->getMessage()); }
+    unset($_me);
+}
+unset($_mf81);
+
+// v15.82 — Le débouchage devient une famille de la plomberie (includes/referentiel_v3_seed.php).
+$_mf82 = __DIR__.'/../storage/.mig_v15_debouchage_plomberie';
+if (!file_exists($_mf82)) {
+    // Rangé après les familles existantes (ordre 5000 et plus).
+    try { ref_seed_v2_db('referentiel_v3_seed.php', 5000); @file_put_contents($_mf82, date('c')); }
+    catch (Throwable $_me) { error_log('Migration débouchage : '.$_me->getMessage()); }
+    unset($_me);
+}
+unset($_mf82);
+
+// v15.83 — Mots appris (saisie intelligente) : nombre d'utilisations de chaque élément des listes.
+$_mf83 = __DIR__.'/../storage/.mig_v15_mots_appris';
+if (!file_exists($_mf83)) {
+    try { db_execute('ALTER TABLE preset_items ADD COLUMN uses INT NOT NULL DEFAULT 0'); } catch (Throwable $_me) {}
+    @file_put_contents($_mf83, date('c'));
+}
+unset($_mf83);
+// Auto-migration v15.84 (29/12/2026) : position du technicien pendant le trajet (partage
+// désactivable par le technicien) et bilan de l'intervention (résultat, état, origine).
+$_mf84 = __DIR__.'/../storage/.mig_v15_84_position_bilan';
+if (!file_exists($_mf84)) {
     foreach ([
         'ALTER TABLE technicians ADD COLUMN share_location TINYINT(1) NOT NULL DEFAULT 1',
         'ALTER TABLE technicians ADD COLUMN pos_lat DECIMAL(10,6) NULL',
@@ -1450,10 +1508,10 @@ if (!file_exists($_mf78)) {
         'ALTER TABLE interventions ADD COLUMN tech_install_state VARCHAR(20) NULL',
         'ALTER TABLE interventions ADD COLUMN tech_fault_origin VARCHAR(30) NULL',
     ] as $__sql) { try { db_execute($__sql); } catch (Throwable $_me) {} }
-    @file_put_contents($_mf78, date('c'));
+    @file_put_contents($_mf84, date('c'));
     unset($_me, $__sql);
 }
-unset($_mf78);
+unset($_mf84);
 // Contexte zone de l'admin — défini avant toute logique de page (traitements POST inclus)
 if (str_contains(str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? '')), '/admin/')) {
     boot_session();

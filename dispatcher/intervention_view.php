@@ -414,7 +414,7 @@ function fmt_dur(int $mins): string {
             <div><?= intervention_category_badge((string)($iv['category'] ?? '')) ?></div>
           </div>
           <div class="d-card-body">
-            <?php $reqP = intervention_photos_required($iv);
+            <?php $reqP = intervention_photos_to_take($iv);
             if ($reqP):
               $gotTypes = array_map(static fn($p) => is_array($p) ? (string)($p['type'] ?? '') : '', (array)(json_decode((string)($iv['tech_photos'] ?? '[]'), true) ?: [])); ?>
             <div class="d-info-row" style="flex-direction:column;gap:.35rem;">
@@ -616,13 +616,18 @@ function fmt_dur(int $mins): string {
             <?php endif; ?>
             <?php
             $photos = intervention_photo_paths($iv);
+            // Libellé et auteur de chaque photo (le renfort ajoute les siennes au même rapport).
+            $phInfo = [];
+            foreach ((array)(json_decode((string)($iv['tech_photos'] ?? '[]'), true) ?: []) as $ph) {
+                if (is_array($ph) && !empty($ph['path'])) $phInfo[(string)$ph['path']] = trim((string)($ph['type'] ?? '').(!empty($ph['by_name']) && !str_starts_with((string)($ph['type'] ?? ''), 'Photo de ') ? ' — '.$ph['by_name'].' (renfort)' : ''));
+            }
             if (!empty($photos)): ?>
             <div style="margin-top:1rem;">
               <div style="font-size:.75rem;font-weight:700;color:var(--d-t2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.6rem;">Photos (<?= count($photos) ?>)</div>
               <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
                 <?php foreach ($photos as $ph): ?>
-                  <a href="<?= e(asset_url($ph)) ?>" target="_blank">
-                    <img src="<?= e(asset_url($ph)) ?>" alt="Photo intervention" width="80" height="80"
+                  <a href="<?= e(asset_url($ph)) ?>" target="_blank" title="<?= e($phInfo[$ph] ?? '') ?>">
+                    <img src="<?= e(asset_url($ph)) ?>" alt="<?= e(($phInfo[$ph] ?? '') ?: 'Photo intervention') ?>" width="80" height="80"
                          style="width:80px;height:80px;object-fit:cover;border-radius:6px;border:1px solid var(--d-border);" loading="lazy">
                   </a>
                 <?php endforeach; ?>
@@ -648,6 +653,7 @@ function fmt_dur(int $mins): string {
               <div style="margin-bottom:1rem;">
                 <div style="font-size:.76rem;color:var(--d-t3);"><?= e(date('d/m à H:i', strtotime((string)$as['created_at']))) ?> · <?= e(assist_status_label((string)$as['status'])) ?></div>
                 <div style="background:#eef2ff;border-radius:8px;padding:.55rem .7rem;font-size:.87rem;margin-top:.2rem;"><?= nl2br(e((string)$as['question'])) ?></div>
+                <?php if ($asPh = assist_photos($as)): ?><div style="display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.35rem;"><?php foreach ($asPh as $ph): ?><a href="<?= e(asset_url($ph)) ?>" target="_blank"><img src="<?= e(asset_url($ph)) ?>" alt="Photo jointe" style="width:72px;height:72px;object-fit:cover;border-radius:6px;border:1px solid var(--d-border);"></a><?php endforeach; ?></div><?php endif; ?>
                 <?php if ($as['status'] === 'repondu'): ?>
                   <div style="background:var(--d-card-2);border-radius:8px;padding:.55rem .7rem;font-size:.87rem;margin:.35rem 0 0 1.2rem;"><b style="font-size:.74rem;color:var(--d-t2);display:block;"><?= e(assist_author_label($as['answered_by'] ?? null)) ?></b><?= nl2br(e((string)$as['answer'])) ?></div>
                 <?php else: ?>

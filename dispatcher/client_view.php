@@ -33,6 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'updat
         flash('error', 'Le nom et le téléphone sont obligatoires.');
     } else {
         update_client($id, $data);
+        try { saisie_apprendre(['firstname' => $data['firstname'] ?? '', 'lastname' => $data['lastname'], 'address' => $data['address'] ?? '', 'postal' => $data['postal_code'] ?? '']); } catch (Throwable $e) {}
         flash('success', 'Fiche client mise à jour.');
         redirect_to('dispatcher/client_view.php?id=' . $id);
     }
@@ -148,11 +149,11 @@ if (!empty($client['firstname'])) $initials .= mb_strtoupper(mb_substr($client['
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
               <div class="d-field">
                 <label class="d-label">Nom *</label>
-                <input type="text" name="lastname" class="d-input" required value="<?= e($client['lastname'] ?? '') ?>">
+                <input type="text" name="lastname" class="d-input" data-saisie="nom" required value="<?= e($client['lastname'] ?? '') ?>">
               </div>
               <div class="d-field">
                 <label class="d-label">Prénom</label>
-                <input type="text" name="firstname" class="d-input" value="<?= e($client['firstname'] ?? '') ?>">
+                <input type="text" name="firstname" class="d-input" data-saisie="prenom" value="<?= e($client['firstname'] ?? '') ?>">
               </div>
               <div class="d-field">
                 <label class="d-label">Téléphone *</label>
@@ -165,16 +166,16 @@ if (!empty($client['firstname'])) $initials .= mb_strtoupper(mb_substr($client['
             </div>
             <div class="d-field" style="margin-top:.65rem;">
               <label class="d-label">Adresse</label>
-              <input type="text" name="address" class="d-input" value="<?= e($client['address'] ?? '') ?>">
+              <input type="text" name="address" class="d-input" data-saisie="adresse" data-saisie-cp="cv-postal" value="<?= e($client['address'] ?? '') ?>">
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-top:.65rem;">
               <div class="d-field">
                 <label class="d-label">Code postal</label>
-                <input type="text" name="postal_code" class="d-input" value="<?= e($client['postal_code'] ?? '') ?>">
+                <input type="text" name="postal_code" id="cv-postal" class="d-input" inputmode="numeric" maxlength="5" data-cp-city="cv-city" data-cp-api="<?= e(url_for('dispatcher/api.php')) ?>" value="<?= e($client['postal_code'] ?? '') ?>">
               </div>
               <div class="d-field">
                 <label class="d-label">Ville</label>
-                <input type="text" name="city" class="d-input" value="<?= e($client['city'] ?? '') ?>">
+                <input type="text" name="city" id="cv-city" class="d-input" data-cp-postal="cv-postal" value="<?= e($client['city'] ?? '') ?>">
               </div>
               <div class="d-field">
                 <label class="d-label">Étage / Bât.</label>

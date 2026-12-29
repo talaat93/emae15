@@ -46,6 +46,11 @@ $co = htmlspecialchars(company_name(), ENT_QUOTES, 'UTF-8');
 .login-back{display:block;text-align:center;margin-top:1.25rem;color:#8fa0c4;font-size:.8rem;text-decoration:none;}
 .login-back:hover{color:#e8ecf5;}
 </style>
+<link rel="manifest" href="<?= e(url_for('dispatcher/manifest.php')) ?>">
+<link rel="apple-touch-icon" href="<?= e(asset_url('assets/img/apple-touch-icon.png')) ?>">
+<meta name="theme-color" content="#16243f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="EMAE Dispatch">
 </head><body class="d-body">
 <div class="login-page">
   <div class="login-card">

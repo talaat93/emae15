@@ -74,6 +74,19 @@
     champ.setAttribute('aria-label', 'Rechercher dans la liste des choix');
     champ.autocomplete = 'off';
     sel.parentNode.insertBefore(champ, sel);
+    // Liste remplie ensuite par la page (choix qui dépendent d'un autre champ) : on reprend les
+    // nouveaux choix, et la recherche ne s'affiche que si la liste est longue.
+    var attendu = false;
+    var taille = function () { champ.hidden = !(sel.hasAttribute('data-recherche') || modele.options.length > 15); };
+    if (window.MutationObserver) {
+      new MutationObserver(function () {
+        if (attendu) { attendu = false; return; }
+        modele = sel.cloneNode(true);
+        if (champ.value) champ.value = '';
+        taille();
+      }).observe(sel, { childList: true, subtree: true });
+    }
+    taille();
     champ.addEventListener('input', function () {
       var mots = norm(champ.value).split(' ').filter(Boolean);
       var choisi = sel.value;
@@ -84,6 +97,7 @@
         if (!ok) o.remove();
       });
       copie.querySelectorAll('optgroup').forEach(function (g) { if (!g.querySelector('option')) g.remove(); });
+      attendu = true;
       sel.innerHTML = copie.innerHTML;
       sel.value = choisi;
       // Un seul résultat (en plus du choix vide) : il est choisi directement.
@@ -103,7 +117,7 @@
   style.textContent = '.emae-cache{display:none!important}.emae-filtre{display:flex;align-items:center;gap:.6rem;margin:0 0 1rem}'
     + '.emae-filtre input{flex:1;max-width:460px;padding:.55rem .8rem;border:1px solid #d5dce6;border-radius:8px;font:inherit;font-size:.92rem;background:#fff}'
     + '.emae-filtre-n{font-size:.8rem;color:#8c99ad}'
-    + '.emae-select-recherche{display:block;width:100%;margin:0 0 .3rem;padding:.35rem .55rem;border:1px solid #d5dce6;border-radius:6px;font:inherit;font-size:.82rem;background:#fff}';
+    + '.emae-select-recherche[hidden]{display:none}.emae-select-recherche{display:block;width:100%;margin:0 0 .3rem;padding:.35rem .55rem;border:1px solid #d5dce6;border-radius:6px;font:inherit;font-size:.82rem;background:#fff}';
   document.head.appendChild(style);
 
   var go = function () { listes(); menus(); };

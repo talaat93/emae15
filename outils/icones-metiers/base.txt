@@ -1,0 +1,2 @@
+Icônes des corps de métier (style application iPhone) : sources vectorielles.
+Les PNG du site (assets/img/metiers/*.png, 256 px) sont produits à partir de ces fichiers.

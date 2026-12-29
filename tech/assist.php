@@ -22,8 +22,22 @@ if (!$iv || ((int)$iv['technician_id'] !== $techId && !team_member($ivId, $techI
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     verify_csrf();
     $q = trim((string)($_POST['question'] ?? ''));
-    if ($q === '') { http_response_code(400); exit('{"error":"question vide"}'); }
-    assist_ask($ivId, $techId, $q);
+    // Photos jointes (4 au plus, JPEG/PNG/WebP, 12 Mo chacune) : rangées avec celles de l'intervention.
+    $saved = [];
+    if (!empty($_FILES['photos']['tmp_name']) && is_array($_FILES['photos']['tmp_name'])) {
+        $dir = __DIR__.'/../storage/uploads/interventions/'.$ivId.'/';
+        $mimeMap = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+        foreach (array_slice($_FILES['photos']['tmp_name'], 0, 4, true) as $i => $tmp) {
+            if (($_FILES['photos']['error'][$i] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || (int)($_FILES['photos']['size'][$i] ?? 0) > 12 * 1024 * 1024) continue;
+            $mt = mime_content_type($tmp) ?: '';
+            if (!isset($mimeMap[$mt])) continue;
+            if (!is_dir($dir)) mkdir($dir, 0775, true);
+            $fn = 'aide_'.$ivId.'_'.date('YmdHis').'_'.bin2hex(random_bytes(3)).'.'.$mimeMap[$mt];
+            if (move_uploaded_file($tmp, $dir.$fn)) $saved[] = 'storage/uploads/interventions/'.$ivId.'/'.$fn;
+        }
+    }
+    if ($q === '' && !$saved) { http_response_code(400); exit('{"error":"question vide"}'); }
+    assist_ask($ivId, $techId, $q, $saved);
 }
 
 try { assist_process_overdue($ivId); } catch (Throwable $e) { integration_log('assist', 'relais #'.$ivId.' : '.$e->getMessage()); }
@@ -32,6 +46,7 @@ $items = array_map(static fn($r) => [
     'status_label' => assist_status_label((string)$r['status']), 'answer' => (string)($r['answer'] ?? ''),
     'by' => assist_author_label($r['answered_by'] ?? null), 'mine' => (int)$r['technician_id'] === $techId,
     'at' => date('H:i', strtotime((string)$r['created_at'])),
+    'photos' => array_map(static fn($p) => asset_url($p), assist_photos($r)),
 ], assist_for_intervention($ivId));
 $last = assist_last_poll();
 echo json_encode(['items' => $items, 'pc_online' => $last !== null && time() - $last < 120], JSON_UNESCAPED_UNICODE);

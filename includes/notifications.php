@@ -224,6 +224,18 @@ function push_unsubscribe(string $endpoint): void
 }
 
 /** Envoie une notification à tous les appareils d'un utilisateur. Retourne le nombre d'envois réussis. */
+/** Envoie la notification à tous les appareils abonnés d'un type d'utilisateur (ex. 'disp' : tous les dispatchers). */
+function push_send_to_type(string $userType, string $title, string $body, string $url = '', string $tag = ''): int
+{
+    if (!push_vapid() || !function_exists('curl_init')) return 0;
+    push_ensure_table();
+    try { $ids = array_map('intval', array_column(db_fetch_all('SELECT DISTINCT user_id FROM push_subscriptions WHERE user_type = ?', [$userType]), 'user_id')); }
+    catch (Throwable $e) { return 0; }
+    $n = 0;
+    foreach ($ids as $id) $n += push_send_to($userType, $id, $title, $body, $url, $tag);
+    return $n;
+}
+
 function push_send_to(string $userType, int $userId, string $title, string $body, string $url = '', string $tag = ''): int
 {
     $vapid = push_vapid();
@@ -281,7 +293,7 @@ function notif_iv_summary(array $iv): array
 }
 
 /** Une intervention vient d'être attribuée (ou réattribuée) à un technicien. */
-function notify_intervention_assigned(int $ivId): void
+function notify_intervention_assigned(int $ivId, bool $notifyClient = true): void
 {
     try {
         $iv = get_intervention_by_id($ivId);
@@ -316,7 +328,7 @@ function notify_intervention_assigned(int $ivId): void
         if (notif_enabled('notif_tech_sms') && !empty($tech['phone'])) {
             notif_sms((string)$tech['phone'], company_name().' : '.$title.' — '.$body);
         }
-        notify_client_scheduled($iv, $tech);
+        if ($notifyClient) notify_client_scheduled($iv, $tech);
     } catch (Throwable $e) { error_log('[EMAE notif] attribution #'.$ivId.' : '.$e->getMessage()); }
 }
 

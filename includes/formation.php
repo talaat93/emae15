@@ -11,25 +11,36 @@ declare(strict_types=1);
  * Le dossier includes/ est interdit d'accès par le .htaccess : une page ne sort que par
  * tech/formation.php, après vérification de la connexion.
  *
+ * Deux appareils : la chaudière gaz et le chauffe-eau électrique. Tout ce qui concerne le second
+ * (cours, pièces, exercices, mesures) a une clé en « ce- », cf. formation_appareil().
+ *
  * Autour des cours : quiz (formation_quiz.php), pièces cliquables (formation_pieces.php), mesures,
  * entretien, exercices et codes défaut (formation_terrain.php), écrans (formation_vues.php).
  * Suivi et envoi des photos et vidéos : admin/formation.php.
  */
+require_once __DIR__.'/formation_chauffe_eau.php';
 require_once __DIR__.'/formation_quiz.php';
 require_once __DIR__.'/formation_pieces.php';
 require_once __DIR__.'/formation_terrain.php';
+require_once __DIR__.'/formation_pannes.php';
 
 /** Cours proposés, dans l'ordre d'affichage : identifiant => [titre, résumé]. */
 function formation_catalogue(): array
 {
     return [
         'securite' => ['Sécurité — À suivre en premier', 'Odeur de gaz, monoxyde de carbone, électricité, et ce que chacun a le droit de faire.'],
-        'lecon1' => ['Leçon 1 — Comment une chaudière chauffe la maison', 'Le gaz, la flamme, l\'échangeur, le radiateur et le circulateur.'],
-        'lecon2' => ['Leçon 2 — L\'eau chaude sanitaire', 'L\'échangeur à plaques, la vanne 3 voies et le détecteur de débit.'],
+        'lecon1' => ['Leçon 1 — Comment une chaudière chauffe la maison', 'Le gaz, la flamme, le corps de chauffe, le radiateur et le circulateur.'],
+        'lecon2' => ['Leçon 2 — L\'eau chaude sanitaire', 'L\'échangeur à plaques (eau/eau), la vanne 3 voies et le détecteur de débit.'],
         'lecon3' => ['Leçon 3 — La carte électronique et les sécurités', 'Les capteurs, les actionneurs, l\'allumage et la mise en sécurité.'],
         'entretien' => ['L\'entretien annuel, étape par étape', 'Les dix étapes communes à toutes les chaudières, puis ce qui change selon le combustible.'],
         'pannes' => ['30 pannes classiques', 'Pour chaque panne : la comprendre, puis la chercher pas à pas.'],
         'cours'  => ['Cours complet — La chaudière gaz à ventouse', 'La synthèse, avec le schéma de principe complet.'],
+        'ce-lecon1' => ['Leçon 1 — Comment un chauffe-eau garde l\'eau chaude', 'La cuve, la résistance, le thermostat et l\'isolant.'],
+        'ce-lecon2' => ['Leçon 2 — L\'eau, la pression et le groupe de sécurité', 'Le groupe, le siphon, le réducteur, l\'anode et le calcaire.'],
+        'ce-lecon3' => ['Leçon 3 — L\'électricité, du tableau à la résistance', 'Les disjoncteurs, le contacteur, les heures creuses et le thermostat.'],
+        'ce-cours' => ['Cours complet — Le chauffe-eau électrique', 'La synthèse, avec le schéma complet et le schéma électrique.'],
+        'ce-entretien' => ['L\'entretien du chauffe-eau, étape par étape', 'Vider, ouvrir, détartrer, contrôler et remettre en service.'],
+        'ce-pannes' => ['22 pannes du chauffe-eau électrique', 'Pour chaque panne : la comprendre, puis la chercher pas à pas.'],
     ];
 }
 
@@ -51,9 +62,23 @@ function formation_rubriques(): array
         'chaudiere-fioul'    => ['Chaudière à fioul', 'Brûleur, gicleur, cuve', 'chaudiere', ['entretien'], false],
         'chaudiere-bois'     => ['Chaudière à bois', 'Bûches et bois déchiqueté', 'chaudiere', ['entretien'], false],
         'chaudiere-granules' => ['Chaudière à granulés', 'Silo, vis d\'alimentation, creuset', 'chaudiere', ['entretien'], false],
+        'chauffe-eau' => ['Chauffe-eau électrique', 'Ballon à accumulation, mural ou sur socle', 'plomberie', ['ce-lecon1', 'ce-lecon2', 'ce-lecon3', 'ce-cours', 'ce-entretien', 'ce-pannes'], true],
         'chaudiere-electrique' => ['Chaudière électrique', 'Résistances et régulation', 'chaudiere', [], false],
     ];
 }
+
+/** Appareil d'un cours, d'une pièce, d'une mesure ou d'un exercice : 'ce' (chauffe-eau électrique) ou '' (chaudière gaz). */
+function formation_appareil(string $cle): string { return str_starts_with($cle, 'ce-') ? 'ce' : ''; }
+
+/** Garde, dans une liste indexée par clé, ce qui concerne un appareil. */
+function formation_de(array $liste, string $app): array
+{
+    return array_filter($liste, static fn($k) => formation_appareil((string)$k) === $app, ARRAY_FILTER_USE_KEY);
+}
+
+/** Cours des pannes et case d'un appareil. */
+function formation_cours_pannes(string $app): string { return $app === 'ce' ? 'ce-pannes' : 'pannes'; }
+function formation_case(string $app): string { return $app === 'ce' ? 'chauffe-eau' : 'chaudiere-gaz'; }
 
 /** Sous-rubriques directes : identifiants. */
 function formation_enfants(string $r): array
@@ -78,7 +103,7 @@ function formation_rubrique_du_cours(string $cours): string
 
 function formation_dir(): string { return __DIR__.'/formation'; }
 
-/** Pages d'un cours : liste de ['id', 'titre', 'partie'?]. Vide si le cours est inconnu. */
+/** Pages d'un cours : liste de ['id', 'titre', 'partie'?, 'de'? (cours d'origine d'une panne reprise)]. Vide si le cours est inconnu. */
 function formation_pages(string $cours): array
 {
     static $cache = [];
@@ -86,21 +111,24 @@ function formation_pages(string $cours): array
     if (!isset(formation_catalogue()[$cours])) return [];
     $json = @file_get_contents(formation_dir().'/'.$cours.'/pages.json');
     $data = $json === false ? null : json_decode($json, true);
-    return $cache[$cours] = is_array($data['pages'] ?? null) ? $data['pages'] : [];
+    return $cache[$cours] = formation_avec_pannes($cours, is_array($data['pages'] ?? null) ? $data['pages'] : []);
 }
 
 /** Contenu d'une page, ou null. Seuls les identifiants listés dans pages.json sont lus. */
 function formation_page(string $cours, string $id): ?string
 {
-    if (!in_array($id, array_column(formation_pages($cours), 'id'), true)) return null;
-    $html = @file_get_contents(formation_dir().'/'.$cours.'/'.$id.'.html');
+    $n = array_search($id, array_column(formation_pages($cours), 'id'), true);
+    if ($n === false) return null;
+    $html = @file_get_contents(formation_dir().'/'.(formation_pages($cours)[$n]['de'] ?? $cours).'/'.$id.'.html');
     return $html === false ? null : $html;
 }
 
 function formation_css(string $cours): string
 {
     if (!isset(formation_catalogue()[$cours])) return '';
-    return (string)@file_get_contents(formation_dir().'/'.$cours.'/cours.css');
+    $css = (string)@file_get_contents(formation_dir().'/'.$cours.'/cours.css');
+    if (isset(formation_pannes_lecons()[$cours])) $css .= "\n".formation_css(formation_cours_pannes(formation_appareil($cours)));
+    return $css;
 }
 
 /**
@@ -177,11 +205,19 @@ function formation_lectures(int $techId): array
     $out = [];
     try { $rows = db_fetch_all('SELECT cours, vues, maj FROM formation_lectures WHERE tech_id = ?', [$techId]); }
     catch (Throwable $e) { return []; }
+    // Une panne lue dans une leçon est lue aussi dans le cours des pannes, et inversement.
+    $lues = []; $pannes = ['' => [], 'ce' => []]; $maj = [];
     foreach ($rows as $r) {
-        $connus = array_column(formation_pages((string)$r['cours']), 'id');
-        if (!$connus) continue;
-        $vues = array_values(array_intersect($connus, explode(',', (string)$r['vues'])));
-        $out[$r['cours']] = ['vues' => $vues, 'pct' => (int)floor(100 * count($vues) / count($connus)), 'maj' => (string)$r['maj']];
+        $c = (string)$r['cours']; $lues[$c] = explode(',', (string)$r['vues']); $maj[$c] = (string)$r['maj'];
+        $app = formation_appareil($c);
+        foreach ($lues[$c] as $id) if (formation_est_panne($id)) { $pannes[$app][$id] = $id; $maj['+'.$app] = max($maj['+'.$app] ?? '', (string)$r['maj']); }
+    }
+    foreach (formation_catalogue() as $c => $_) {
+        $app = formation_appareil($c); $connus = array_column(formation_pages($c), 'id');
+        $vues = array_values(array_intersect($connus, array_merge($lues[$c] ?? [], $pannes[$app])));
+        if (!$vues) continue;
+        $r = ['maj' => $maj[$c] ?? $maj['+'.$app] ?? ''];
+        $out[$c] = ['vues' => $vues, 'pct' => (int)floor(100 * count($vues) / count($connus)), 'maj' => (string)$r['maj']];
     }
     return $out;
 }

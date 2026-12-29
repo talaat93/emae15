@@ -25,6 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'creat
         flash('error', 'Le nom et le téléphone sont obligatoires.');
     } else {
         $newId = create_client($data);
+        try { saisie_apprendre(['firstname' => $data['firstname'] ?? '', 'lastname' => $data['lastname'], 'address' => $data['address'] ?? '', 'postal' => $data['postal_code'] ?? '']); } catch (Throwable $e) {}
         flash('success', 'Client créé avec succès.');
         redirect_to('dispatcher/client_view.php?id=' . $newId);
     }
@@ -79,11 +80,11 @@ $showForm = !empty($_GET['new']) || !empty($_POST['show_form']);
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;">
             <div class="d-field">
               <label class="d-label">Nom *</label>
-              <input type="text" name="lastname" class="d-input" required placeholder="Dupont" value="<?= e($_POST['lastname'] ?? '') ?>">
+              <input type="text" name="lastname" class="d-input" data-saisie="nom" required placeholder="Dupont" value="<?= e($_POST['lastname'] ?? '') ?>">
             </div>
             <div class="d-field">
               <label class="d-label">Prénom</label>
-              <input type="text" name="firstname" class="d-input" placeholder="Jean" value="<?= e($_POST['firstname'] ?? '') ?>">
+              <input type="text" name="firstname" class="d-input" data-saisie="prenom" placeholder="Jean" value="<?= e($_POST['firstname'] ?? '') ?>">
             </div>
             <div class="d-field">
               <label class="d-label">Téléphone *</label>
@@ -95,15 +96,15 @@ $showForm = !empty($_GET['new']) || !empty($_POST['show_form']);
             </div>
             <div class="d-field">
               <label class="d-label">Adresse</label>
-              <input type="text" name="address" class="d-input" placeholder="12 rue de la Paix" value="<?= e($_POST['address'] ?? '') ?>">
+              <input type="text" name="address" class="d-input" data-saisie="adresse" data-saisie-cp="cl-postal" placeholder="12 rue de la Paix" value="<?= e($_POST['address'] ?? '') ?>">
             </div>
             <div class="d-field">
               <label class="d-label">Code postal</label>
-              <input type="text" name="postal_code" class="d-input" placeholder="75001" value="<?= e($_POST['postal_code'] ?? '') ?>">
+              <input type="text" name="postal_code" id="cl-postal" class="d-input" placeholder="75001" inputmode="numeric" maxlength="5" data-cp-city="cl-city" data-cp-api="<?= e(url_for('dispatcher/api.php')) ?>" value="<?= e($_POST['postal_code'] ?? '') ?>">
             </div>
             <div class="d-field">
               <label class="d-label">Ville</label>
-              <input type="text" name="city" class="d-input" placeholder="Paris" value="<?= e($_POST['city'] ?? '') ?>">
+              <input type="text" name="city" id="cl-city" class="d-input" placeholder="Paris" data-cp-postal="cl-postal" value="<?= e($_POST['city'] ?? '') ?>">
             </div>
             <div class="d-field">
               <label class="d-label">Étage / Bât.</label>
