@@ -19,7 +19,7 @@ $action = trim((string)($_GET['action'] ?? $_POST['action'] ?? ''));
 
 // Un technicien n'a accès qu'à la lecture des listes prédéfinies : les modifications
 // d'interventions passent par sa propre fiche, qui vérifie qu'elle lui est attribuée.
-if (empty($_SESSION['disp_id']) && empty($_SESSION['admin_id']) && !in_array($action, ['get_presets', 'cp'], true)) {
+if (empty($_SESSION['disp_id']) && empty($_SESSION['admin_id']) && !in_array($action, ['get_presets', 'cp', 'saisie'], true)) {
     http_response_code(403);
     echo json_encode(['error' => 'Non autorisé']);
     exit;
@@ -174,6 +174,12 @@ try {
         // ── Codes postaux et communes (liste officielle enregistrée dans le site) ─
         case 'cp':
             echo json_encode(cpost_search(mb_substr((string)($_GET['q'] ?? ''), 0, 60)), JSON_UNESCAPED_UNICODE);
+            break;
+
+        // ── Saisie intelligente : types de voie, rues, prénoms, noms, mots appris ─
+        case 'saisie':
+            header('Cache-Control: private, max-age=300');
+            echo json_encode(saisie_donnees(), JSON_UNESCAPED_UNICODE);
             break;
 
         // ── Client déjà connu pour ce numéro de téléphone ─

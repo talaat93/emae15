@@ -186,7 +186,7 @@ function ref_picker_html(array $o): string
     $uid = 'ref'.substr(md5((string)($o['install'] ?? '').(string)($o['fault'] ?? '')), 0, 6);
     ob_start(); ?>
 <div class="ref-picker" id="<?= $uid ?>">
-  <input type="hidden" data-r="fam"><input type="hidden" data-r="equip">
+  <input type="hidden" data-r="fam" name="ref_famille"><input type="hidden" data-r="equip">
   <div class="ref-wait" data-s="wait">Choisissez d'abord le corps de métier.</div>
   <div class="ref-step" data-s="fam" hidden><div class="ref-k">Famille</div><div class="ref-pills" data-r="fam-pills" role="radiogroup" aria-label="Famille"></div></div>
   <div class="ref-step" data-s="type" hidden><div class="ref-k">Type d'appareil</div><div class="ref-pills" data-r="type-pills" role="radiogroup" aria-label="Type d'appareil"></div></div>

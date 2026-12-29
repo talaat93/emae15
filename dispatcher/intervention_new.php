@@ -117,6 +117,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$r2['ok']) flash('error', '2e technicien non ajouté : '.$r2['error']);
         }
 
+        // Le site retient ce qui est nouveau (rue, nom, marque, modèle, panne) pour la prochaine fois.
+        try {
+            $cl = get_client_by_id($clientId) ?? [];
+            saisie_apprendre(['firstname' => (string)($cl['firstname'] ?? ''), 'lastname' => (string)($cl['lastname'] ?? ''),
+                'address' => (string)($cl['address'] ?? ''), 'postal' => (string)($cl['postal_code'] ?? ''),
+                'category' => $data['category'], 'famille' => (string)($_POST['ref_famille'] ?? ''), 'installation' => $data['installation_type'], 'fault' => $data['fault_reported']]);
+        } catch (Throwable $e) { error_log('[EMAE saisie] '.$e->getMessage()); }
+
         flash('success', 'Intervention créée avec succès.');
         redirect_to('dispatcher/intervention_view.php?id='.$ivId);
     }
@@ -238,16 +246,16 @@ foreach ((array)($post['est_code'] ?? []) as $k => $c) if (trim((string)$c) !== 
         <div class="d-grid-2">
           <div class="d-field">
             <label class="req">Nom</label>
-            <input type="text" name="new_lastname" value="<?= e($post['new_lastname'] ?? '') ?>" placeholder="Dupont">
+            <input type="text" name="new_lastname" data-saisie="nom" value="<?= e($post['new_lastname'] ?? '') ?>" placeholder="Dupont">
           </div>
           <div class="d-field">
             <label>Prénom</label>
-            <input type="text" name="new_firstname" value="<?= e($post['new_firstname'] ?? '') ?>" placeholder="Jean">
+            <input type="text" name="new_firstname" data-saisie="prenom" value="<?= e($post['new_firstname'] ?? '') ?>" placeholder="Jean">
           </div>
         </div>
         <div class="d-field" id="field-address">
           <label>Adresse</label>
-          <input type="text" name="new_address" id="new-address" value="<?= e($post['new_address'] ?? '') ?>" placeholder="12 rue de la Paix">
+          <input type="text" name="new_address" id="new-address" data-saisie="adresse" data-saisie-cp="new-postal-code" value="<?= e($post['new_address'] ?? '') ?>" placeholder="12 rue de la Paix">
         </div>
         <div class="d-grid-2">
           <div class="d-field">
@@ -1357,11 +1365,17 @@ foreach ((array)($post['est_code'] ?? []) as $k => $c) if (trim((string)$c) !== 
   /* Barre de suggestions dans « Panne et informations » : pannes du métier d'abord, puis les autres, puis les précisions fréquentes. */
   var PANNES = <?= json_encode(ref_load()['panne'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
   var INFOS = <?= json_encode(newiv_info_phrases(), JSON_UNESCAPED_UNICODE) ?>;
+  // Mots appris : chargés en arrière-plan pour les suggestions de panne.
+  setTimeout(function () { if (window.emaeSaisieData) window.emaeSaisieData(); }, 300);
   if (window.emaeSuggest) {
     window.emaeSuggest(fault, function () {
       // Famille choisie, puis le métier, puis les autres familles du métier, puis tout le reste.
       var c = catSel.value, f = window.EMAE_FAM || '', list = [];
       var add = function (arr) { (arr || []).forEach(function (p) { if (list.indexOf(p) === -1) list.push(p); }); };
+      // Pannes déjà écrites à la main sur d'anciennes fiches (les plus utilisées d'abord).
+      var ap = (window.EMAE_SAISIE && window.EMAE_SAISIE.appris && window.EMAE_SAISIE.appris.appris_panne) || [];
+      if (f) add(ap.filter(function (a) { return a.c === c + '|' + f; }).map(function (a) { return a.l; }));
+      add(ap.filter(function (a) { return a.c === c || a.c.indexOf(c + '|') === 0; }).map(function (a) { return a.l; }));
       if (f) add(PANNES[c + '|' + f]);
       add(PANNES[c]);
       Object.keys(PANNES).forEach(function (k) { if (c && k.indexOf(c + '|') === 0) add(PANNES[k]); });
