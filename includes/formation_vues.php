@@ -11,6 +11,16 @@ function fv_entete(string $titre, string $sous = '', string $retour = '', string
     echo '<header class="ta-top"><a class="ta-icon-btn" href="'.e($retour !== '' ? $retour : fv_retour()).'" aria-label="Retour">'.ta_icon('back').'</a>'
         .'<div class="grow"><h1>'.e($titre).'</h1>'.($sous !== '' ? '<div class="sub">'.e($sous).'</div>' : '').'</div></header><main class="ta-main">';
 }
+/** Appareil de l'écran en cours : celui de l'élément ouvert, sinon celui de la case d'où l'on vient. */
+function fv_app(string $x = ''): string
+{
+    if ($x !== '') return formation_appareil($x);
+    return ($_GET['r'] ?? '') === formation_case('ce') ? 'ce' : '';
+}
+
+/** Adresse d'un outil de terrain, en gardant l'appareil. */
+function fv_outil(string $q, string $app): string { return fv_url($q.($app !== '' ? '&r='.formation_case($app) : '')); }
+
 function fv_pied(): void { echo '</main>'.ta_nav('formation').'</body></html>'; }
 
 function fv_script(string $fichier): string
@@ -50,9 +60,10 @@ function fv_piece(string $slug): string
     }
     foreach (['Son rôle' => 'role', 'Où la trouver' => 'ou', 'Comment la reconnaître' => 'voir', 'Signes de panne' => 'panne'] as $t => $k)
         $h .= '<h4>'.$t.'</h4><p>'.e($p[$k]).'</p>';
-    $ids = array_column(formation_pages('pannes'), 'titre', 'id'); $rang = array_flip(array_keys($ids));
+    $cp = formation_cours_pannes(formation_appareil($slug));
+    $ids = array_column(formation_pages($cp), 'titre', 'id'); $rang = array_flip(array_keys($ids));
     foreach ($p['pannes'] as $id) if (isset($ids[$id]))
-        $h .= '<a class="fo-renvoi" href="'.e(fv_url('c=pannes').'#'.($rang[$id] + 1)).'">Panne '.(int)substr($id, 1).' : '.e($ids[$id]).'</a>';
+        $h .= '<a class="fo-renvoi" href="'.e(fv_url('c='.$cp).'#'.($rang[$id] + 1)).'">Panne '.(int)substr($id, 1).' : '.e($ids[$id]).'</a>';
     return $h;
 }
 
@@ -76,6 +87,7 @@ function fv_cases(string $r): string
         'plomberie' => '<path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10 12 3 12 3z"/>',
         'autres' => '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
         'chaudiere' => '<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M12 9c2 2.2 3 3.3 3 5a3 3 0 0 1-6 0c0-1.7 1-2.8 3-5zM8.5 5.5h7"/>',
+        'chauffe-eau' => '<rect x="6" y="2.5" width="12" height="16" rx="4"/><path d="M9 18.5v3M15 18.5v3M10.5 15v-4a1.5 1.5 0 0 1 3 0v4"/>',
         'pac' => '<rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="9.5" cy="12" r="4.5"/><path d="M9.5 7.5v9M5 12h9M17 9h2M17 12h2M17 15h2"/>',
     ];
     $h = '<div class="fo-cases">';
@@ -114,12 +126,13 @@ function fv_rubrique(array $tech, string $r): void
         }
     }
     if ($outils) {
+        $app = formation_appareil($cours[0] ?? '');
         echo '<div class="ta-h2">Sur le terrain</div>'
-            .fv_lien(fv_url('v=pieces'), 'Reconnaître les pièces', count(formation_pieces()).' pièces : le dessin, la vraie pièce, les signes de panne')
-            .fv_lien(fv_url('v=exercices'), 'Exercices de dépannage', count(formation_exercices()).' cas chez un client : à vous de décider')
-            .fv_lien(fv_url('v=mesures'), 'Les mesures', 'Tension, vase d\'expansion, gaz, combustion, monoxyde de carbone')
-            .fv_lien(fv_url('v=entretien'), 'Liste d\'entretien', 'À cocher chez le client')
-            .fv_lien(fv_url('v=codes'), 'Pannes et codes défaut', 'Passer d\'une panne du cours aux codes de chaque marque');
+            .fv_lien(fv_outil('v=pieces', $app), 'Reconnaître les pièces', count(formation_de(formation_pieces(), $app)).' pièces : le dessin, la vraie pièce, les signes de panne')
+            .fv_lien(fv_outil('v=exercices', $app), 'Exercices de dépannage', count(formation_de(formation_exercices(), $app)).' cas chez un client : à vous de décider')
+            .fv_lien(fv_outil('v=mesures', $app), 'Les mesures', $app === 'ce' ? 'Tension, ohms, isolement, température, pression' : 'Tension, vase d\'expansion, gaz, combustion, monoxyde de carbone')
+            .fv_lien(fv_outil('v=entretien', $app), 'Liste d\'entretien', 'À cocher chez le client')
+            .($app === 'ce' ? '' : fv_lien(fv_url('v=codes'), 'Pannes et codes défaut', 'Passer d\'une panne du cours aux codes de chaque marque'));
     }
     if (!$cours && !formation_enfants($r)) echo '<div class="ta-empty"><b>Cours à venir</b>Cette partie n\'a pas encore de cours.</div>';
     fv_pied();
@@ -170,25 +183,25 @@ function fv_quiz(array $tech, string $slug): void
 
 function fv_pieces(string $x): void
 {
-    $ps = formation_pieces();
-    if (isset($ps[$x])) { fv_entete($ps[$x]['nom'], 'Reconnaître les pièces', fv_url('v=pieces')); echo '<div class="ta-card"><div class="ta-card-b fo-fiche">'.fv_piece($x).'</div></div>'; fv_pied(); return; }
+    $app = fv_app($x); $ps = formation_de(formation_pieces(), $app);
+    if (isset($ps[$x])) { fv_entete($ps[$x]['nom'], 'Reconnaître les pièces', fv_outil('v=pieces', $app)); echo '<div class="ta-card"><div class="ta-card-b fo-fiche">'.fv_piece($x).'</div></div>'; fv_pied(); return; }
     fv_entete('Reconnaître les pièces', 'Le dessin, la vraie pièce, les signes de panne');
     $med = formation_medias();
-    echo '<figure class="fo-grande"><img src="'.e(fv_url('photo=chaudiere-ouverte')).'" alt="Chaudière gaz murale ouverte"><figcaption class="fo-legende">Une chaudière murale ouverte : ventouse en haut, bloc gaz à droite, circulateurs en bas. C\'est un modèle à condensation : la disposition change d\'une marque à l\'autre. <span>Photo recadrée : The RedBurn, <a href="https://commons.wikimedia.org/wiki/File:Chaudi%C3%A8re_%C3%A0_gaz_Br%C3%B6tje_WGB_28_C_(int%C3%A9rieur).jpg" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</span></figcaption></figure>';
+    if ($app === '') echo '<figure class="fo-grande"><img src="'.e(fv_url('photo=chaudiere-ouverte')).'" alt="Chaudière gaz murale ouverte"><figcaption class="fo-legende">Une chaudière murale ouverte : ventouse en haut, bloc gaz à droite, circulateurs en bas. C\'est un modèle à condensation : la disposition change d\'une marque à l\'autre. <span>Photo recadrée : The RedBurn, <a href="https://commons.wikimedia.org/wiki/File:Chaudi%C3%A8re_%C3%A0_gaz_Br%C3%B6tje_WGB_28_C_(int%C3%A9rieur).jpg" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</span></figcaption></figure>';
     foreach ($ps as $s => $p) echo fv_lien(fv_url('v=pieces&x='.$s), $p['nom'], $p['role'], isset($p['photo']) || ($med['photo:'.$s]['fichier'] ?? '') !== '' ? '<em class="fo-etat ok">Photo</em>' : '');
     fv_pied();
 }
 
 function fv_mesures(string $x): void
 {
-    $ms = formation_mesures(); $med = formation_medias();
+    $app = fv_app($x); $ms = formation_de(formation_mesures(), $app); $med = formation_medias();
     if (!isset($ms[$x])) {
         fv_entete('Les mesures', 'Outil, méthode et lecture');
         foreach ($ms as $s => $m) echo fv_lien(fv_url('v=mesures&x='.$s), $m[0], $m[1], isset($med['video:'.$s]) ? '<em class="fo-etat ok">Vidéo</em>' : '');
         fv_pied(); return;
     }
     [$t, $qui, $outil, $avant, $etapes, $lecture, $piege] = $ms[$x];
-    fv_entete($t, 'Les mesures', fv_url('v=mesures'));
+    fv_entete($t, 'Les mesures', fv_outil('v=mesures', $app));
     $v = $med['video:'.$x] ?? null;
     if ($v && $v['fichier'] !== '') echo '<video class="fo-video" controls playsinline preload="metadata" src="'.e(fv_url('video='.$x.'&t='.strtotime((string)$v['maj']))).'"></video>';
     elseif ($v && $v['lien'] !== '') echo '<a class="ta-btn primary fo-large" href="'.e($v['lien']).'" target="_blank" rel="noopener noreferrer">Voir la vidéo</a>';
@@ -200,22 +213,25 @@ function fv_mesures(string $x): void
 
 function fv_entretien(): void
 {
-    fv_entete('Liste d\'entretien', 'Chaudières de 4 à 400 kW');
-    echo '<div class="fo-prudence">Réservé à un professionnel qualifié. La notice de l\'appareil fixe le détail des opérations, avec la norme NF X50-010 pour le gaz. Cette liste ne remplace pas l\'attestation d\'entretien. Elle reste sur ce téléphone. <a href="'.e(fv_url('c=entretien')).'">Revoir le cours</a></div><div id="fo-entretien">';
+    $ce = fv_app() === 'ce';
+    fv_entete('Liste d\'entretien', $ce ? 'Chauffe-eau électrique' : 'Chaudières de 4 à 400 kW');
+    if ($ce) echo '<div class="fo-prudence">Le travail sur la partie électrique est réservé à une personne habilitée. La notice de l\'appareil fixe le détail des opérations. Cette liste reste sur ce téléphone. <a href="'.e(fv_url('c=ce-entretien')).'">Revoir le cours</a></div>';
+    else echo '<div class="fo-prudence">Réservé à un professionnel qualifié. La notice de l\'appareil fixe le détail des opérations, avec la norme NF X50-010 pour le gaz. Cette liste ne remplace pas l\'attestation d\'entretien. Elle reste sur ce téléphone. <a href="'.e(fv_url('c=entretien')).'">Revoir le cours</a></div>';
+    echo '<div id="fo-entretien" data-cle="'.($ce ? 'emae_entretien_ce' : 'emae_entretien2').'">';
     $n = 0;
-    foreach (formation_entretien() as $partie => $ops) {
+    foreach (($ce ? formation_ce_entretien() : formation_entretien()) as $partie => $ops) {
         echo '<div class="ta-h2">'.e($partie).'</div>';
         foreach ($ops as [$o, $d]) echo '<label class="fo-coche"><input type="checkbox" data-n="'.$n++.'"><span>'.e($o).($d !== '' ? '<small>'.e($d).'</small>' : '').'</span></label>';
         if ($partie === 'Mesures') echo '<label class="fo-co">CO dans la pièce (ppm)<input type="number" id="fo-co" min="0" max="2000" step="1" inputmode="numeric"></label><p id="fo-co-avis" class="fo-co-avis" aria-live="polite" hidden></p>';
     }
     echo '</div><p class="fo-legende" id="fo-avance"></p><button type="button" class="ta-btn fo-large" id="fo-vider">Commencer une nouvelle liste</button>'
-        .'<p class="fo-legende">Sources : arrêté du 15 septembre 2009 modifié ; guide PROFEEL « L\'entretien des installations de chauffage de 4 à 400 kW », octobre 2025.</p>'.fv_script('formation-terrain.js');
+        .'<p class="fo-legende">'.($ce ? 'Source : notice d\'un chauffe-eau mural vertical à résistance stéatite (Tecnomat, Olympic).' : 'Sources : arrêté du 15 septembre 2009 modifié ; guide PROFEEL « L\'entretien des installations de chauffage de 4 à 400 kW », octobre 2025.').'</p>'.fv_script('formation-terrain.js');
     fv_pied();
 }
 
 function fv_exercices(array $tech, string $x): void
 {
-    $ex = formation_exercices();
+    $app = fv_app($x); $ex = formation_de(formation_exercices(), $app); $cp = formation_cours_pannes($app);
     if (!isset($ex[$x])) {
         $res = formation_resultats((int)$tech['id']);
         fv_entete('Exercices de dépannage', 'Un client vous appelle : à vous de décider');
@@ -228,11 +244,11 @@ function fv_exercices(array $tech, string $x): void
         usort($choix, static fn($a, $b) => strcmp(hash('sha256', $x.$i.$a[0]), hash('sha256', $x.$i.$b[0])));
         $data[] = ['q' => $q, 'c' => array_map(static fn($c) => ['t' => $c[0], 'ok' => $c[1], 'r' => $c[2]], $choix)];
     }
-    $rang = array_flip(array_column(formation_pages('pannes'), 'id'));
-    fv_entete($t, 'Exercice de dépannage', fv_url('v=exercices'), ' data-position="haut"');
+    $rang = array_flip(array_column(formation_pages($cp), 'id'));
+    fv_entete($t, 'Exercice de dépannage', fv_outil('v=exercices', $app), ' data-position="haut"');
     echo '<div class="ta-card"><div class="ta-card-b"><p>'.e($depart).'</p></div></div><div id="fo-exercice" aria-live="polite"></div>'
         .'<div id="fo-fin" hidden><div class="fo-note ok"><strong id="fo-bilan"></strong><span>'.e($retenir).'</span></div><div class="fo-boutons"><button type="button" class="ta-btn primary" onclick="location.reload()">Recommencer</button>'
-        .($panne !== '' ? '<a class="ta-btn" href="'.e(fv_url('c=pannes').'#'.($rang[$panne] + 1)).'">Voir la panne dans le cours</a>' : '<a class="ta-btn" href="'.e(fv_url('c=securite')).'">Revoir la leçon sécurité</a>').'</div></div>'
+        .($panne !== '' ? '<a class="ta-btn" href="'.e(fv_url('c='.$cp).'#'.($rang[$panne] + 1)).'">Voir la panne dans le cours</a>' : '<a class="ta-btn" href="'.e(fv_url('c=securite')).'">Revoir la leçon sécurité</a>').'</div></div>'
         .'<script type="application/json" id="fo-ex-cfg">'.json_encode(['x' => $x, 'qs' => $data, 'url' => fv_url(), 'csrf' => csrf_token()], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP).'</script>'.fv_script('formation-terrain.js');
     fv_pied();
 }

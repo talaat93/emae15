@@ -1,0 +1,65 @@
+{
+ "pages": [
+  {
+   "id": "cover",
+   "titre": "Comment un chauffe-eau garde l’eau chaude",
+   "partie": "Découvrir"
+  },
+  {
+   "id": "idee",
+   "titre": "Trois éléments suffisent"
+  },
+  {
+   "id": "froide",
+   "titre": "Étape 1 : l’eau froide entre par le bas",
+   "partie": "Du froid au chaud"
+  },
+  {
+   "id": "resistance",
+   "titre": "Étape 2 : la résistance chauffe l’eau"
+  },
+  {
+   "id": "couches",
+   "titre": "L’eau chaude reste en haut"
+  },
+  {
+   "id": "puisage",
+   "titre": "Étape 3 : on ouvre le robinet"
+  },
+  {
+   "id": "thermostat",
+   "titre": "Étape 4 : le thermostat arrête la chauffe",
+   "partie": "Garder et régler"
+  },
+  {
+   "id": "isolation",
+   "titre": "Étape 5 : l’isolant garde la chaleur"
+  },
+  {
+   "id": "temps",
+   "titre": "Combien de temps pour chauffer ?"
+  },
+  {
+   "id": "trajet",
+   "titre": "Une journée en cinq étapes"
+  },
+  {
+   "id": "danger",
+   "titre": "Sécurité : trois dangers",
+   "partie": "Avant de continuer"
+  },
+  {
+   "id": "quiz",
+   "titre": "Vérifiez vos acquis",
+   "partie": "À vous de jouer"
+  },
+  {
+   "id": "reponses",
+   "titre": "Les réponses"
+  },
+  {
+   "id": "retenir",
+   "titre": "Ce qu’il faut retenir"
+  }
+ ]
+}

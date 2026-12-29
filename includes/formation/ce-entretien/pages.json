@@ -1,0 +1,63 @@
+{
+ "pages": [
+  {
+   "id": "cover",
+   "titre": "L’entretien du chauffe-eau, étape par étape",
+   "partie": "Avant de commencer"
+  },
+  {
+   "id": "pourquoi",
+   "titre": "Pourquoi entretenir un chauffe-eau ?"
+  },
+  {
+   "id": "materiel",
+   "titre": "Ce qu’il faut dans le camion"
+  },
+  {
+   "id": "ordre",
+   "titre": "Les huit étapes, toujours dans le même ordre"
+  },
+  {
+   "id": "e1",
+   "titre": "Étape 1 : Observer",
+   "partie": "Les huit étapes"
+  },
+  {
+   "id": "e2",
+   "titre": "Étape 2 : Couper le courant"
+  },
+  {
+   "id": "e3",
+   "titre": "Étape 3 : Vider la cuve"
+  },
+  {
+   "id": "e4",
+   "titre": "Étape 4 : Ouvrir la bride"
+  },
+  {
+   "id": "e5",
+   "titre": "Étape 5 : Détartrer"
+  },
+  {
+   "id": "e6",
+   "titre": "Étape 6 : Contrôler chaque pièce"
+  },
+  {
+   "id": "e7",
+   "titre": "Étape 7 : Remonter et remplir"
+  },
+  {
+   "id": "e8",
+   "titre": "Étape 8 : Remettre en service"
+  },
+  {
+   "id": "erreurs",
+   "titre": "Les erreurs qui coûtent cher",
+   "partie": "À retenir"
+  },
+  {
+   "id": "retenir",
+   "titre": "À retenir"
+  }
+ ]
+}

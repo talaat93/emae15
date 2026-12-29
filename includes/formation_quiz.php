@@ -70,7 +70,7 @@ function formation_quiz(): array
             ['Un code défaut s\'affiche. Que faire avant de réarmer ?', ['Le noter ou le photographier, puis lire la notice', 'Réarmer plusieurs fois de suite', 'Couper le gaz et partir'], 'Le code oriente la recherche ; il peut disparaître au réarmement.'],
             ['Quand soupçonne-t-on la carte électronique ?', ['En dernier, quand tout le reste a été contrôlé', 'En premier, elle est souvent en cause', 'Dès que l\'eau est tiède'], 'C\'est une pièce chère, souvent changée à tort.'],
         ]],
-    ];
+    ] + formation_ce_quiz();
 }
 
 /** Repère stable et muet d'une réponse : ne dit pas laquelle est la bonne. */

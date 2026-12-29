@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /**
- * Pièces d'une chaudière gaz classique : fiche ouverte en touchant une pièce sur un dessin.
+ * Pièces d'une chaudière gaz classique (celles du chauffe-eau : formation_chauffe_eau.php) : fiche ouverte en touchant une pièce sur un dessin.
  * Chaque fiche : nom, role, ou (où la trouver), voir (comment la reconnaître), panne (signes),
  * pannes (pages du cours « 30 pannes »), etiquettes (textes des dessins qui l'ouvrent),
  * photo de départ facultative [fichier, légende, auteur, licence, page d'origine].
@@ -277,7 +277,7 @@ function formation_pieces(): array
             'panne' => 'Écran éteint : disjoncteur déclenché ou fil desserré. Phase et neutre inversés, ou terre absente, peuvent gêner la détection de flamme. Mesure réservée à une personne habilitée.',
             'pannes' => ['p01'], 'etiquettes' => ['Alimentation', '230 V + terre', 'Disjoncteur'],
         ],
-    ];
+    ] + formation_ce_pieces();
 }
 
 /** Étiquettes ambiguës : la même étiquette désigne une autre pièce sur ces pages. */
@@ -296,10 +296,10 @@ function formation_etiquette(string $t): string
     return trim(preg_replace('/\s+/u', ' ', str_replace(['’', "\u{00a0}"], ["'", ' '], mb_strtolower($t, 'UTF-8'))));
 }
 
-/** étiquette => pièce, pour tous les dessins. */
-function formation_etiquettes(): array
+/** étiquette => pièce, pour les dessins d'un appareil : « Thermostat » n'est pas la même pièce sur les deux. */
+function formation_etiquettes(string $app = ''): array
 {
     $out = [];
-    foreach (formation_pieces() as $slug => $p) foreach ($p['etiquettes'] as $e) $out[formation_etiquette($e)] = $slug;
+    foreach (formation_de(formation_pieces(), $app) as $slug => $p) foreach ($p['etiquettes'] as $e) $out[formation_etiquette($e)] = $slug;
     return $out;
 }

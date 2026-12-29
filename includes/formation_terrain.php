@@ -46,7 +46,7 @@ function formation_mesures(): array
             'Moins de 10 ppm : normal. De 10 à moins de 50 ppm : anormal, le client est informé et on recherche la cause. À partir de 50 ppm : danger, la chaudière reste à l\'arrêt.',
             'Si l\'appareil de mesure sonne à votre arrivée, on ne fait pas la mesure : on aère, on sort et on appelle les secours.',
             'La distance de 50 cm, le balayage lent, puis l\'écran.'],
-    ];
+    ] + formation_ce_mesures();
 }
 
 /** Entretien annuel : [partie => [[opération, précision], …]]. */
@@ -186,7 +186,7 @@ function formation_exercices(): array
                 ['Non : la chaudière reste à l\'arrêt tant que la cause n\'est pas trouvée et corrigée', true, 'Vous prévenez le bureau et vous le notez dans votre rapport.'],
                 ['Oui, en laissant la fenêtre ouverte', false, 'La cause est toujours là. Une fenêtre se referme.']]],
         ], 'Les personnes d\'abord, la chaudière ensuite.', ''],
-    ];
+    ] + formation_ce_exercices();
 }
 
 /** Panne du cours => mots cherchés dans les codes défaut des fiches SAV (texte sans accents). */

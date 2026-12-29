@@ -1,0 +1,48 @@
+{
+ "pages": [
+  {
+   "id": "cover",
+   "titre": "Le chauffe-eau électrique à accumulation",
+   "partie": "Vue d’ensemble"
+  },
+  {
+   "id": "objectifs",
+   "titre": "À la fin, vous saurez"
+  },
+  {
+   "id": "modeles",
+   "titre": "Les principaux modèles"
+  },
+  {
+   "id": "schema",
+   "titre": "Le schéma complet",
+   "partie": "Les schémas"
+  },
+  {
+   "id": "electrique",
+   "titre": "Le schéma électrique avec contacteur"
+  },
+  {
+   "id": "pose",
+   "titre": "Poser un chauffe-eau, dans l’ordre",
+   "partie": "Poser et contrôler"
+  },
+  {
+   "id": "symptomes",
+   "titre": "Du symptôme à la première vérification"
+  },
+  {
+   "id": "mesures",
+   "titre": "Les cinq mesures qui font gagner du temps"
+  },
+  {
+   "id": "quiz",
+   "titre": "Quiz : nommez les dix organes",
+   "partie": "Vérifier"
+  },
+  {
+   "id": "reponses",
+   "titre": "Réponses"
+  }
+ ]
+}

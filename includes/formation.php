@@ -11,10 +11,14 @@ declare(strict_types=1);
  * Le dossier includes/ est interdit d'accès par le .htaccess : une page ne sort que par
  * tech/formation.php, après vérification de la connexion.
  *
+ * Deux appareils : la chaudière gaz et le chauffe-eau électrique. Tout ce qui concerne le second
+ * (cours, pièces, exercices, mesures) a une clé en « ce- », cf. formation_appareil().
+ *
  * Autour des cours : quiz (formation_quiz.php), pièces cliquables (formation_pieces.php), mesures,
  * entretien, exercices et codes défaut (formation_terrain.php), écrans (formation_vues.php).
  * Suivi et envoi des photos et vidéos : admin/formation.php.
  */
+require_once __DIR__.'/formation_chauffe_eau.php';
 require_once __DIR__.'/formation_quiz.php';
 require_once __DIR__.'/formation_pieces.php';
 require_once __DIR__.'/formation_terrain.php';
@@ -30,6 +34,12 @@ function formation_catalogue(): array
         'entretien' => ['L\'entretien annuel, étape par étape', 'Les dix étapes communes à toutes les chaudières, puis ce qui change selon le combustible.'],
         'pannes' => ['30 pannes classiques', 'Pour chaque panne : la comprendre, puis la chercher pas à pas.'],
         'cours'  => ['Cours complet — La chaudière gaz à ventouse', 'La synthèse, avec le schéma de principe complet.'],
+        'ce-lecon1' => ['Leçon 1 — Comment un chauffe-eau garde l\'eau chaude', 'La cuve, la résistance, le thermostat et l\'isolant.'],
+        'ce-lecon2' => ['Leçon 2 — L\'eau, la pression et le groupe de sécurité', 'Le groupe, le siphon, le réducteur, l\'anode et le calcaire.'],
+        'ce-lecon3' => ['Leçon 3 — L\'électricité, du tableau à la résistance', 'Les disjoncteurs, le contacteur, les heures creuses et le thermostat.'],
+        'ce-cours' => ['Cours complet — Le chauffe-eau électrique', 'La synthèse, avec le schéma complet et le schéma électrique.'],
+        'ce-entretien' => ['L\'entretien du chauffe-eau, étape par étape', 'Vider, ouvrir, détartrer, contrôler et remettre en service.'],
+        'ce-pannes' => ['22 pannes du chauffe-eau électrique', 'Pour chaque panne : la comprendre, puis la chercher pas à pas.'],
     ];
 }
 
@@ -51,9 +61,23 @@ function formation_rubriques(): array
         'chaudiere-fioul'    => ['Chaudière à fioul', 'Brûleur, gicleur, cuve', 'chaudiere', ['entretien'], false],
         'chaudiere-bois'     => ['Chaudière à bois', 'Bûches et bois déchiqueté', 'chaudiere', ['entretien'], false],
         'chaudiere-granules' => ['Chaudière à granulés', 'Silo, vis d\'alimentation, creuset', 'chaudiere', ['entretien'], false],
+        'chauffe-eau' => ['Chauffe-eau électrique', 'Ballon à accumulation, mural ou sur socle', 'plomberie', ['ce-lecon1', 'ce-lecon2', 'ce-lecon3', 'ce-cours', 'ce-entretien', 'ce-pannes'], true],
         'chaudiere-electrique' => ['Chaudière électrique', 'Résistances et régulation', 'chaudiere', [], false],
     ];
 }
+
+/** Appareil d'un cours, d'une pièce, d'une mesure ou d'un exercice : 'ce' (chauffe-eau électrique) ou '' (chaudière gaz). */
+function formation_appareil(string $cle): string { return str_starts_with($cle, 'ce-') ? 'ce' : ''; }
+
+/** Garde, dans une liste indexée par clé, ce qui concerne un appareil. */
+function formation_de(array $liste, string $app): array
+{
+    return array_filter($liste, static fn($k) => formation_appareil((string)$k) === $app, ARRAY_FILTER_USE_KEY);
+}
+
+/** Cours des pannes et case d'un appareil. */
+function formation_cours_pannes(string $app): string { return $app === 'ce' ? 'ce-pannes' : 'pannes'; }
+function formation_case(string $app): string { return $app === 'ce' ? 'chauffe-eau' : 'chaudiere-gaz'; }
 
 /** Sous-rubriques directes : identifiants. */
 function formation_enfants(string $r): array

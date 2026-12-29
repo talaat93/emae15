@@ -66,7 +66,7 @@ $css = '<link rel="stylesheet" href="'.e(asset_url('assets/css/formation.css')).
         'post'  => url_for('tech/formation.php'),
         'csrf'  => csrf_token(),
         'vues'  => formation_lectures((int)$tech['id'])[$cours]['vues'] ?? [],
-        'etiquettes' => formation_etiquettes(),
+        'etiquettes' => formation_etiquettes(formation_appareil($cours)),
         'exceptions' => formation_etiquettes_pages(),
         'codes' => $cours === 'pannes' ? array_keys(formation_pannes_codes()) : [],
         'codesUrl' => fv_url('v=codes&x='),
@@ -92,7 +92,7 @@ $css = '<link rel="stylesheet" href="'.e(asset_url('assets/css/formation.css')).
     <button type="button" id="fo-plein">Plein écran</button>
     <button type="button" id="fo-suiv" class="fo-suiv" aria-label="Page suivante">→</button>
   </div>
-  <div class="fo-suite"><a id="fo-codes" class="ta-btn" hidden>Codes défaut de cette panne</a><?php if ($cours === 'entretien'): ?><a class="ta-btn" href="<?= e(fv_url('v=entretien'.(isset(formation_rubriques()[(string)($_GET['r'] ?? '')]) ? '&r='.$_GET['r'] : ''))) ?>">Liste à cocher</a><?php endif; ?><a id="fo-quiz" class="ta-btn primary" hidden>Passer au quiz noté</a></div>
+  <div class="fo-suite"><a id="fo-codes" class="ta-btn" hidden>Codes défaut de cette panne</a><?php if ($cours === 'entretien' || $cours === 'ce-entretien'): ?><a class="ta-btn" href="<?= e($cours === 'ce-entretien' ? fv_outil('v=entretien', 'ce') : fv_url('v=entretien'.(isset(formation_rubriques()[(string)($_GET['r'] ?? '')]) ? '&r='.$_GET['r'] : ''))) ?>">Liste à cocher</a><?php endif; ?><a id="fo-quiz" class="ta-btn primary" hidden>Passer au quiz noté</a></div>
   <p class="fo-astuce" id="fo-astuce" hidden>Touchez une étiquette soulignée pour voir la vraie pièce.</p>
   <p class="fo-aide">Sur téléphone, touchez « Plein écran » et tenez l'appareil à l'horizontale. Touchez le bord droit ou gauche pour changer de page.</p>
   <nav class="fo-sommaire" aria-label="Sommaire">
@@ -103,7 +103,7 @@ $css = '<link rel="stylesheet" href="'.e(asset_url('assets/css/formation.css')).
   </nav>
 </main>
 <div class="fo-voile" id="fo-voile" hidden><div class="fo-fiche-pop" role="dialog" aria-modal="true" aria-labelledby="fo-piece-nom" tabindex="-1"><div class="fo-fiche-h"><h2 id="fo-piece-nom"></h2><button type="button" id="fo-voile-x" aria-label="Fermer la fiche">✕</button></div><div class="fo-fiche" id="fo-piece"></div></div></div>
-<?php foreach (formation_pieces() as $s => $p): ?><template id="piece-<?= e($s) ?>" data-nom="<?= e($p['nom']) ?>"><?= fv_piece($s) ?></template>
+<?php foreach (formation_de(formation_pieces(), formation_appareil($cours)) as $s => $p): ?><template id="piece-<?= e($s) ?>" data-nom="<?= e($p['nom']) ?>"><?= fv_piece($s) ?></template>
 <?php endforeach; ?>
 <script type="application/json" id="fo-cfg"><?= json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 <script src="<?= e(asset_url('assets/js/formation.js')) ?>?v=<?= (int)@filemtime(__DIR__.'/../assets/js/formation.js') ?>"></script>

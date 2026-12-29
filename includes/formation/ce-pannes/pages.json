@@ -1,0 +1,299 @@
+{
+ "pages": [
+  {
+   "id": "cover",
+   "titre": "22 pannes du chauffe-eau électrique",
+   "partie": "La méthode avant de chercher"
+  },
+  {
+   "id": "methode",
+   "titre": "Avant de chercher : cinq questions"
+  },
+  {
+   "id": "trier",
+   "titre": "Le bon réflexe : partir du symptôme"
+  },
+  {
+   "id": "p01",
+   "titre": "Un disjoncteur est tombé",
+   "partie": "Électricité et commande"
+  },
+  {
+   "id": "p01b",
+   "titre": "Un disjoncteur est tombé"
+  },
+  {
+   "id": "p01c",
+   "titre": "Un disjoncteur est tombé"
+  },
+  {
+   "id": "p02",
+   "titre": "Le contacteur ne colle plus"
+  },
+  {
+   "id": "p02b",
+   "titre": "Le contacteur ne colle plus"
+  },
+  {
+   "id": "p02c",
+   "titre": "Le contacteur ne colle plus"
+  },
+  {
+   "id": "p03",
+   "titre": "Le signal heures creuses n’arrive pas"
+  },
+  {
+   "id": "p03b",
+   "titre": "Le signal heures creuses n’arrive pas"
+  },
+  {
+   "id": "p03c",
+   "titre": "Le signal heures creuses n’arrive pas"
+  },
+  {
+   "id": "p04",
+   "titre": "La sécurité du thermostat a sauté",
+   "partie": "Résistance, thermostat et câblage"
+  },
+  {
+   "id": "p04b",
+   "titre": "La sécurité du thermostat a sauté"
+  },
+  {
+   "id": "p04c",
+   "titre": "La sécurité du thermostat a sauté"
+  },
+  {
+   "id": "p05",
+   "titre": "Le thermostat ne laisse plus passer"
+  },
+  {
+   "id": "p05b",
+   "titre": "Le thermostat ne laisse plus passer"
+  },
+  {
+   "id": "p05c",
+   "titre": "Le thermostat ne laisse plus passer"
+  },
+  {
+   "id": "p06",
+   "titre": "La résistance est coupée"
+  },
+  {
+   "id": "p06b",
+   "titre": "La résistance est coupée"
+  },
+  {
+   "id": "p06c",
+   "titre": "La résistance est coupée"
+  },
+  {
+   "id": "p07",
+   "titre": "La résistance fait sauter le différentiel"
+  },
+  {
+   "id": "p07b",
+   "titre": "La résistance fait sauter le différentiel"
+  },
+  {
+   "id": "p07c",
+   "titre": "La résistance fait sauter le différentiel"
+  },
+  {
+   "id": "p08",
+   "titre": "Un fil a chauffé au bornier"
+  },
+  {
+   "id": "p08b",
+   "titre": "Un fil a chauffé au bornier"
+  },
+  {
+   "id": "p08c",
+   "titre": "Un fil a chauffé au bornier"
+  },
+  {
+   "id": "p09",
+   "titre": "Le contacteur reste collé"
+  },
+  {
+   "id": "p09b",
+   "titre": "Le contacteur reste collé"
+  },
+  {
+   "id": "p09c",
+   "titre": "Le contacteur reste collé"
+  },
+  {
+   "id": "p10",
+   "titre": "La résistance est entartrée",
+   "partie": "Température de l’eau"
+  },
+  {
+   "id": "p10b",
+   "titre": "La résistance est entartrée"
+  },
+  {
+   "id": "p10c",
+   "titre": "La résistance est entartrée"
+  },
+  {
+   "id": "p11",
+   "titre": "Le thermostat est réglé trop bas"
+  },
+  {
+   "id": "p11b",
+   "titre": "Le thermostat est réglé trop bas"
+  },
+  {
+   "id": "p11c",
+   "titre": "Le thermostat est réglé trop bas"
+  },
+  {
+   "id": "p12",
+   "titre": "Il n’y a pas assez d’eau chaude"
+  },
+  {
+   "id": "p12b",
+   "titre": "Il n’y a pas assez d’eau chaude"
+  },
+  {
+   "id": "p12c",
+   "titre": "Il n’y a pas assez d’eau chaude"
+  },
+  {
+   "id": "p13",
+   "titre": "Un mitigeur mélange les deux eaux"
+  },
+  {
+   "id": "p13b",
+   "titre": "Un mitigeur mélange les deux eaux"
+  },
+  {
+   "id": "p13c",
+   "titre": "Un mitigeur mélange les deux eaux"
+  },
+  {
+   "id": "p14",
+   "titre": "L’eau est beaucoup trop chaude"
+  },
+  {
+   "id": "p14b",
+   "titre": "L’eau est beaucoup trop chaude"
+  },
+  {
+   "id": "p14c",
+   "titre": "L’eau est beaucoup trop chaude"
+  },
+  {
+   "id": "p15",
+   "titre": "Le groupe de sécurité coule sans arrêt",
+   "partie": "Fuites et pression"
+  },
+  {
+   "id": "p15b",
+   "titre": "Le groupe de sécurité coule sans arrêt"
+  },
+  {
+   "id": "p15c",
+   "titre": "Le groupe de sécurité coule sans arrêt"
+  },
+  {
+   "id": "p16",
+   "titre": "Le groupe de sécurité est bloqué"
+  },
+  {
+   "id": "p16b",
+   "titre": "Le groupe de sécurité est bloqué"
+  },
+  {
+   "id": "p16c",
+   "titre": "Le groupe de sécurité est bloqué"
+  },
+  {
+   "id": "p17",
+   "titre": "Le joint de bride fuit"
+  },
+  {
+   "id": "p17b",
+   "titre": "Le joint de bride fuit"
+  },
+  {
+   "id": "p17c",
+   "titre": "Le joint de bride fuit"
+  },
+  {
+   "id": "p18",
+   "titre": "La cuve est percée"
+  },
+  {
+   "id": "p18b",
+   "titre": "La cuve est percée"
+  },
+  {
+   "id": "p18c",
+   "titre": "La cuve est percée"
+  },
+  {
+   "id": "p19",
+   "titre": "Un raccord est corrodé"
+  },
+  {
+   "id": "p19b",
+   "titre": "Un raccord est corrodé"
+  },
+  {
+   "id": "p19c",
+   "titre": "Un raccord est corrodé"
+  },
+  {
+   "id": "p20",
+   "titre": "L’eau chaude coule faiblement",
+   "partie": "Débit, odeur et bruit"
+  },
+  {
+   "id": "p20b",
+   "titre": "L’eau chaude coule faiblement"
+  },
+  {
+   "id": "p20c",
+   "titre": "L’eau chaude coule faiblement"
+  },
+  {
+   "id": "p21",
+   "titre": "L’eau est rouille ou sent mauvais"
+  },
+  {
+   "id": "p21b",
+   "titre": "L’eau est rouille ou sent mauvais"
+  },
+  {
+   "id": "p21c",
+   "titre": "L’eau est rouille ou sent mauvais"
+  },
+  {
+   "id": "p22",
+   "titre": "Le chauffe-eau fait du bruit"
+  },
+  {
+   "id": "p22b",
+   "titre": "Le chauffe-eau fait du bruit"
+  },
+  {
+   "id": "p22c",
+   "titre": "Le chauffe-eau fait du bruit"
+  },
+  {
+   "id": "recap1",
+   "titre": "Récapitulatif : pannes 1 à 8",
+   "partie": "Pour réviser"
+  },
+  {
+   "id": "recap2",
+   "titre": "Récapitulatif : pannes 9 à 15"
+  },
+  {
+   "id": "recap3",
+   "titre": "Récapitulatif : pannes 16 à 22"
+  }
+ ]
+}
