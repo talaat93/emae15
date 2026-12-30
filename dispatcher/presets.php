@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-$pageTitle   = 'Gestion des presets';
+$pageTitle   = 'Listes prédéfinies';
 $listFilter  = ['items' => '.d-card-body form[style*="display:inline"]', 'groups' => '.d-card-body > div'];
 $dispSection = 'presets';
 require __DIR__.'/partials/header.php';
@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $cat   = trim((string)($_POST['category'] ?? ''));
         if ($type !== '' && $label !== '') {
             save_preset($type, $label, $cat);
-            flash('success', 'Preset ajouté.');
+            flash('success', 'Élément ajouté.');
         } else {
             flash('error', 'Type et libellé requis.');
         }
@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pid = (int)($_POST['preset_id'] ?? 0);
         if ($pid > 0) {
             delete_preset($pid);
-            flash('success', 'Preset supprimé.');
+            flash('success', 'Élément supprimé.');
         }
     }
     $tab = trim((string)($_POST['active_tab'] ?? 'intervention_type'));
@@ -46,14 +46,14 @@ $catsCfg    = intervention_category_config();
 <div class="d-topbar">
   <div style="display:flex;align-items:center;gap:.75rem;">
     <button class="d-menu-toggle" id="d-menu-toggle" aria-label="Menu">☰</button>
-    <div class="d-topbar-title">Gestion des presets</div>
+    <div><div class="d-topbar-title">Listes prédéfinies</div><div class="d-topbar-sub">Choix proposés dans les formulaires</div></div>
   </div>
 </div>
 
 <div class="d-content">
 
   <!-- Onglets -->
-  <div style="display:flex;gap:.5rem;margin-bottom:1.5rem;border-bottom:1px solid var(--d-border);padding-bottom:.75rem;flex-wrap:wrap;">
+  <div class="ps-tabs">
     <?php
     $tabs = [
         'intervention_type' => ['label'=>'Types d\'interventions', 'icon'=>''],
@@ -63,11 +63,7 @@ $catsCfg    = intervention_category_config();
     foreach (ref_types() as $rk => $rl) $tabs[$rk] = ['label' => $rl, 'icon' => ''];
     $tabs['appris'] = ['label' => 'Mots appris', 'icon' => ''];
     foreach ($tabs as $tk => $tv): ?>
-      <a href="?tab=<?= urlencode($tk) ?>"
-         class="d-btn <?= $activeTab === $tk ? 'd-btn--primary' : 'd-btn--ghost' ?> d-btn--sm"
-         style="text-decoration:none;">
-        <?= $tv['icon'] ?> <?= e($tv['label']) ?>
-      </a>
+      <a href="?tab=<?= urlencode($tk) ?>"<?= $activeTab === $tk ? ' class="on" aria-current="page"' : '' ?>><?= e($tv['label']) ?></a>
     <?php endforeach; ?>
   </div>
 
@@ -88,12 +84,12 @@ $catsCfg    = intervention_category_config();
     </div>
     <div class="d-card-body">
       <?php if (empty($items)): ?>
-        <p style="color:var(--d-t2);font-size:.88rem;">Aucun preset défini.</p>
+        <p style="color:var(--d-t2);font-size:.88rem;">Aucun élément pour l'instant.</p>
       <?php else: ?>
         <?php foreach ($grouped as $cat => $catItems): ?>
-          <?php $catLabel = $cat !== '' ? (($catsCfg[$cat]['icon'] ?? '') . ' ' . ($catsCfg[$cat]['label'] ?? ucfirst($cat))) : 'Général'; ?>
+          <?php $catLabel = $cat !== '' ? ($catsCfg[$cat]['label'] ?? ucfirst($cat)) : 'Général'; ?>
           <div style="margin-bottom:1.25rem;">
-            <div style="font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#F07B1D;margin-bottom:.5rem;"><?= e($catLabel) ?></div>
+            <div style="font-size:.8rem;font-weight:600;color:var(--d-t2);margin-bottom:.5rem;"><?= e($catLabel) ?></div>
             <div style="display:flex;flex-wrap:wrap;gap:.5rem;">
               <?php foreach ($catItems as $item): ?>
                 <form method="post" style="display:inline;">
@@ -101,9 +97,9 @@ $catsCfg    = intervention_category_config();
                   <input type="hidden" name="post_action"  value="delete">
                   <input type="hidden" name="preset_id"    value="<?= (int)$item['id'] ?>">
                   <input type="hidden" name="active_tab"   value="intervention_type">
-                  <span style="display:inline-flex;align-items:center;gap:.35rem;background:rgba(240,123,29,.1);border:1px solid rgba(240,123,29,.25);border-radius:20px;padding:.3rem .75rem;font-size:.83rem;color:var(--d-t1);">
+                  <span style="display:inline-flex;align-items:center;gap:.35rem;background:#ececf0;border:none;border-radius:99px;padding:.3rem .75rem;font-size:.83rem;color:var(--d-t1);">
                     <?= e($item['label']) ?>
-                    <button type="submit" onclick="return confirm('Supprimer ce preset ?')" style="background:none;border:none;color:var(--d-t2);cursor:pointer;padding:0;font-size:.75rem;line-height:1;" title="Supprimer">×</button>
+                    <button type="submit" onclick="return confirm('Supprimer cet élément ?')" style="background:none;border:none;color:var(--d-t2);cursor:pointer;padding:0;font-size:.75rem;line-height:1;" title="Supprimer">×</button>
                   </span>
                 </form>
               <?php endforeach; ?>
@@ -129,15 +125,15 @@ $catsCfg    = intervention_category_config();
           <div class="d-field">
             <label>Catégorie</label>
             <select name="category" class="d-input">
-              <option value="">— Général —</option>
+              <option value="">Général</option>
               <?php foreach ($catsCfg as $ck => $cv): ?>
-                <option value="<?= e($ck) ?>"><?= e($cv['icon'].' '.$cv['label']) ?></option>
+                <option value="<?= e($ck) ?>"><?= e($cv['label']) ?></option>
               <?php endforeach; ?>
             </select>
           </div>
           <div class="d-field">
-            <label>Libellé <span style="color:#ef4444">*</span></label>
-            <input type="text" name="label" class="d-input" placeholder="Ex: Remplacement contacteur" required>
+            <label>Libellé </label>
+            <input type="text" name="label" class="d-input" placeholder="Remplacement contacteur" required>
           </div>
         </div>
         <button type="submit" class="d-btn d-btn--primary d-btn--sm">Ajouter</button>
@@ -164,7 +160,7 @@ $catsCfg    = intervention_category_config();
       <?php else: ?>
         <?php foreach ($grouped as $cat => $catItems): ?>
           <div style="margin-bottom:1.25rem;">
-            <div style="font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--d-t2);margin-bottom:.5rem;"><?= e($cat !== '' ? ($catsCfg[$cat]['label'] ?? ucfirst($cat)) : 'Divers') ?> · <?= count($catItems) ?></div>
+            <div style="font-size:.8rem;font-weight:600;color:var(--d-t2);margin-bottom:.5rem;"><?= e($cat !== '' ? ($catsCfg[$cat]['label'] ?? ucfirst($cat)) : 'Divers') ?> · <?= count($catItems) ?></div>
             <div style="display:flex;flex-wrap:wrap;gap:.4rem;">
               <?php foreach ($catItems as $item): ?>
                 <form method="post" style="display:inline;">
@@ -204,8 +200,8 @@ $catsCfg    = intervention_category_config();
           </select>
         </div>
         <div class="d-field" style="margin-bottom:1rem;">
-          <label>Nom du matériau <span style="color:#ef4444">*</span></label>
-          <input type="text" name="label" class="d-input" placeholder="Ex: Câble H07V-K 2.5mm²" required>
+          <label>Nom du matériau </label>
+          <input type="text" name="label" class="d-input" placeholder="Câble H07V-K 2.5mm²" required>
         </div>
         <button type="submit" class="d-btn d-btn--primary d-btn--sm">Ajouter</button>
       </form>
@@ -256,8 +252,8 @@ $catsCfg    = intervention_category_config();
         <input type="hidden" name="category"    value="">
         <input type="hidden" name="active_tab"  value="photo_type">
         <div class="d-field" style="margin-bottom:1rem;">
-          <label>Libellé <span style="color:#ef4444">*</span></label>
-          <input type="text" name="label" class="d-input" placeholder="Ex: Photo avant intervention" required>
+          <label>Libellé </label>
+          <input type="text" name="label" class="d-input" placeholder="Photo avant intervention" required>
         </div>
         <button type="submit" class="d-btn d-btn--primary d-btn--sm">Ajouter</button>
       </form>
@@ -281,14 +277,14 @@ $catsCfg    = intervention_category_config();
       <?php if (!$items): ?><p style="color:var(--d-t2);font-size:.88rem;">Rien d'appris pour l'instant.</p><?php endif; ?>
       <?php foreach ($groupes as $gt => $gl): if (empty($byType[$gt])) continue; ?>
         <div style="margin-bottom:1.1rem;">
-          <div style="font-size:.75rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#F07B1D;margin-bottom:.45rem;"><?= e($gl) ?> · <?= count($byType[$gt]) ?></div>
+          <div style="font-size:.8rem;font-weight:600;color:var(--d-t2);margin-bottom:.45rem;"><?= e($gl) ?> · <?= count($byType[$gt]) ?></div>
           <div style="display:flex;flex-wrap:wrap;gap:.4rem;">
             <?php foreach ($byType[$gt] as $item): $cat = (string)($item['category'] ?? ''); ?>
               <form method="post" style="display:inline;">
                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>"><input type="hidden" name="post_action" value="delete">
                 <input type="hidden" name="preset_id" value="<?= (int)$item['id'] ?>"><input type="hidden" name="active_tab" value="appris">
                 <span style="display:inline-flex;align-items:center;gap:.35rem;background:var(--d-card-2);border:1px solid var(--d-border);border-radius:20px;padding:.25rem .7rem;font-size:.83rem;color:var(--d-t1);">
-                  <?= e($item['label']) ?><?php if ($cat !== ''): ?><span style="color:var(--d-t3);font-size:.75rem;"><?= e(str_contains($cat, '|') ? str_replace('|', ' — ', $cat) : $cat) ?></span><?php endif; ?>
+                  <?= e($item['label']) ?><?php if ($cat !== ''): ?><span style="color:var(--d-t3);font-size:.75rem;"><?= e(str_contains($cat, '|') ? str_replace('|', ' · ', $cat) : $cat) ?></span><?php endif; ?>
                   <span style="color:var(--d-t3);font-size:.72rem;" title="Utilisations">×<?= (int)($item['uses'] ?? 0) ?></span>
                   <button type="submit" onclick="return confirm('Retirer « <?= e(addslashes((string)$item['label'])) ?> » ?')" style="background:none;border:none;color:var(--d-t2);cursor:pointer;padding:0;font-size:.85rem;line-height:1;" title="Retirer">×</button>
                 </span>
@@ -310,8 +306,8 @@ $catsCfg    = intervention_category_config();
     $grouped = [];
     foreach ($items as $item) $grouped[(string)($item['category'] ?? '')][] = $item;
     $groupLabel = static function (string $c) use ($byMetier, $catsCfg): string {
-        // « chauffage|Chaudière » → « Chauffage — Chaudière ».
-        if (str_contains($c, '|')) { [$m, $rest] = explode('|', $c, 2); return (isset($catsCfg[$m]) ? $catsCfg[$m]['label'] : $m).' — '.$rest; }
+        // « chauffage|Chaudière » → « Chauffage · Chaudière ».
+        if (str_contains($c, '|')) { [$m, $rest] = explode('|', $c, 2); return (isset($catsCfg[$m]) ? $catsCfg[$m]['label'] : $m).' · '.$rest; }
         if ($byMetier) return $c !== '' ? ($catsCfg[$c]['label'] ?? ucfirst($c)) : 'Tous métiers';
         return $c;
     };
@@ -344,7 +340,7 @@ $catsCfg    = intervention_category_config();
       <?php if (!$items): ?><p style="color:var(--d-t2);font-size:.88rem;">Aucun élément.</p><?php endif; ?>
       <?php foreach ($grouped as $cat => $catItems): ?>
         <div style="margin-bottom:1.1rem;">
-          <div style="font-size:.75rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#F07B1D;margin-bottom:.45rem;"><?= e($groupLabel($cat)) ?> · <?= count($catItems) ?></div>
+          <div style="font-size:.8rem;font-weight:600;color:var(--d-t2);margin-bottom:.45rem;"><?= e($groupLabel($cat)) ?> · <?= count($catItems) ?></div>
           <div style="display:flex;flex-wrap:wrap;gap:.4rem;">
             <?php foreach ($catItems as $item): ?>
               <form method="post" style="display:inline;">
@@ -377,7 +373,7 @@ $catsCfg    = intervention_category_config();
             <?php if ($byMetier && $rt !== 'panne'): ?>
               <label>Métier</label>
               <select name="category" class="d-input">
-                <option value="">— Tous métiers —</option>
+                <option value="">Tous métiers</option>
                 <?php foreach ($catsCfg as $ck => $cv): ?><option value="<?= e($ck) ?>"><?= e($cv['label']) ?></option><?php endforeach; ?>
               </select>
             <?php else: ?>
@@ -388,14 +384,14 @@ $catsCfg    = intervention_category_config();
                   default    => ['Métier|famille', 'Ex. : chauffage|Chaudière'],
               };
               if ($rt === 'panne') $catSuggest = array_merge(array_keys($catsCfg), $catSuggest); ?>
-              <label><?= e($catLbl) ?> <span style="color:#ef4444">*</span></label>
+              <label><?= e($catLbl) ?> </label>
               <input type="text" name="category" class="d-input" list="ref-cats" required maxlength="120"
                      placeholder="<?= e($catPh) ?>">
               <datalist id="ref-cats"><?php foreach ($catSuggest as $cs): ?><option value="<?= e($cs) ?>"><?php endforeach; ?></datalist>
             <?php endif; ?>
           </div>
           <div class="d-field">
-            <label>Libellé <span style="color:#ef4444">*</span></label>
+            <label>Libellé </label>
             <input type="text" name="label" class="d-input" required maxlength="255">
           </div>
         </div>
@@ -408,4 +404,9 @@ $catsCfg    = intervention_category_config();
 
 </div><!-- /.d-content -->
 
+<style>
+.ps-tabs { display: flex; gap: .4rem; overflow-x: auto; margin-bottom: 1.2rem; scrollbar-width: none; } .ps-tabs::-webkit-scrollbar { display: none; }
+.ps-tabs a { padding: .38rem .85rem; border-radius: 99px; background: rgba(118,118,128,.12); color: var(--d-t1); font-size: .86rem; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.ps-tabs a.on { background: #1d1d1f; color: #fff; }
+</style>
 <?php require __DIR__.'/partials/footer.php'; ?>
