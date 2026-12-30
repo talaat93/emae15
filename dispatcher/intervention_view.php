@@ -451,6 +451,7 @@ function fmt_dur(int $mins): string {
             </div>
             <?php endif; ?>
             <?= fault_guide_card($iv, 'disp', url_for('dispatcher/fault_guide.php'), csrf_token()) ?>
+            <?= device_history_card($iv, 'disp') ?>
             <?php if (($clientPhotos = intervention_client_photos_html($iv)) !== ''): ?>
             <div class="d-info-row" style="flex-direction:column;gap:.35rem;">
               <span class="d-info-label">Photos envoyées par le client</span>

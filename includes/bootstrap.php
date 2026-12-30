@@ -40,6 +40,7 @@ require_once __DIR__ . '/pc_jobs.php';
 require_once __DIR__ . '/sav_seed.php';
 require_once __DIR__ . '/sav.php';
 require_once __DIR__ . '/fault_guide.php';
+require_once __DIR__ . '/device_history.php';
 require_once __DIR__ . '/invoicing.php';
 require_once __DIR__ . '/yousign.php';
 require_once __DIR__ . '/client360.php';

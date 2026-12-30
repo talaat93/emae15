@@ -17,6 +17,7 @@ function disp_notif_kinds(): array
         'refus'          => ['label' => 'Intervention refusée',   'color' => '#dc2626', 'urgent' => true],
         'aide'           => ['label' => 'Demande d\'aide',        'color' => '#dc2626', 'urgent' => true],
         'eta_depassee'   => ['label' => 'Fin estimée dépassée',   'color' => '#b45309', 'urgent' => false],
+        'depart_retard'  => ['label' => 'Technicien pas parti',   'color' => '#dc2626', 'urgent' => true],
         'rapport_rendu'  => ['label' => 'Rapport à valider',      'color' => '#16a34a', 'urgent' => false],
         'devis_reponse'  => ['label' => 'Devis : réponse client', 'color' => '#2563eb', 'urgent' => false],
         'paiement'       => ['label' => 'Paiement reçu',          'color' => '#0d9488', 'urgent' => false],
@@ -113,6 +114,70 @@ function disp_notif_check_eta(int $minutes = 30): int
         if (disp_notify('eta_depassee', 'Fin estimée dépassée — '.($r['ref'] ?? '#'.$r['id']),
             ($r['tech_name'] ?? 'Le technicien').' devait finir vers '.date('G\hi', $end).' (retard : '.$late.' min). Le planning suivant peut glisser.',
             'dispatcher/intervention_view.php?id='.(int)$r['id'], (int)$r['id'], 'eta-'.(int)$r['id'].'-'.$end)) $n++;
+    }
+    return $n;
+}
+
+
+/**
+ * Heure limite de départ : heure prévue − trajet − 5 min de marge. Trajet estimé depuis
+ * le point de départ du technicien (distance × 1,35 à 50 km/h, 10 min au moins ; 30 min
+ * si on ne sait pas d'où il part). Fonction pure.
+ * @return array{leave_by: int, travel: int}
+ */
+function depart_leave_by(int $scheduledTs, ?float $km): array
+{
+    $travel = $km === null ? 30 : max(10, (int)ceil($km * 1.35 / 50 * 60));
+    return ['leave_by' => $scheduledTs - ($travel + 5) * 60, 'travel' => $travel];
+}
+
+/**
+ * Point de départ du technicien pour l'intervention : celle où il est sur place, sinon la
+ * dernière terminée aujourd'hui, sinon sa base. [lat, lng, libellé] ou null.
+ */
+function depart_origin(int $techId, int $exceptIv): ?array
+{
+    try {
+        $r = db_fetch("SELECT latitude, longitude FROM interventions WHERE technician_id = ? AND id <> ? AND status = 'sur_place' ORDER BY tech_arrived_at DESC LIMIT 1", [$techId, $exceptIv]);
+        if ($r && geo_valid($r['latitude'], $r['longitude'])) return [(float)$r['latitude'], (float)$r['longitude'], 'l\'intervention en cours'];
+        $r = db_fetch("SELECT latitude, longitude FROM interventions WHERE technician_id = ? AND id <> ? AND tech_completed_at >= ? ORDER BY tech_completed_at DESC LIMIT 1", [$techId, $exceptIv, date('Y-m-d 00:00:00')]);
+        if ($r && geo_valid($r['latitude'], $r['longitude'])) return [(float)$r['latitude'], (float)$r['longitude'], 'la dernière intervention'];
+        $r = db_fetch('SELECT base_lat, base_lng FROM technicians WHERE id = ?', [$techId]);
+        if ($r && geo_valid($r['base_lat'] ?? null, $r['base_lng'] ?? null)) return [(float)$r['base_lat'], (float)$r['base_lng'], 'sa base'];
+    } catch (Throwable $e) {}
+    return null;
+}
+
+/**
+ * Techniciens pas encore partis alors qu'il ne leur reste que le temps du trajet : une alerte
+ * par intervention et par horaire (un changement d'heure peut en redéclencher une).
+ * Appelée à l'affichage des pages dispatcher et par les tâches automatiques.
+ */
+function disp_notif_check_departures(): int
+{
+    static $ran = false;
+    if ($ran) return 0;
+    $ran = true;
+    try {
+        $rows = db_fetch_all("SELECT i.id, i.ref, i.technician_id, i.scheduled_date, i.scheduled_time, i.latitude, i.longitude, t.name AS tech_name
+            FROM interventions i JOIN technicians t ON t.id = i.technician_id
+            WHERE i.status IN ('assigné', 'confirmé') AND i.scheduled_date = ? AND i.scheduled_time IS NOT NULL AND i.tech_started_at IS NULL LIMIT 100",
+            [date('Y-m-d')]);
+    } catch (Throwable $e) { return 0; }
+    $n = 0; $now = time();
+    foreach ($rows as $r) {
+        $sched = strtotime($r['scheduled_date'].' '.substr((string)$r['scheduled_time'], 0, 5));
+        if (!$sched || $now > $sched + 3 * 3600) continue;
+        $o = geo_valid($r['latitude'], $r['longitude']) ? depart_origin((int)$r['technician_id'], (int)$r['id']) : null;
+        $km = $o ? geo_km($o[0], $o[1], (float)$r['latitude'], (float)$r['longitude']) : null;
+        $d = depart_leave_by($sched, $km);
+        if ($now < $d['leave_by'] + 5 * 60) continue;   // 5 min de tolérance après l'heure limite
+        $late = $now > $sched;
+        $body = ($r['tech_name'] ?: 'Le technicien').' n\'a pas appuyé sur « Je pars » pour '.date('G\hi', $sched)
+              .' (trajet ≈ '.$d['travel'].' min'.($o ? ' depuis '.$o[2] : '').').'
+              .($late ? ' L\'heure prévue est dépassée : prévenez le client.' : ' Il risque d\'arriver en retard.');
+        if (disp_notify('depart_retard', 'Pas encore parti — '.($r['ref'] ?: '#'.$r['id']), $body,
+            'dispatcher/intervention_view.php?id='.(int)$r['id'], (int)$r['id'], 'depart-'.(int)$r['id'].'-'.$sched)) $n++;
     }
     return $n;
 }
