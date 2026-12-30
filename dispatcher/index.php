@@ -59,7 +59,128 @@ $span = max(60, $dayEnd - $dayStart);
 $nowMin = (int)date('G') * 60 + (int)date('i');
 
 $viewUrl = static fn(array $iv): string => url_for('dispatcher/intervention_view.php?id='.(int)$iv['id']);
+
+// ─── Accueil sur téléphone (application) ────────────────────
+$catCfg = intervention_category_config();
+try { $mQuotes = qual_pending_quotes(20); } catch (Throwable $e) { $mQuotes = []; }
+// En retard : date passée et travail de terrain pas encore fait.
+$fieldOpen = ['nouveau', 'a_assigner', 'confirmé', 'assigné', 'en_route', 'sur_place'];
+$mLate = array_values(array_filter(all_interventions(), static fn(array $iv) => !empty($iv['scheduled_date']) && (string)$iv['scheduled_date'] < $today && in_array($iv['status'] ?? '', $fieldOpen, true)));
+usort($mLate, static fn($a, $b) => strcmp((string)$b['scheduled_date'], (string)$a['scheduled_date']));
+$mToday = array_values(array_filter($todayIvs, static fn($iv) => ($iv['status'] ?? '') !== 'annulé'));
+usort($mToday, static fn($a, $b) => strcmp((string)($a['scheduled_time'] ?: '99'), (string)($b['scheduled_time'] ?: '99')));
+$mAgo = static function (string $dt): string {
+    $d = (int)floor((strtotime(date('Y-m-d')) - strtotime(substr($dt, 0, 10))) / 86400);
+    return $d <= 0 ? 'Reçue aujourd\'hui' : ($d === 1 ? 'Reçue hier' : 'En attente depuis '.$d.' jours');
+};
+$mHm = static fn(?string $t): string => $t ? str_replace(':', 'h', substr($t, 0, 5)) : 'Sans heure';
+$mIc = static fn(string $d): string => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$d.'</svg>';
 ?>
+<section class="m-home" aria-label="Accueil">
+  <header class="m-hero">
+    <div><div class="m-hero-t">EMAE · Dispatch</div><div class="m-hero-d"><?= e(fr_long_date($today)) ?></div></div>
+    <a class="m-hero-b" href="<?= e(url_for('dispatcher/notifications.php')) ?>" aria-label="Notifications<?= $notifCount ? ' : '.(int)$notifCount.' non lues' : '' ?>">
+      <?= $mIc('<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>') ?><?php if ($notifCount): ?><b><?= (int)$notifCount ?></b><?php endif; ?>
+    </a>
+  </header>
+  <a class="m-call" href="<?= e(url_for('dispatcher/qualify.php')) ?>"><?= $mIc('<path d="M15.5 3.5 20 8M20 3.5 15.5 8"/><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>') ?>Qualifier un nouvel appel</a>
+
+  <h2 class="m-h">À traiter en priorité</h2>
+  <div class="m-tiles">
+    <a class="m-tile c-orange" href="#m-demandes"><span class="m-n"><?= count($mQuotes) ?></span><span class="m-l">Clients à rappeler</span><?= $mIc('<path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>') ?></a>
+    <a class="m-tile c-blue" href="<?= e(url_for('dispatcher/interventions.php?status=a_assigner')) ?>"><span class="m-n"><?= count($toPlan) ?></span><span class="m-l">À planifier</span><?= $mIc('<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/>') ?></a>
+    <a class="m-tile c-red" href="#m-retard"><span class="m-n"><?= count($mLate) ?></span><span class="m-l">En retard</span><?= $mIc('<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/>') ?></a>
+    <a class="m-tile c-teal" href="<?= e(url_for('dispatcher/map.php')) ?>"><span class="m-n"><?= (int)$inProgress ?></span><span class="m-l">En cours</span><?= $mIc('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>') ?></a>
+  </div>
+
+  <div class="m-hrow"><h2 class="m-h">Suivi des interventions</h2><span>Aujourd'hui</span></div>
+  <div class="m-list">
+    <?php if (!$mToday): ?><div class="m-empty">Aucune intervention prévue aujourd'hui.</div><?php endif; ?>
+    <?php foreach ($mToday as $iv): $st = $statusCfg[$iv['status'] ?? ''] ?? ['label' => (string)($iv['status'] ?? ''), 'color' => '#8e8e93'];
+      $wait = ($iv['tech_response'] ?? '') === 'en_attente' && in_array($iv['status'] ?? '', ['assigné'], true); ?>
+      <a class="m-row" href="<?= e($viewUrl($iv)) ?>">
+        <span class="m-row-top"><b><?= e($mHm($iv['scheduled_time'] ?? null)) ?> · <?= e($catCfg[$iv['category'] ?? '']['label'] ?? 'Intervention') ?></b>
+          <span class="m-badge" style="--c:<?= e($wait ? '#F07B1D' : $st['color']) ?>"><?= e($wait ? 'À accepter' : $st['label']) ?></span></span>
+        <span class="m-row-n"><?= e(client_name($iv)) ?><?= !empty($iv['urgency']) ? ' <i class="m-urg">Urgent</i>' : '' ?></span>
+        <span class="m-row-m"><?= $mIc('<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>') ?><?= e(trim((string)($iv['client_city'] ?? '')) ?: 'Ville non renseignée') ?><?= !empty($iv['tech_name']) ? ' · '.e((string)$iv['tech_name']) : ' · <em>sans technicien</em>' ?></span>
+      </a>
+    <?php endforeach; ?>
+  </div>
+
+  <?php if ($mLate): ?>
+  <h2 class="m-h" id="m-retard">En retard</h2>
+  <div class="m-list">
+    <?php foreach (array_slice($mLate, 0, 15) as $iv): $st = $statusCfg[$iv['status'] ?? ''] ?? ['label' => '', 'color' => '#8e8e93']; ?>
+      <a class="m-row" href="<?= e($viewUrl($iv)) ?>">
+        <span class="m-row-top"><b><?= e(date('d/m', strtotime((string)$iv['scheduled_date']))) ?> · <?= e($catCfg[$iv['category'] ?? '']['label'] ?? 'Intervention') ?></b><span class="m-badge" style="--c:<?= e($st['color']) ?>"><?= e($st['label']) ?></span></span>
+        <span class="m-row-n"><?= e(client_name($iv)) ?></span>
+        <span class="m-row-m"><?= $mIc('<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>') ?><?= e(trim((string)($iv['client_city'] ?? '')) ?: 'Ville non renseignée') ?><?= !empty($iv['tech_name']) ? ' · '.e((string)$iv['tech_name']) : '' ?></span>
+      </a>
+    <?php endforeach; ?>
+  </div>
+  <?php endif; ?>
+
+  <h2 class="m-h" id="m-demandes">Demandes clients</h2>
+  <div class="m-list">
+    <?php if (!$mQuotes): ?><div class="m-empty">Aucune demande en attente.</div><?php endif; ?>
+    <?php foreach ($mQuotes as $q): $ti = in_array((string)($q['request_type'] ?? ''), ['rappel', 'devis', 'rdv', 'entretien'], true) ? quote_type_info((string)$q['request_type'])[4] : 'Demande';
+      $ago = $mAgo((string)$q['created_at']); $old = !str_starts_with($ago, 'Reçue'); $tel = preg_replace('/[^\d+]/', '', (string)($q['phone'] ?? '')); ?>
+      <div class="m-row m-req">
+        <span class="m-req-txt"><b class="m-row-n"><?= e((string)$q['full_name']) ?></b>
+          <span class="m-row-m"><?= e(trim((string)$q['service_type']) ?: 'Service non précisé') ?> · <?= e(trim((string)preg_replace('/^[^\p{L}]+/u', '', strip_tags((string)$ti)))) ?></span>
+          <span class="m-ago<?= $old ? ' old' : '' ?>"><?= e($ago) ?></span></span>
+        <?php if ($tel !== ''): ?><a class="m-ic-btn" href="tel:<?= e($tel) ?>" aria-label="Appeler <?= e((string)$q['full_name']) ?>"><?= $mIc('<path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>') ?></a><?php endif; ?>
+        <a class="m-q-btn" href="<?= e(url_for('dispatcher/qualify.php?quote='.(int)$q['id'])) ?>">Qualifier</a>
+      </div>
+    <?php endforeach; ?>
+  </div>
+</section>
+<style>
+/* Accueil de l'application sur téléphone (façon iPhone, clair ou sombre selon le téléphone). */
+.m-home { display: none; }
+@media (max-width: 768px) {
+  body.d-body:has(.m-home) .d-topbar, .dash-desktop { display: none !important; }
+  .m-home { display: block; --bg: #f2f2f7; --card: #fff; --t1: #1d1d1f; --t2: #6e6e73; --sep: #e5e5ea; --tile: #fff;
+    padding: calc(12px + env(safe-area-inset-top)) 16px 20px; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif; color: var(--t1); }
+  body.d-body:has(.m-home), body.d-body:has(.m-home) .d-main { background: var(--m-bg, #f2f2f7); }
+  .m-hero { display: flex; align-items: center; justify-content: space-between; background: #16243f; color: #fff; border-radius: 18px; padding: 16px 18px; }
+  .m-hero-t { font-size: 1.45rem; font-weight: 700; letter-spacing: -.02em; } .m-hero-d { font-size: .85rem; color: rgba(255,255,255,.72); margin-top: 2px; }
+  .m-hero-b { position: relative; color: #fff; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
+  .m-hero-b svg { width: 25px; height: 25px; }
+  .m-hero-b b { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; border-radius: 9px; background: #ff3b30; font-size: .66rem; line-height: 18px; text-align: center; padding: 0 4px; }
+  .m-call { display: flex; align-items: center; justify-content: center; gap: .55rem; margin: 12px 0 6px; padding: 15px; border-radius: 14px; background: #F07B1D;
+    color: #fff; font-weight: 600; font-size: 1.02rem; text-decoration: none; box-shadow: 0 6px 18px rgba(240,123,29,.3); }
+  .m-call svg { width: 22px; height: 22px; } .m-call:active { transform: scale(.985); }
+  .m-h { font-size: 1.18rem; font-weight: 700; letter-spacing: -.01em; margin: 22px 2px 10px; color: var(--t1); scroll-margin-top: 16px; }
+  .m-hrow { display: flex; align-items: baseline; justify-content: space-between; } .m-hrow span { color: var(--t2); font-size: .9rem; }
+  .m-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .m-tile { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 16px; background: var(--tile); text-decoration: none;
+    border: .5px solid var(--sep); }
+  .m-tile svg { position: absolute; top: 14px; right: 14px; width: 22px; height: 22px; }
+  .m-n { font-size: 2rem; font-weight: 700; line-height: 1.05; letter-spacing: -.02em; } .m-l { font-size: .9rem; color: var(--t1); }
+  .c-orange .m-n, .c-orange svg { color: #F07B1D; } .c-blue .m-n, .c-blue svg { color: #0a84ff; }
+  .c-red .m-n, .c-red svg { color: #ff3b30; } .c-teal .m-n, .c-teal svg { color: #30b0c7; }
+  .m-list { background: var(--card); border-radius: 16px; overflow: hidden; border: .5px solid var(--sep); }
+  .m-row { display: flex; flex-direction: column; gap: 4px; padding: 13px 15px; border-top: .5px solid var(--sep); text-decoration: none; color: var(--t1); }
+  .m-row:first-child { border-top: none; } a.m-row:active { background: var(--sep); }
+  .m-row-top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; } .m-row-top b { font-size: 1rem; font-weight: 600; }
+  .m-badge { font-size: .74rem; font-weight: 600; padding: .2rem .6rem; border-radius: 99px; color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); white-space: nowrap; }
+  .m-row-n { font-size: 1.02rem; font-weight: 600; } .m-urg { font-style: normal; font-size: .7rem; color: #ff3b30; font-weight: 700; margin-left: .3rem; }
+  .m-row-m { display: flex; align-items: center; gap: .3rem; font-size: .85rem; color: var(--t2); } .m-row-m svg { width: 15px; height: 15px; flex-shrink: 0; }
+  .m-row-m em { font-style: normal; color: #F07B1D; }
+  .m-req { flex-direction: row; align-items: center; gap: .6rem; } .m-req-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .m-ago { font-size: .82rem; color: #F07B1D; } .m-ago.old { color: #ff3b30; }
+  .m-ic-btn { width: 40px; height: 40px; border-radius: 12px; border: .5px solid var(--sep); display: flex; align-items: center; justify-content: center; color: #F07B1D; flex-shrink: 0; }
+  .m-ic-btn svg { width: 20px; height: 20px; }
+  .m-q-btn { padding: .6rem .9rem; border-radius: 12px; background: #F07B1D; color: #fff; font-weight: 600; font-size: .9rem; text-decoration: none; flex-shrink: 0; }
+  .m-empty { padding: 16px; color: var(--t2); font-size: .9rem; }
+}
+@media (max-width: 768px) and (prefers-color-scheme: dark) {
+  .m-home { --bg: #000; --card: #1c1c1e; --t1: #f5f5f7; --t2: #98989d; --sep: #38383a; --tile: #1c1c1e; }
+  body.d-body:has(.m-home), body.d-body:has(.m-home) .d-main { --m-bg: #000; background: #000; color-scheme: dark; }
+  .m-hero { background: #1c2b4a; }
+}
+</style>
 <style>
 .dash-kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-bottom:1.25rem; }
 .dash-alert { display:flex; gap:.6rem; flex-wrap:wrap; margin-bottom:1.25rem; }
@@ -109,7 +230,7 @@ $viewUrl = static fn(array $iv): string => url_for('dispatcher/intervention_view
 @media (max-width:768px) { .dash-kpis { grid-template-columns:repeat(2,1fr); } }
 </style>
 
-<div class="d-topbar">
+<div class="d-topbar dash-desktop">
   <div>
     <button class="d-menu-toggle" id="d-menu-toggle" aria-label="Menu">☰</button>
     <div>
@@ -124,7 +245,7 @@ $viewUrl = static fn(array $iv): string => url_for('dispatcher/intervention_view
   </div>
 </div>
 
-<div class="d-content">
+<div class="d-content dash-desktop">
 
   <div class="dash-kpis">
     <a class="kpi-card orange" href="#a-planifier">

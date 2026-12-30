@@ -213,6 +213,57 @@ $lfAttr = $lf ? ' data-filtre'.(is_array($lf) && !empty($lf['items']) ? ' data-f
     <a class="user-out" href="<?= e(url_for('dispatcher/logout.php')) ?>" title="Déconnexion" aria-label="Déconnexion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></a>
   </div>
 </aside>
+<?php
+// ── Application sur téléphone : barre d'onglets en bas (façon iPhone) et feuille « Plus ». ──
+$mIco = static fn(string $d): string => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$d.'</svg>';
+$mTabs = [
+    ['index.php', 'dashboard', 'Accueil', '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', 0],
+    ['qualify.php', 'qualify', 'Demandes', '<path d="M4 13h4l2 3h4l2-3h4"/><path d="M5.5 5h13L21 13v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5z"/>', $waitingCount],
+    ['calendar.php', 'calendar', 'Planning', '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/>', 0],
+    ['techniciens.php', 'techniciens', 'Équipe', '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5.5 6.5-5.5s5.7 2.1 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.6.8 2.7 2.6 3 5.2"/>', 0],
+];
+$mMore = [
+    ['interventions.php', 'Interventions', '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>'],
+    ['intervention_new.php', 'Saisie manuelle', '<path d="M12 5v14M5 12h14"/>'],
+    ['notifications.php', 'Notifications'.($notifCount ? ' ('.$notifCount.')' : ''), '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>'],
+    ['map.php', 'Carte', '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>'],
+    ['clients.php', 'Clients', '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.3-6 8-6s7 2 8 6"/>'],
+    ['tasks.php', 'Tâches'.($tasksBadge ? ' ('.$tasksBadge.')' : ''), '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/>'],
+    ['factures.php', 'Factures', '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>'],
+    ['tarifs.php', 'Tarifs', '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>'],
+    ['sav.php', 'Fiches SAV', '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>'],
+    ['presets.php', 'Listes prédéfinies', '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 4.6V4.5a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'],
+    ['settings.php', 'Réglages', '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>'],
+];
+if (dispatcher_can_finance($disp)) array_splice($mMore, 7, 0, [['finances.php', 'Finances', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>']]);
+?>
+<nav class="m-tabbar" aria-label="Navigation principale">
+  <?php foreach ($mTabs as [$mf, $ms, $ml, $mi, $mb]): $on = disp_is_active([$mf], $ms) !== ''; ?>
+    <a class="m-tab<?= $on ? ' on' : '' ?>" href="<?= e(url_for('dispatcher/'.$mf)) ?>"<?= $on ? ' aria-current="page"' : '' ?>>
+      <span class="m-tab-ico"><?= $mIco($mi) ?><?php if ($mb): ?><b class="m-tab-badge"><?= (int)$mb ?></b><?php endif; ?></span><span class="m-tab-l"><?= e($ml) ?></span>
+    </a>
+  <?php endforeach; ?>
+  <button type="button" class="m-tab" onclick="document.getElementById('m-more').hidden = false;" aria-haspopup="dialog">
+    <span class="m-tab-ico"><?= $mIco('<path d="M4 7h16M4 12h16M4 17h16"/>') ?><?php if ($notifCount): ?><b class="m-tab-badge"><?= (int)$notifCount ?></b><?php endif; ?></span><span class="m-tab-l">Plus</span>
+  </button>
+</nav>
+<div class="m-more" id="m-more" hidden role="dialog" aria-label="Plus" onclick="if (event.target === this) this.hidden = true;">
+  <div class="m-sheet">
+    <div class="m-sheet-grab" aria-hidden="true"></div>
+    <div class="m-sheet-user"><span class="m-av"><?= e(mb_strtoupper(mb_substr((string)($disp['name'] ?? '?'), 0, 1, 'UTF-8'), 'UTF-8')) ?></span><span><b><?= e((string)($disp['name'] ?? '')) ?></b><small>Dispatcher</small></span>
+      <button type="button" class="m-sheet-x" onclick="document.getElementById('m-more').hidden = true;" aria-label="Fermer">✕</button></div>
+    <div class="m-group">
+      <?php foreach ($mMore as [$mf, $ml, $mi]): ?>
+        <a href="<?= e(url_for('dispatcher/'.$mf)) ?>"><span class="m-gi"><?= $mIco($mi) ?></span><span><?= e($ml) ?></span><span class="m-chev" aria-hidden="true">›</span></a>
+      <?php endforeach; ?>
+    </div>
+    <div class="m-group">
+      <a href="#" onclick="document.getElementById('m-more').hidden = true; if (window.daShowInstall) daShowInstall(); return false;"><span class="m-gi"><?= $mIco('<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/>') ?></span><span>Installer l'application</span><span class="m-chev" aria-hidden="true">›</span></a>
+      <a href="<?= e(url_for('')) ?>" target="_blank" rel="noopener"><span class="m-gi"><?= $mIco('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>') ?></span><span>Voir le site</span><span class="m-chev" aria-hidden="true">›</span></a>
+      <a href="<?= e(url_for('dispatcher/logout.php')) ?>" class="m-danger"><span class="m-gi"><?= $mIco('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>') ?></span><span>Déconnexion</span></a>
+    </div>
+  </div>
+</div>
 <!-- MAIN -->
 <div class="d-main">
 <?php if($m=flash('success')):?><div class="d-flash d-flash--success" style="margin:1rem 1.75rem 0;"><?=e($m)?></div><?php endif;?>
