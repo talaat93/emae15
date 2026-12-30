@@ -154,7 +154,7 @@ function settings_secret_field(string $name, string $label, string $placeholder,
 }
 ?>
 <div class="d-topbar">
-  <div>
+  <div style="display:flex;align-items:center;gap:.75rem;">
     <button class="d-menu-toggle" id="d-menu-toggle" aria-label="Menu">☰</button>
     <div>
       <div class="d-topbar-title">Réglages</div>
@@ -164,11 +164,16 @@ function settings_secret_field(string $name, string $label, string $placeholder,
 </div>
 
 <div class="d-content">
-  <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1.1rem;">
+  <nav class="st-tabs" aria-label="Rubriques">
     <?php foreach ($tabs as $k => $l): ?>
-      <a href="?tab=<?= e($k) ?>" class="d-btn d-btn--sm <?= $k === $tab ? 'd-btn--primary' : '' ?>"><?= e($l) ?></a>
+      <a href="?tab=<?= e($k) ?>"<?= $k === $tab ? ' class="on" aria-current="page"' : '' ?>><?= e($l) ?></a>
     <?php endforeach; ?>
-  </div>
+  </nav>
+  <style>
+  .st-tabs { display: flex; gap: .4rem; overflow-x: auto; margin-bottom: 1.1rem; scrollbar-width: none; } .st-tabs::-webkit-scrollbar { display: none; }
+  .st-tabs a { padding: .38rem .85rem; border-radius: 99px; background: rgba(118,118,128,.12); color: var(--d-t1); font-size: .86rem; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .st-tabs a.on { background: #1d1d1f; color: #fff; }
+  </style>
 
 <?php if ($tab === 'notifications'): ?>
   <?php if (!$smsReady): ?>
