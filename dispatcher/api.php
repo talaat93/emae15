@@ -176,6 +176,11 @@ try {
             echo json_encode(cpost_search(mb_substr((string)($_GET['q'] ?? ''), 0, 60)), JSON_UNESCAPED_UNICODE);
             break;
 
+        // ── Recherche partout : clients, interventions, demandes ─
+        case 'recherche':
+            echo json_encode(recherche_globale(mb_substr((string)($_GET['q'] ?? ''), 0, 80)), JSON_UNESCAPED_UNICODE);
+            break;
+
         // ── Saisie intelligente : types de voie, rues, prénoms, noms, mots appris ─
         case 'saisie':
             header('Cache-Control: private, max-age=300');

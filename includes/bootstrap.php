@@ -29,6 +29,7 @@ require_once __DIR__ . '/referentiel.php';
 require_once __DIR__ . '/nouvelle_intervention.php';
 require_once __DIR__ . '/codes_postaux.php';
 require_once __DIR__ . '/saisie.php';
+require_once __DIR__ . '/recherche.php';
 require_once __DIR__ . '/team.php';
 require_once __DIR__ . '/correction.php';
 require_once __DIR__ . '/disp_notify.php';
