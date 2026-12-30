@@ -5,12 +5,13 @@ declare(strict_types=1);
  * l'onglet SAV de leur application. Chaque valeur garde sa source (notice et page).
  */
 $pageTitle   = 'Fiches SAV';
-$listFilter  = ['items' => '.sav-row', 'groups' => '.none'];
+$listFilter  = ['items' => '.sv-row', 'groups' => '.none'];
 $dispSection = 'sav';
 require __DIR__.'/partials/header.php';
 
 $slug = (string)($_GET['f'] ?? '');
 $isNew = isset($_GET['nouvelle']);
+$isAppris = isset($_GET['appris']);   // codes défaut appris sur le terrain (includes/fault_learned.php)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     // Codes appris sur le terrain : masquer (ou réafficher) un retour faux.
@@ -31,24 +32,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $fiche = $slug !== '' ? sav_get($slug) : null;
 ?>
 <div class="d-topbar">
-  <div>
+  <div style="display:flex;align-items:center;gap:.75rem;min-width:0;">
     <button class="d-menu-toggle" id="d-menu-toggle" aria-label="Menu">☰</button>
+    <?php if ($fiche || $isNew || $isAppris): ?><a class="sv-back" href="<?= e(url_for('dispatcher/sav.php')) ?>"><span aria-hidden="true">‹</span> Fiches</a><?php endif; ?>
     <div>
-      <div class="d-topbar-title">Fiches SAV</div>
-      <div class="d-topbar-sub">Notices, pressions de gaz, combustion, codes défaut — vues par les techniciens dans leur onglet SAV</div>
+      <div class="d-topbar-title"><?= $isAppris ? 'Codes appris' : ($fiche || $isNew ? ($fiche ? 'Modifier la fiche' : 'Nouvelle fiche') : 'Fiches SAV') ?></div>
+      <div class="d-topbar-sub">Réglages et codes défaut vus par les techniciens</div>
     </div>
   </div>
   <div class="d-topbar-actions">
-    <?php if ($fiche || $isNew || isset($_GET['appris'])): ?><a class="d-btn d-btn--sm" href="<?= e(url_for('dispatcher/sav.php')) ?>">← Toutes les fiches</a><?php endif; ?>
-    <a class="d-btn d-btn--sm" href="<?= e(url_for('dispatcher/sav.php?appris=1')) ?>">Codes appris</a>
-    <a class="d-btn d-btn--primary d-btn--sm" href="<?= e(url_for('dispatcher/sav.php?nouvelle=1')) ?>">+ Nouvelle fiche</a>
+    <?php if (!$isAppris): ?><a class="d-btn d-btn--sm" href="<?= e(url_for('dispatcher/sav.php?appris=1')) ?>">Codes appris</a><?php endif; ?>
+    <?php if (!$isNew): ?><a class="d-btn d-btn--primary d-btn--sm" href="<?= e(url_for('dispatcher/sav.php?nouvelle=1')) ?>">Nouvelle fiche</a><?php endif; ?>
   </div>
 </div>
 <div class="d-content">
-  <?php if ($m = flash('success')): ?><div class="d-flash"><?= e($m) ?></div><?php endif; ?>
-  <?php if ($m = flash('error')): ?><div class="d-flash" style="background:#fef2f2;border-color:#fecaca;color:#991b1b;"><?= e($m) ?></div><?php endif; ?>
 
-<?php if (isset($_GET['appris'])):
+<?php if ($isAppris):
   fault_learned_table();
   try {
       $learned = db_fetch_all('SELECT f.*, i.ref, i.tech_diagnostic, i.tech_report, t.name AS tech_name FROM fault_learned f
@@ -88,8 +87,8 @@ $fiche = $slug !== '' ? sav_get($slug) : null;
       <div class="d-grid-2">
         <div class="d-field"><label for="f-cat">Type d'appareil</label><input id="f-cat" name="categorie" value="<?= $v('categorie') ?>" placeholder="Chaudière gaz, Pompe à chaleur air/eau…"></div>
         <div class="d-field"><label for="f-st">État</label><select id="f-st" name="statut"><option value="complete" <?= ($fiche['statut'] ?? '') !== 'a_completer' ? 'selected' : '' ?>>Complète</option><option value="a_completer" <?= ($fiche['statut'] ?? '') === 'a_completer' ? 'selected' : '' ?>>À compléter</option></select></div>
-        <div class="d-field"><label for="f-ma">Marque *</label><input id="f-ma" name="marque" required value="<?= $v('marque') ?>"></div>
-        <div class="d-field"><label for="f-mo">Modèle *</label><input id="f-mo" name="modele" required value="<?= $v('modele') ?>"></div>
+        <div class="d-field"><label for="f-ma">Marque</label><input id="f-ma" name="marque" required value="<?= $v('marque') ?>"></div>
+        <div class="d-field"><label for="f-mo">Modèle</label><input id="f-mo" name="modele" required value="<?= $v('modele') ?>"></div>
       </div>
       <div class="d-field"><label for="f-mods">Modèles couverts</label><input id="f-mods" name="modeles" value="<?= e($c['modeles']) ?>"></div>
       <div class="d-grid-2">
@@ -100,9 +99,9 @@ $fiche = $slug !== '' ? sav_get($slug) : null;
         <div style="font-size:.78rem;color:var(--d-t2);margin-bottom:.3rem;">Une ligne par valeur : <code>libellé | valeur | page</code>. Une ligne qui commence par <code>##</code> crée un bloc (ex. <code>## Gaz</code>).</div>
         <textarea id="f-sec" name="sections" rows="16" style="font-family:ui-monospace,monospace;font-size:.82rem;"><?= e(sav_sections_text($c['sections'])) ?></textarea></div>
       <div class="d-grid-2">
-        <div class="d-field"><label for="f-codes">Codes défaut <span style="font-weight:400;color:var(--d-t2);">— <code>code | signification | page</code></span></label>
+        <div class="d-field"><label for="f-codes">Codes défaut <span style="font-weight:400;color:var(--d-t2);">: <code>code | signification | page</code></span></label>
           <textarea id="f-codes" name="codes" rows="10" style="font-family:ui-monospace,monospace;font-size:.82rem;"><?= e(sav_rows_text($c['codes'])) ?></textarea></div>
-        <div class="d-field"><label for="f-ent">Notice d'entretien, une étape par ligne <span style="font-weight:400;color:var(--d-t2);">— <code>étape | page</code></span></label>
+        <div class="d-field"><label for="f-ent">Notice d'entretien, une étape par ligne <span style="font-weight:400;color:var(--d-t2);">: <code>étape | page</code></span></label>
           <textarea id="f-ent" name="entretien" rows="10" style="font-family:ui-monospace,monospace;font-size:.82rem;"><?= e(sav_rows_text($c['entretien'])) ?></textarea></div>
       </div>
       <div class="d-grid-2">
@@ -110,28 +109,35 @@ $fiche = $slug !== '' ? sav_get($slug) : null;
         <div class="d-field"><label for="f-ents">Sécurité avant l'entretien</label><textarea id="f-ents" name="entretien_securite" rows="2"><?= e($c['entretien_securite']) ?></textarea></div>
       </div>
       <div class="d-field"><label for="f-rq">À savoir</label><textarea id="f-rq" name="remarque" rows="2"><?= e($c['remarque']) ?></textarea></div>
-      <div style="font-size:.8rem;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:.6rem .8rem;margin-bottom:.8rem;">N'écrivez que des valeurs lues dans la notice du fabricant, avec la page. Les techniciens s'en servent pour régler le gaz et la combustion.</div>
+      <div style="font-size:.84rem;color:#b25000;background:#fff4e5;border-radius:10px;padding:.6rem .8rem;margin-bottom:.8rem;">N'écrivez que des valeurs lues dans la notice du fabricant, avec la page. Les techniciens s'en servent pour régler le gaz et la combustion.</div>
       <button type="submit" class="d-btn d-btn--primary">Enregistrer la fiche</button>
     </div>
   </form>
 <?php else:
   $fiches = sav_all(); ?>
-  <div class="d-card">
-    <table class="d-table">
-      <thead><tr><th>Appareil</th><th>Type</th><th>État</th><th>Source</th></tr></thead>
-      <tbody>
-      <?php foreach ($fiches as $f): ?>
-        <tr class="sav-row" style="cursor:pointer;" onclick="location.href='<?= e(url_for('dispatcher/sav.php?f='.rawurlencode((string)$f['slug']))) ?>'">
-          <td><a href="<?= e(url_for('dispatcher/sav.php?f='.rawurlencode((string)$f['slug']))) ?>" style="font-weight:600;"><?= e(sav_nom($f)) ?></a></td>
-          <td><?= e((string)$f['categorie']) ?></td>
-          <td><?= $f['statut'] === 'a_completer' ? '<span style="color:#b45309;font-weight:600;">À compléter</span>' : '<span style="color:var(--d-success);font-weight:600;">Complète</span>' ?></td>
-          <td style="font-size:.8rem;color:var(--d-t2);max-width:420px;"><?= e(mb_strimwidth((string)$f['source_titre'], 0, 110, '…')) ?></td>
-        </tr>
-      <?php endforeach; ?>
-      <?php if (!$fiches): ?><tr><td colspan="4" class="d-empty">Aucune fiche.</td></tr><?php endif; ?>
-      </tbody>
-    </table>
+  <div class="sv-list">
+    <?php foreach ($fiches as $f): $todo = $f['statut'] === 'a_completer'; ?>
+      <a class="sv-row" href="<?= e(url_for('dispatcher/sav.php?f='.rawurlencode((string)$f['slug']))) ?>">
+        <span class="sv-n"><b><?= e(sav_nom($f)) ?></b><small><?= e((string)$f['categorie']) ?></small></span>
+        <span class="sv-src"><?= e(mb_strimwidth((string)$f['source_titre'], 0, 90, '…')) ?></span>
+        <span class="sv-st<?= $todo ? ' todo' : '' ?>"><i></i><?= $todo ? 'À compléter' : 'Complète' ?></span>
+        <span class="sv-chev" aria-hidden="true">›</span>
+      </a>
+    <?php endforeach; ?>
+    <?php if (!$fiches): ?><div class="sv-empty">Aucune fiche.</div><?php endif; ?>
   </div>
 <?php endif; ?>
 </div>
+<style>
+.sv-back { color: #0066cc; text-decoration: none; font-size: .95rem; font-weight: 500; white-space: nowrap; } .sv-back span { font-size: 1.3rem; line-height: 0; vertical-align: -.08em; }
+.sv-list { background: var(--d-card); border-radius: 14px; overflow: hidden; max-width: 1100px; }
+.sv-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.6fr) auto 12px; gap: 1rem; align-items: center; padding: .7rem 1.1rem; border-top: .5px solid var(--d-border); color: var(--d-t1); text-decoration: none; font-size: .88rem; }
+.sv-row:first-child { border-top: none; } .sv-row:hover { background: var(--d-card-2); }
+.sv-n { min-width: 0; } .sv-n b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sv-n small { font-size: .78rem; color: var(--d-t2); }
+.sv-src { font-size: .8rem; color: var(--d-t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.sv-st { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; font-size: .84rem; } .sv-st i { width: 8px; height: 8px; border-radius: 50%; background: #248a3d; } .sv-st.todo i { background: #ff9500; }
+.sv-chev { color: #c7c7cc; font-size: 1.2rem; line-height: 1; }
+.sv-empty { padding: 2rem; text-align: center; color: var(--d-t2); }
+@media (max-width: 768px) { .sv-row { grid-template-columns: minmax(0, 1fr) auto 12px; padding: .7rem .9rem; } .sv-src { display: none; } }
+</style>
 <?php require __DIR__.'/partials/footer.php'; ?>

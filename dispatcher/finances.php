@@ -7,7 +7,6 @@ declare(strict_types=1);
  * envoyée d'ici : le bouton ouvre la facture, où le dispatcher relit puis envoie.
  */
 $pageTitle   = 'Finances';
-$listFilter  = true;
 $dispSection = 'finances';
 require __DIR__.'/partials/header.php';
 require_finance_access($disp);
@@ -38,7 +37,7 @@ $moisLong = ['01' => 'janvier', '02' => 'février', '03' => 'mars', '04' => 'avr
 $csrf = csrf_token();
 ?>
 <div class="d-topbar">
-  <div>
+  <div style="display:flex;align-items:center;gap:.75rem;">
     <button class="d-menu-toggle" id="d-menu-toggle" aria-label="Menu">☰</button>
     <div>
       <div class="d-topbar-title">Finances</div>
@@ -50,7 +49,7 @@ $csrf = csrf_token();
   <div class="d-topbar-actions">
     <form method="post" onsubmit="this.querySelector('button').textContent='Synchronisation…';">
       <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>"><input type="hidden" name="action" value="sync">
-      <button type="submit" class="d-btn d-btn--sm">Synchroniser maintenant</button>
+      <button type="submit" class="d-btn d-btn--sm">Synchroniser</button>
     </form>
   </div>
 </div>
@@ -101,7 +100,7 @@ $csrf = csrf_token();
             <div class="fin-row-v"><?= e(money_fr($b['amount'])) ?></div>
           </div>
         <?php endforeach; ?>
-        <p class="fin-note">Plus une facture est ancienne, plus le risque de ne jamais être payé augmente : traitez d'abord la ligne du bas.</p>
+        <p class="fin-note">Traitez d'abord les plus anciennes : ce sont les plus difficiles à recouvrer.</p>
       </div>
     </section>
 
@@ -109,7 +108,7 @@ $csrf = csrf_token();
     <section class="d-card">
       <div class="d-card-head"><div class="d-card-title">Relances à faire (<?= count($todo) ?>)</div><span class="fin-muted">sans relance depuis 7 jours</span></div>
       <?php if (!$todo): ?>
-        <div class="d-card-body fin-muted">Aucune relance à faire : toutes les factures en retard ont été relancées il y a moins de 7 jours.</div>
+        <div class="d-card-body fin-muted">Aucune relance à faire pour l'instant.</div>
       <?php else: ?>
       <div style="overflow-x:auto;">
         <table class="d-table fin-table">
@@ -121,14 +120,14 @@ $csrf = csrf_token();
               <td class="nowrap"><?= e((string)($t['number'] ?: '—')) ?></td>
               <td class="r nowrap"><?= (int)$t['days_late'] ?> j</td>
               <td class="r nowrap"><?= e(money_fr((float)$t['due'])) ?></td>
-              <td class="nowrap"><?= ['', 'Rappel (n° 1)', 'Relance n° 2', 'Dernière (n° 3)'][$t['suggested_level']] ?><?= $t['last_reminder'] ? '<div class="fin-muted" style="font-size:.74rem;">dernière le '.e(date('d/m', strtotime((string)$t['last_reminder']))).'</div>' : '' ?></td>
+              <td class="nowrap"><?= ['', 'Premier rappel', 'Deuxième relance', 'Dernière relance'][$t['suggested_level']] ?><?= $t['last_reminder'] ? '<div class="fin-muted" style="font-size:.74rem;">dernière le '.e(date('d/m', strtotime((string)$t['last_reminder']))).'</div>' : '' ?></td>
               <td class="r"><a class="d-btn d-btn--sm d-btn--primary" href="<?= e(url_for('dispatcher/factures.php?id='.(int)$t['id'].'#relance')) ?>">Préparer</a></td>
             </tr>
           <?php endforeach; ?>
           </tbody>
         </table>
       </div>
-      <?php if (count($todo) > 15): ?><div class="d-card-body fin-muted" style="padding-top:.5rem;">… et <?= count($todo) - 15 ?> autre(s) : voir Factures → En retard.</div><?php endif; ?>
+      <?php if (count($todo) > 15): ?><div class="d-card-body" style="padding-top:.5rem;"><a class="fin-more" href="<?= e(url_for('dispatcher/factures.php?status=retard')) ?>">Voir les <?= count($todo) - 15 ?> autres</a></div><?php endif; ?>
       <?php endif; ?>
     </section>
   </div>
@@ -147,7 +146,7 @@ $csrf = csrf_token();
         </div>
         <div class="fin-cols">
           <?php foreach ($monthly as $m): [$y, $mm] = explode('-', $m['month']); ?>
-            <div class="fin-col" tabindex="0" data-tip="<?= e(ucfirst($moisLong[$mm]).' '.$y.' — facturé '.money_fr($m['billed']).' · encaissé '.money_fr($m['paid'])) ?>">
+            <div class="fin-col" tabindex="0" data-tip="<?= e(ucfirst($moisLong[$mm]).' '.$y.' : facturé '.money_fr($m['billed']).', encaissé '.money_fr($m['paid'])) ?>">
               <div class="fin-bars">
                 <i style="height:<?= round($m['billed'] / $top * 100, 2) ?>%;background:var(--fin-s1)"></i>
                 <i style="height:<?= round($m['paid'] / $top * 100, 2) ?>%;background:var(--fin-s2)"></i>
@@ -230,16 +229,16 @@ function fin_nice_step(float $max): float
 .fin { --fin-s1: #2a78d6; --fin-s2: #eb6834; --fin-grid: #e6e9ef; }
 .fin-muted { color: var(--d-t2); font-size: .8rem; }
 .fin-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .8rem; margin-bottom: .6rem; }
-.fin-kpi { background: var(--d-card); border: 1px solid var(--d-border); border-radius: var(--d-radius, 10px); padding: .9rem 1rem; text-decoration: none; color: inherit; display: block; }
-a.fin-kpi:hover { border-color: var(--d-border-2); }
-.fin-kpi-l { font-size: .8rem; color: var(--d-t2); font-weight: 600; }
-.fin-kpi-v { font-size: 1.55rem; font-weight: 800; color: var(--d-t1); margin: .15rem 0; font-variant-numeric: tabular-nums; }
+.fin-kpi { background: var(--d-card); border-radius: 14px; padding: .9rem 1.1rem; text-decoration: none; color: inherit; display: block; }
+a.fin-kpi:hover { background: var(--d-card-2); }
+.fin-kpi-l { font-size: .8rem; color: var(--d-t2); font-weight: 500; }
+.fin-kpi-v { font-size: 1.5rem; font-weight: 600; letter-spacing: -.01em; color: var(--d-t1); margin: .15rem 0; font-variant-numeric: tabular-nums; }
 .fin-kpi-s { font-size: .76rem; color: var(--d-t3); }
-.fin-kpi.is-alert { border-left: 4px solid #b91c1c; }
-.fin-kpi.is-alert .fin-kpi-l::before { content: '⚠ '; color: #b91c1c; }
+.fin-kpi.is-alert .fin-kpi-v { color: #d70015; }
 .fin-sub { font-size: .86rem; color: var(--d-t1); margin: 0 0 1.1rem; }
 .fin-sub span { color: var(--d-t3); }
-.fin-sub a { font-weight: 700; color: #c2410c; }
+.fin-sub a { font-weight: 600; color: #b25000; }
+.fin-more { color: #0066cc; text-decoration: none; font-size: .86rem; font-weight: 500; }
 .fin-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 1rem; margin-bottom: 1rem; align-items: start; }
 @media (max-width: 1000px) { .fin-grid { grid-template-columns: 1fr; } }
 .fin-row { display: grid; grid-template-columns: minmax(110px, 1.1fr) 2fr minmax(90px, auto); gap: .6rem; align-items: center; padding: .3rem 0; font-size: .86rem; }
@@ -267,7 +266,7 @@ a.fin-kpi:hover { border-color: var(--d-border-2); }
 .fin-xlabel { position: absolute; bottom: -1.4rem; left: 0; right: 0; text-align: center; font-size: .72rem; color: var(--d-t3); }
 .fin-col[data-tip]:hover::after, .fin-col[data-tip]:focus-visible::after {
   content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
-  background: #16243f; color: #fff; font-size: .76rem; padding: .4rem .6rem; border-radius: 6px; white-space: nowrap; z-index: 5; pointer-events: none;
+  background: #1d1d1f; color: #fff; font-size: .76rem; padding: .4rem .6rem; border-radius: 8px; white-space: nowrap; z-index: 5; pointer-events: none;
 }
 /* Infobulle gardée dans la carte : calée à gauche sur les premiers mois, à droite sur les derniers. */
 .fin-col:nth-child(-n+3)[data-tip]:hover::after, .fin-col:nth-child(-n+3)[data-tip]:focus-visible::after { left: 0; transform: none; }
@@ -280,6 +279,21 @@ a.fin-kpi:hover { border-color: var(--d-border-2); }
   .fin-col:nth-child(odd) .fin-xlabel { visibility: hidden; }   /* un mois sur deux : sinon les noms se chevauchent */
   .fin-row { grid-template-columns: 1fr 1fr; }
   .fin-row-bar { grid-column: 1 / -1; order: 3; }
+}
+@media (max-width: 768px) {
+  .fin-kpis { grid-template-columns: 1fr 1fr; gap: .6rem; } .fin-kpi { padding: .75rem .85rem; } .fin-kpi-v { font-size: 1.15rem; } .fin-kpi-s { display: none; }
+}
+@media (max-width: 768px) and (prefers-color-scheme: dark) {
+  body.d-body:has(.fin) .fin > .d-flash { background: rgba(10,132,255,.16) !important; border-color: transparent !important; color: #8ec5ff !important; }
+  body.d-body:has(.fin) { --d-card: #1c1c1e; --d-card-2: #2c2c2e; --d-border: #38383a; --d-border-2: #48484a; --d-t1: #f5f5f7; --d-t2: #98989d; --d-t3: #8e8e93; }
+  .fin { --fin-s1: #338ced; --fin-s2: #e8703a; --fin-grid: #38383a; }
+  body.d-body:has(.fin), body.d-body:has(.fin) .d-main { background: #000; color-scheme: dark; }
+  body.d-body:has(.fin) .d-topbar { background: rgba(0,0,0,.8); border-bottom-color: #38383a; }
+  body.d-body:has(.fin) .d-btn:not(.d-btn--primary) { background: #2c2c2e; color: #f5f5f7; border-color: #3a3a3c; }
+  body.d-body:has(.fin) .rg-tb { background: #1c1c1e !important; color: #f5f5f7 !important; }
+  body.d-body:has(.fin) .m-tabbar { background: rgba(22,22,24,.92); border-top-color: rgba(255,255,255,.12); } body.d-body:has(.fin) .m-tab { color: #8e8e93; } body.d-body:has(.fin) .m-tab.on { color: #F5933B; }
+  .fin-kpi.is-alert .fin-kpi-v { color: #ff6961; } .fin-sub a { color: #ff9f0a; } .fin-more { color: #2997ff; }
+  .fin .d-table a { color: #2997ff; }
 }
 </style>
 <?php require __DIR__.'/partials/footer.php'; ?>
