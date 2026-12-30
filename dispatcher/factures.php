@@ -5,7 +5,6 @@ declare(strict_types=1);
  * « Valider et envoyer », paiement, relances rédigées par Claude.
  */
 $pageTitle   = 'Factures';
-$listFilter  = true;
 $dispSection = 'factures';
 require __DIR__.'/partials/header.php';
 
@@ -140,7 +139,7 @@ if (!$invId && ($_GET['vue'] ?? '') === 'pennylane') {
     return;
 }
 
-/* ═════════════ Liste ═════════════ */
+/* ═════════════ Liste (livraison 46 : vues en pastilles, liste claire) ═════════════ */
 if (!$invId) {
     $f = ['status' => (string)($_GET['status'] ?? ''), 'q' => trim((string)($_GET['q'] ?? '')), 'from' => (string)($_GET['from'] ?? ''), 'to' => (string)($_GET['to'] ?? '')];
     $where = ['1=1']; $params = [];
@@ -164,55 +163,136 @@ if (!$invId) {
             SUM(CASE WHEN status = 'payee' AND paid_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01') THEN total_ttc ELSE 0 END) AS encaisse
             FROM invoices");
     } catch (Throwable $e) { $rows = []; $k = []; }
+    $fLink = static function (array $set) use ($f): string {
+        $q = array_filter(array_merge($f, $set), static fn($v) => $v !== '' && $v !== null);
+        return url_for('dispatcher/factures.php').($q ? '?'.http_build_query($q) : '');
+    };
+    $vues = ['' => 'Toutes', 'brouillon' => 'À valider', 'impayees' => 'Impayées', 'retard' => 'En retard', 'payee' => 'Payées'];
+    $nbDates = ($f['from'] !== '' || $f['to'] !== '') ? 1 : 0;
+    $autre = $f['status'] !== '' && !isset($vues[$f['status']]);
+    $nb = count($rows);
     ?>
 <div class="d-topbar">
-  <div>
+  <div style="display:flex;align-items:center;gap:.75rem;">
     <button class="d-menu-toggle" id="d-menu-toggle" aria-label="Menu">☰</button>
-    <div><div class="d-topbar-title">Factures</div><div class="d-topbar-sub">Aucune facture ne part sans votre validation</div></div>
+    <div><div class="d-topbar-title">Factures</div><div class="d-topbar-sub"><?= $nb ?> facture<?= $nb > 1 ? 's' : '' ?><?= $nb >= 300 ? ' (300 plus récentes)' : '' ?></div></div>
   </div>
-  <div class="d-topbar-actions"><a class="d-btn d-btn--sm" href="<?= e(url_for('dispatcher/factures.php?vue=pennylane')) ?>">Pennylane en direct</a></div>
+  <div class="d-topbar-actions"><a class="d-btn d-btn--sm fl-pl" href="<?= e(url_for('dispatcher/factures.php?vue=pennylane')) ?>">Pennylane en direct</a></div>
 </div>
-<div class="d-content">
-  <div class="dash-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.8rem;margin-bottom:1rem;">
-    <a class="d-card" style="padding:.9rem 1rem;text-decoration:none;" href="?status=brouillon"><div style="font-size:1.5rem;font-weight:800;color:#c2410c;"><?= (int)($k['a_valider'] ?? 0) ?></div><div style="color:var(--d-t2);font-size:.85rem;">À valider</div></a>
-    <a class="d-card" style="padding:.9rem 1rem;text-decoration:none;" href="?status=impayees"><div style="font-size:1.5rem;font-weight:800;color:#1d4ed8;"><?= e(money_fr((float)($k['impaye'] ?? 0))) ?></div><div style="color:var(--d-t2);font-size:.85rem;">Impayés</div></a>
-    <a class="d-card" style="padding:.9rem 1rem;text-decoration:none;" href="?status=retard"><div style="font-size:1.5rem;font-weight:800;color:#b91c1c;"><?= (int)($k['retard'] ?? 0) ?></div><div style="color:var(--d-t2);font-size:.85rem;">En retard</div></a>
-    <div class="d-card" style="padding:.9rem 1rem;"><div style="font-size:1.5rem;font-weight:800;color:#15803d;"><?= e(money_fr((float)($k['encaisse'] ?? 0))) ?></div><div style="color:var(--d-t2);font-size:.85rem;">Encaissé ce mois</div></div>
+<div class="d-content fl">
+  <div class="fl-sum">
+    <a href="<?= e($fLink(['status' => 'brouillon'])) ?>"><b><?= (int)($k['a_valider'] ?? 0) ?></b><span>à valider</span></a>
+    <a href="<?= e($fLink(['status' => 'impayees'])) ?>"><b><?= e(money_fr((float)($k['impaye'] ?? 0))) ?></b><span>impayés</span></a>
+    <a href="<?= e($fLink(['status' => 'retard'])) ?>"<?= (int)($k['retard'] ?? 0) > 0 ? ' class="red"' : '' ?>><b><?= (int)($k['retard'] ?? 0) ?></b><span>en retard</span></a>
+    <div><b><?= e(money_fr((float)($k['encaisse'] ?? 0))) ?></b><span>encaissé ce mois</span></div>
   </div>
-  <form class="d-card" method="get" style="padding:.8rem 1rem;display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:1rem;">
-    <div class="d-field" style="margin:0;flex:2;min-width:180px;"><label for="q">Recherche</label><input id="q" name="q" value="<?= e($f['q']) ?>" placeholder="N° de facture, client, référence"></div>
-    <div class="d-field" style="margin:0;min-width:150px;"><label for="st">Statut</label>
-      <select id="st" name="status"><option value="">Tous</option>
-        <?php foreach ($stCfg as $sk => $sc): ?><option value="<?= e($sk) ?>" <?= $f['status'] === $sk ? 'selected' : '' ?>><?= e($sc['label']) ?></option><?php endforeach; ?>
-        <option value="impayees" <?= $f['status'] === 'impayees' ? 'selected' : '' ?>>Impayées</option>
-        <option value="retard" <?= $f['status'] === 'retard' ? 'selected' : '' ?>>En retard</option>
-      </select></div>
-    <div class="d-field" style="margin:0;"><label for="from">Du</label><input id="from" type="date" name="from" value="<?= e($f['from']) ?>"></div>
-    <div class="d-field" style="margin:0;"><label for="to">Au</label><input id="to" type="date" name="to" value="<?= e($f['to']) ?>"></div>
-    <button class="d-btn d-btn--primary" type="submit">Filtrer</button>
-    <?php if (array_filter($f)): ?><a class="d-btn d-btn--ghost" href="<?= e(url_for('dispatcher/factures.php')) ?>">Effacer</a><?php endif; ?>
+
+  <form method="get" class="fl-bar" role="search">
+    <?php foreach (['status', 'from', 'to'] as $hk): if ($f[$hk] !== ''): ?><input type="hidden" name="<?= $hk ?>" value="<?= e($f[$hk]) ?>"><?php endif; endforeach; ?>
+    <label class="fl-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" name="q" value="<?= e($f['q']) ?>" placeholder="N° de facture, client, référence" aria-label="Rechercher une facture" enterkeyhint="search" autocomplete="off">
+    </label>
+    <button type="button" class="fl-fbtn<?= $nbDates || $autre ? ' on' : '' ?>" aria-expanded="false" aria-controls="fl-panel" onclick="var p=document.getElementById('fl-panel');p.hidden=!p.hidden;this.setAttribute('aria-expanded',String(!p.hidden));">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="fl-fl">Filtres</span>
+    </button>
   </form>
-  <div class="d-card" style="overflow-x:auto;">
-    <table class="d-table">
-      <thead><tr><th>Date</th><th>N°</th><th>Client</th><th>Objet</th><th style="text-align:right;">TTC</th><th style="text-align:right;">Reste dû</th><th>Statut</th><th></th></tr></thead>
-      <tbody>
-      <?php if (!$rows): ?><tr><td colspan="8" style="text-align:center;color:var(--d-t3);padding:1.5rem;">Aucune facture.</td></tr><?php endif; ?>
-      <?php foreach ($rows as $r): ?>
-        <tr>
-          <td style="white-space:nowrap;"><?= e(date('d/m/Y', strtotime((string)($r['issue_date'] ?: $r['created_at'])))) ?></td>
-          <td style="white-space:nowrap;font-weight:600;"><?= e((string)($r['number'] ?: '—')) ?></td>
-          <td><?= e(trim(($r['lastname'] ?? '').' '.($r['firstname'] ?? '')) ?: '—') ?></td>
-          <td style="font-size:.84rem;color:var(--d-t2);"><?= e(mb_strimwidth((string)$r['label'], 0, 70, '…')) ?></td>
-          <td style="text-align:right;white-space:nowrap;"><?= e(money_fr((float)$r['total_ttc'])) ?></td>
-          <td style="text-align:right;white-space:nowrap;"><?= in_array($r['status'], ['envoyee', 'validee'], true) ? e(money_fr((float)($r['remaining_ttc'] ?? $r['total_ttc']))) : '' ?></td>
-          <td><?= invoice_badge($r) ?></td>
-          <td><a class="d-btn d-btn--sm <?= $r['status'] === 'brouillon' ? 'd-btn--primary' : '' ?>" href="<?= e(url_for('dispatcher/factures.php?id='.(int)$r['id'])) ?>"><?= $r['status'] === 'brouillon' ? 'Valider' : 'Voir' ?></a></td>
-        </tr>
-      <?php endforeach; ?>
-      </tbody>
-    </table>
+  <form method="get" class="fl-panel" id="fl-panel" hidden>
+    <?php if ($f['q'] !== ''): ?><input type="hidden" name="q" value="<?= e($f['q']) ?>"><?php endif; ?>
+    <label><span>Statut</span><select name="status"><option value="">Tous</option>
+      <?php foreach ($stCfg as $sk => $sc): ?><option value="<?= e($sk) ?>" <?= $f['status'] === $sk ? 'selected' : '' ?>><?= e($sc['label']) ?></option><?php endforeach; ?>
+      <option value="impayees" <?= $f['status'] === 'impayees' ? 'selected' : '' ?>>Impayées</option>
+      <option value="retard" <?= $f['status'] === 'retard' ? 'selected' : '' ?>>En retard</option></select></label>
+    <label><span>Du</span><input type="date" name="from" value="<?= e($f['from']) ?>"></label>
+    <label><span>Au</span><input type="date" name="to" value="<?= e($f['to']) ?>"></label>
+    <div class="fl-panel-b"><a class="d-btn d-btn--sm" href="<?= e($fLink(['status' => '', 'from' => '', 'to' => ''])) ?>">Effacer</a><button class="d-btn d-btn--primary d-btn--sm" type="submit">Appliquer</button></div>
+  </form>
+
+  <nav class="fl-vues" aria-label="Vues">
+    <?php foreach ($vues as $vk => $vl): ?><a href="<?= e($fLink(['status' => $vk])) ?>"<?= $f['status'] === $vk ? ' class="on" aria-current="true"' : '' ?>><?= e($vl) ?></a><?php endforeach; ?>
+    <?php if ($autre): ?><a class="on" aria-current="true" href="<?= e($fLink(['status' => ''])) ?>"><?= e($stCfg[$f['status']]['label'] ?? $f['status']) ?> ✕</a><?php endif; ?>
+    <?php if ($nbDates): ?><a class="fl-chip" href="<?= e($fLink(['from' => '', 'to' => ''])) ?>" aria-label="Retirer les dates"><?= e(trim(($f['from'] ? 'Du '.date('d/m/Y', strtotime($f['from'])) : '').($f['to'] ? ' au '.date('d/m/Y', strtotime($f['to'])) : ''))) ?> ✕</a><?php endif; ?>
+  </nav>
+
+  <div class="fl-list">
+    <?php if (!$rows): ?><div class="fl-empty"><b>Aucune facture</b><?= array_filter($f) ? '<span>Essayez une autre recherche ou retirez un filtre.</span>' : '' ?></div><?php else: ?>
+    <div class="fl-head" aria-hidden="true"><span>Client</span><span>Facture</span><span class="r">TTC</span><span class="r">Reste dû</span><span>Statut</span></div>
+    <?php endif; ?>
+    <?php foreach ($rows as $r):
+      $late = invoice_is_late($r);
+      $sc = $late ? ['label' => 'En retard · '.invoice_days_late($r).' j', 'color' => '#d70015'] : ($stCfg[$r['status']] ?? ['label' => (string)$r['status'], 'color' => '#8e8e93']);
+      $open = in_array($r['status'], ['envoyee', 'validee'], true);
+      $reste = $open ? (float)($r['remaining_ttc'] ?? $r['total_ttc']) : 0.0;
+    ?>
+    <a class="fl-row" href="<?= e(url_for('dispatcher/factures.php?id='.(int)$r['id'])) ?>">
+      <span class="fl-c"><b><?= e(trim(($r['lastname'] ?? '').' '.($r['firstname'] ?? '')) ?: 'Client non lié') ?></b><small><?= e(mb_strimwidth((string)$r['label'], 0, 70, '…')) ?></small></span>
+      <span class="fl-n"><b><?= e((string)($r['number'] ?: 'Brouillon')) ?></b><small><?= e(date('d/m/Y', strtotime((string)($r['issue_date'] ?: $r['created_at'])))) ?></small></span>
+      <span class="fl-a"><?= e(money_fr((float)$r['total_ttc'])) ?></span>
+      <span class="fl-d<?= $reste > 0 ? ' due' : '' ?>"><?= $reste > 0 ? e(money_fr($reste)) : '' ?></span>
+      <span class="fl-s"><i style="background:<?= e($sc['color']) ?>"></i><?= e($sc['label']) ?></span>
+      <span class="fl-chev" aria-hidden="true">›</span>
+    </a>
+    <?php endforeach; ?>
   </div>
 </div>
+<style>
+.fl { --l-card: #fff; --l-t1: #1d1d1f; --l-t2: #6e6e73; --l-t3: #86868b; --l-sep: #e8e8ed; --l-fill: rgba(118,118,128,.12); --l-hover: #f5f5f7; --l-in: #fff; --l-inb: #d2d2d7; max-width: 1200px; }
+.fl-sum { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--l-card); border-radius: 14px; margin-bottom: 1rem; overflow: hidden; }
+.fl-sum > * { padding: .85rem 1.1rem; text-decoration: none; color: var(--l-t1); border-left: .5px solid var(--l-sep); }
+.fl-sum > :first-child { border-left: none; } .fl-sum a:hover { background: var(--l-hover); }
+.fl-sum b { display: block; font-size: 1.35rem; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; } .fl-sum span { font-size: .8rem; color: var(--l-t2); }
+.fl-sum .red b { color: #d70015; }
+.fl-bar { display: flex; gap: .6rem; margin-bottom: .8rem; }
+.fl-search { flex: 1; display: flex; align-items: center; gap: .45rem; background: var(--l-fill); border-radius: 10px; padding: 0 .7rem; color: var(--l-t3); min-width: 0; }
+.fl-search svg { width: 16px; height: 16px; flex-shrink: 0; }
+.fl-search input { flex: 1; min-width: 0; border: none; background: none; outline: none; font: inherit; font-size: .95rem; color: var(--l-t1); padding: .55rem 0; }
+.fl-search:focus-within { box-shadow: 0 0 0 3px rgba(0,113,227,.25); }
+.fl-fbtn { display: inline-flex; align-items: center; gap: .4rem; border: none; border-radius: 10px; background: var(--l-fill); color: var(--l-t1); font: inherit; font-size: .9rem; font-weight: 500; padding: 0 .85rem; cursor: pointer; }
+.fl-fbtn svg { width: 16px; height: 16px; } .fl-fbtn.on { background: #1d1d1f; color: #fff; }
+.fl-panel { background: var(--l-card); border-radius: 14px; padding: .9rem 1rem; margin-bottom: .8rem; display: grid; grid-template-columns: 1.3fr 1fr 1fr auto; gap: .7rem; align-items: end; }
+.fl-panel[hidden] { display: none; }
+.fl-panel label { display: flex; flex-direction: column; gap: .3rem; font-size: .78rem; font-weight: 500; color: var(--l-t2); min-width: 0; }
+.fl-panel select, .fl-panel input { border: .5px solid var(--l-inb); border-radius: 10px; padding: .5rem .6rem; font: inherit; font-size: .9rem; background: var(--l-in); color: var(--l-t1); min-width: 0; }
+.fl-panel-b { display: flex; gap: .5rem; }
+.fl-vues { display: flex; gap: .4rem; overflow-x: auto; margin-bottom: .8rem; scrollbar-width: none; } .fl-vues::-webkit-scrollbar { display: none; }
+.fl-vues a { padding: .38rem .8rem; border-radius: 99px; background: var(--l-fill); color: var(--l-t1); font-size: .86rem; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.fl-vues a.on { background: #1d1d1f; color: #fff; } .fl-vues a.fl-chip { background: rgba(0,113,227,.1); color: #0060c0; }
+.fl-list { background: var(--l-card); border-radius: 14px; overflow: hidden; }
+.fl-head, .fl-row { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.1fr) minmax(0, .8fr) minmax(0, .8fr) minmax(0, 1.2fr) 12px; gap: 1rem; align-items: center; padding: .7rem 1.1rem; }
+.fl-head { font-size: .76rem; font-weight: 600; color: var(--l-t2); border-bottom: .5px solid #d2d2d7; padding-top: .6rem; padding-bottom: .55rem; } .fl-head .r { text-align: right; }
+.fl-row { color: var(--l-t1); text-decoration: none; font-size: .88rem; border-top: .5px solid var(--l-sep); }
+.fl-head + .fl-row { border-top: none; }
+.fl-row:hover { background: var(--l-hover); } .fl-row:focus-visible { outline: 2px solid #0071e3; outline-offset: -2px; }
+.fl-row > span { min-width: 0; }
+.fl-c b, .fl-n b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .fl-n b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.fl-c small, .fl-n small { display: block; font-size: .78rem; color: var(--l-t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fl-a, .fl-d { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; } .fl-d.due { color: #d70015; font-weight: 500; }
+.fl-s { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; overflow: hidden; } .fl-s i { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.fl-chev { color: #c7c7cc; font-size: 1.2rem; line-height: 1; justify-self: end; }
+.fl-empty { padding: 2.5rem 1rem; text-align: center; color: var(--l-t2); display: flex; flex-direction: column; gap: .3rem; } .fl-empty b { color: var(--l-t1); font-size: 1rem; } .fl-empty span { font-size: .88rem; }
+@media (max-width: 768px) {
+  .fl-pl { display: none; } .fl-fl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .fl-fbtn { padding: 0 .75rem; }
+  .fl-sum { grid-template-columns: 1fr 1fr; } .fl-sum > :nth-child(3) { border-left: none; } .fl-sum > :nth-child(n+3) { border-top: .5px solid var(--l-sep); }
+  .fl-sum b { font-size: 1.15rem; }
+  .fl-panel { grid-template-columns: 1fr 1fr; } .fl-panel label:first-child, .fl-panel-b { grid-column: 1 / -1; } .fl-panel-b { justify-content: flex-end; }
+  .fl-head { display: none; }
+  .fl-row { grid-template-columns: minmax(0, 1fr) auto 12px; grid-template-areas: "c a chev" "n d chev" "s s chev"; gap: .1rem .6rem; padding: .7rem .9rem; }
+  .fl-c { grid-area: c; } .fl-c small { display: none; } .fl-a { grid-area: a; font-weight: 600; }
+  .fl-n { grid-area: n; display: flex; gap: .4rem; } .fl-n b, .fl-n small { display: inline; font-size: .8rem; color: var(--l-t2); font-weight: 400; }
+  .fl-d { grid-area: d; font-size: .8rem; } .fl-d.due::before { content: 'reste '; color: var(--l-t2); font-weight: 400; }
+  .fl-s { grid-area: s; font-size: .82rem; } .fl-chev { grid-area: chev; align-self: center; }
+}
+@media (max-width: 768px) and (prefers-color-scheme: dark) {
+  .fl { --l-card: #1c1c1e; --l-t1: #f5f5f7; --l-t2: #98989d; --l-t3: #8e8e93; --l-sep: #38383a; --l-fill: rgba(118,118,128,.24); --l-hover: #2c2c2e; --l-in: #2c2c2e; --l-inb: #3a3a3c; }
+  body.d-body:has(.fl), body.d-body:has(.fl) .d-main { background: #000; color-scheme: dark; }
+  body.d-body:has(.fl) .d-topbar { background: rgba(0,0,0,.8); border-bottom-color: #38383a; } body.d-body:has(.fl) .d-topbar-title { color: #f5f5f7; } body.d-body:has(.fl) .d-topbar-sub { color: #98989d; }
+  body.d-body:has(.fl) .rg-tb { background: #1c1c1e !important; color: #f5f5f7 !important; }
+  body.d-body:has(.fl) .m-tabbar { background: rgba(22,22,24,.92); border-top-color: rgba(255,255,255,.12); } body.d-body:has(.fl) .m-tab { color: #8e8e93; } body.d-body:has(.fl) .m-tab.on { color: #F5933B; }
+  .fl-vues a.on, .fl-fbtn.on { background: #f5f5f7; color: #1d1d1f; } .fl-vues a.fl-chip { background: rgba(10,132,255,.2); color: #64b0ff; }
+  .fl .d-btn:not(.d-btn--primary) { background: #2c2c2e; color: #f5f5f7; border-color: #3a3a3c; }
+  .fl-chev { color: #48484a; } .fl-d.due, .fl-sum .red b { color: #ff6961; }
+}
+</style>
 <?php
     require __DIR__.'/partials/footer.php';
     return;
@@ -232,16 +312,16 @@ $draftRem = $_SESSION['reminder_draft_'.$invId] ?? null;
 $photos = $iv ? intervention_photo_paths($iv) : [];
 ?>
 <div class="d-topbar">
-  <div>
+  <div style="display:flex;align-items:center;gap:.75rem;min-width:0;">
     <button class="d-menu-toggle" id="d-menu-toggle" aria-label="Menu">☰</button>
-    <div>
-      <div class="d-topbar-title"><?= $isDraft ? 'Valider la facture' : 'Facture '.e((string)$inv['number']) ?> <?= invoice_badge($inv) ?></div>
-      <div class="d-topbar-sub"><?= e(trim(($client['lastname'] ?? '').' '.($client['firstname'] ?? ''))) ?><?= $iv ? ' · '.e((string)$iv['ref']) : '' ?></div>
+    <a class="fac-back" href="<?= e(url_for('dispatcher/factures.php')) ?>"><span aria-hidden="true">‹</span> Factures</a>
+    <div style="min-width:0;">
+      <div class="d-topbar-title"><?= $isDraft ? 'Facture à valider' : 'Facture '.e((string)$inv['number']) ?></div>
+      <div class="d-topbar-sub"><?= e(implode(' · ', array_filter([trim(($client['lastname'] ?? '').' '.($client['firstname'] ?? '')), (string)($iv['ref'] ?? ''), $stCfg[$inv['status']]['label'] ?? '']))) ?></div>
     </div>
   </div>
   <div class="d-topbar-actions">
-    <?php if ($iv): ?><a class="d-btn d-btn--sm" href="<?= e(url_for('dispatcher/intervention_view.php?id='.(int)$iv['id'])) ?>">Fiche intervention</a><?php endif; ?>
-    <a class="d-btn d-btn--sm d-btn--ghost" href="<?= e(url_for('dispatcher/factures.php')) ?>">← Factures</a>
+    <?php if ($iv): ?><a class="d-btn d-btn--sm" href="<?= e(url_for('dispatcher/intervention_view.php?id='.(int)$iv['id'])) ?>">Intervention</a><?php endif; ?>
   </div>
 </div>
 
@@ -258,7 +338,7 @@ $photos = $iv ? intervention_photo_paths($iv) : [];
           <div style="color:var(--d-t2);">Facture importée de Pennylane, sans intervention liée.</div>
         <?php else: ?>
           <div class="d-info-row"><span class="d-info-label">Intervention</span><span class="d-info-value"><?= e(intervention_category_config()[$iv['category']]['label'] ?? '') ?> · <?= !empty($iv['tech_arrived_at']) ? e(date('d/m/Y H:i', strtotime((string)$iv['tech_arrived_at']))) : '' ?><?= !empty($iv['tech_close_time']) ? ' → '.e(substr((string)$iv['tech_close_time'], 0, 5)) : '' ?></span></div>
-          <div class="d-info-row"><span class="d-info-label">Terminée</span><span class="d-info-value"><?= ($iv['tech_job_completed'] ?? null) === null ? '—' : ((int)$iv['tech_job_completed'] ? 'Oui' : 'Non — '.e((string)$iv['tech_incomplete_reason'])) ?></span></div>
+          <div class="d-info-row"><span class="d-info-label">Terminée</span><span class="d-info-value"><?= ($iv['tech_job_completed'] ?? null) === null ? '—' : ((int)$iv['tech_job_completed'] ? 'Oui' : 'Non : '.e((string)$iv['tech_incomplete_reason'])) ?></span></div>
           <?php if (!empty($iv['tech_diagnostic'])): ?><div class="d-label" style="margin-top:.6rem;">Diagnostic</div><div class="fac-text"><?= nl2br(e((string)$iv['tech_diagnostic'])) ?></div><?php endif; ?>
           <?php if (!empty($iv['tech_report'])): ?><div class="d-label" style="margin-top:.6rem;">Travaux réalisés</div><div class="fac-text"><?= nl2br(e((string)$iv['tech_report'])) ?></div><?php endif; ?>
           <?php $decl = tech_report_pricing($iv, $client); if ($decl['lines']): ?>
@@ -271,7 +351,7 @@ $photos = $iv ? intervention_photo_paths($iv) : [];
             <div style="display:flex;gap:.4rem;flex-wrap:wrap;"><?php foreach (array_slice($photos, 0, 8) as $p): ?><a href="<?= e(asset_url($p)) ?>" target="_blank" rel="noopener"><img src="<?= e(asset_url($p)) ?>" alt="" style="width:78px;height:78px;object-fit:cover;border-radius:6px;border:1px solid var(--d-border);" loading="lazy"></a><?php endforeach; ?></div>
           <?php endif; ?>
           <?php if (!empty($iv['client_signature'])): ?>
-            <div class="d-label" style="margin-top:.6rem;">Signature du client<?= !empty($iv['tech_client_name']) ? ' — '.e((string)$iv['tech_client_name']) : '' ?></div>
+            <div class="d-label" style="margin-top:.6rem;">Signature du client<?= !empty($iv['tech_client_name']) ? ' : '.e((string)$iv['tech_client_name']) : '' ?></div>
             <img src="<?= e((string)$iv['client_signature']) ?>" alt="Signature" style="height:70px;background:#fff;border:1px solid var(--d-border);border-radius:6px;">
           <?php endif; ?>
           <?php if ($review): ?>
@@ -316,12 +396,12 @@ $photos = $iv ? intervention_photo_paths($iv) : [];
                   <?php else: ?>
                     <input type="hidden" name="l_kind[]" value="<?= $kind ?>">
                     <?php if ($kind === 'grid'): ?>
-                      <select name="l_code[]" style="width:100%;"><option value=""><?= !empty($l['_new']) ? '+ Prestation de la grille…' : '—' ?></option>
+                      <select name="l_code[]" style="width:100%;"><option value=""><?= !empty($l['_new']) ? 'Ajouter une prestation de la grille…' : 'Choisir…' ?></option>
                         <?php foreach ($grid as $g): ?><option value="<?= e($g['code']) ?>" <?= ($l['code'] ?? '') === $g['code'] ? 'selected' : '' ?>><?= e($g['label']) ?></option><?php endforeach; ?></select>
                       <input type="hidden" name="l_label[]" value=""><input type="hidden" name="l_price[]" value="">
                     <?php else: ?>
                       <input type="hidden" name="l_code[]" value="">
-                      <input name="l_label[]" value="<?= e((string)$l['label']) ?>" placeholder="+ Ligne libre (matériel hors grille)" style="width:100%;">
+                      <input name="l_label[]" value="<?= e((string)$l['label']) ?>" placeholder="Ajouter une ligne libre (matériel hors grille)" style="width:100%;">
                     <?php endif; ?>
                   <?php endif; ?>
                   <?php if (!empty($l['free']) && empty($l['_new'])): ?><span class="fac-tag">hors grille</span><?php endif; ?>
@@ -353,7 +433,7 @@ $photos = $iv ? intervention_photo_paths($iv) : [];
         <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>"><input type="hidden" name="id" value="<?= $invId ?>"><input type="hidden" name="action" value="send">
         <div class="d-card-body">
           <div class="d-field"><label class="req" for="em">E-mail du client</label><input id="em" type="email" name="email" required value="<?= e((string)($client['email'] ?? '')) ?>"></div>
-          <button type="submit" class="d-btn d-btn--primary d-btn--lg" style="width:100%;justify-content:center;"><?= $inv['status'] === 'validee' ? 'Envoyer la facture' : 'Valider et envoyer' ?> — <?= e(money_fr((float)$inv['total_ttc'])) ?> TTC</button>
+          <button type="submit" class="d-btn d-btn--primary d-btn--lg" style="width:100%;justify-content:center;"><?= $inv['status'] === 'validee' ? 'Envoyer la facture' : 'Valider et envoyer' ?> · <?= e(money_fr((float)$inv['total_ttc'])) ?> TTC</button>
           <div style="font-size:.78rem;color:var(--d-t3);margin-top:.4rem;">Finalisation et envoi par Pennylane ; une copie est adressée au technicien.</div>
         </div>
       </form>
@@ -399,16 +479,16 @@ $photos = $iv ? intervention_photo_paths($iv) : [];
 
       <?php if (in_array($inv['status'], ['envoyee', 'validee'], true)): ?>
       <div class="d-card" id="relance" style="margin-top:1rem;">
-        <div class="d-card-head"><div class="d-card-title">Relances</div><span style="font-size:.8rem;color:var(--d-t2);"><?= count($reminders) ?> envoyée(s)</span></div>
+        <div class="d-card-head"><div class="d-card-title">Relances</div><span style="font-size:.8rem;color:var(--d-t2);"><?= count($reminders) ? count($reminders).' envoyée'.(count($reminders) > 1 ? 's' : '') : 'aucune' ?></span></div>
         <div class="d-card-body">
           <?php foreach ($reminders as $rm): ?>
-            <div style="font-size:.84rem;margin-bottom:.35rem;">Relance n° <?= (int)$rm['level'] ?> — <?= e(date('d/m/Y H:i', strtotime((string)$rm['sent_at']))) ?> à <?= e((string)$rm['recipient']) ?></div>
+            <div style="font-size:.84rem;margin-bottom:.35rem;">Relance <?= (int)$rm['level'] ?> · <?= e(date('d/m/Y à H:i', strtotime((string)$rm['sent_at']))) ?> · <?= e((string)$rm['recipient']) ?></div>
           <?php endforeach; ?>
           <?php if ($draftRem): ?>
             <form method="post">
               <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>"><input type="hidden" name="id" value="<?= $invId ?>"><input type="hidden" name="action" value="reminder_send">
               <input type="hidden" name="source" value="<?= e((string)$draftRem['source']) ?>">
-              <div style="font-size:.78rem;color:var(--d-t2);margin-bottom:.4rem;"><?= $draftRem['source'] === 'claude' ? 'Rédigée par Claude' : 'Modèle standard' ?> — relisez avant d'envoyer. {{client}} sera remplacé par le nom du client.</div>
+              <div style="font-size:.78rem;color:var(--d-t2);margin-bottom:.4rem;"><?= $draftRem['source'] === 'claude' ? 'Rédigée par Claude' : 'Modèle standard' ?>. Relisez avant d'envoyer ; {{client}} sera remplacé par le nom du client.</div>
               <div class="d-field"><label class="req" for="rto">Destinataire</label><input id="rto" type="email" name="to" required value="<?= e((string)($client['email'] ?? '')) ?>"></div>
               <div class="d-field"><label class="req" for="rsub">Objet</label><input id="rsub" name="subject" required value="<?= e((string)$draftRem['subject']) ?>"></div>
               <div class="d-field"><label class="req" for="rbody">Message</label><textarea id="rbody" name="body" rows="9" required><?= e((string)$draftRem['body']) ?></textarea></div>
@@ -427,11 +507,14 @@ $photos = $iv ? intervention_photo_paths($iv) : [];
   </div>
 </div>
 <style>
+.fac-back { color: #0066cc; text-decoration: none; font-size: .95rem; font-weight: 500; white-space: nowrap; } .fac-back span { font-size: 1.3rem; line-height: 0; vertical-align: -.08em; }
 .fac-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1rem; align-items: start; }
-@media (max-width: 1000px) { .fac-grid { grid-template-columns: 1fr; } }
-.fac-text { background: var(--d-card-2); border-radius: 6px; padding: .55rem .7rem; line-height: 1.55; }
-.fac-lines input, .fac-lines select { padding: .3rem .45rem; border: 1px solid var(--d-border-2); border-radius: 6px; font: inherit; font-size: .84rem; background: #fff; }
-.fac-new td { background: #fafbfc; }
-.fac-tag { font-size: .68rem; background: #fef3c7; color: #92400e; border-radius: 4px; padding: .05rem .35rem; margin-left: .3rem; }
+.fac-grid .d-card { overflow-x: auto; }
+@media (max-width: 1000px) { .fac-grid { grid-template-columns: minmax(0, 1fr); } }
+.fac-text { background: var(--d-card-2); border-radius: 10px; padding: .6rem .75rem; line-height: 1.55; }
+.fac-lines input, .fac-lines select { padding: .4rem .5rem; border: .5px solid var(--d-border-2); border-radius: 8px; font: inherit; font-size: .84rem; background: #fff; }
+.fac-new td { background: var(--d-card-2); }
+.fac-tag { font-size: .7rem; background: #fff4e5; color: #b25000; border-radius: 99px; padding: .05rem .45rem; margin-left: .3rem; }
+@media (max-width: 768px) { .fac-back + div .d-topbar-title { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .fac-back + div .d-topbar-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .fac-lines { min-width: 520px; } .fac-grid .d-info-row { flex-wrap: wrap; gap: .2rem .6rem; } }
 </style>
 <?php require __DIR__.'/partials/footer.php'; ?>
