@@ -1,0 +1,52 @@
+{
+ "pages": [
+  {
+   "id": "cover",
+   "titre": "L’air, les fumées et le réglage",
+   "partie": "La flamme et l’air"
+  },
+  {
+   "id": "melange",
+   "titre": "Trop d’air, pas assez, juste bien"
+  },
+  {
+   "id": "suie",
+   "titre": "La suie, l’ennemie du rendement"
+  },
+  {
+   "id": "mesures",
+   "titre": "Cinq mesures pour juger la flamme",
+   "partie": "Mesurer et régler"
+  },
+  {
+   "id": "puissance",
+   "titre": "Gicleur et pression font la puissance"
+  },
+  {
+   "id": "reglage",
+   "titre": "Régler dans le bon ordre"
+  },
+  {
+   "id": "conduit",
+   "titre": "Le tirage : la cheminée aspire",
+   "partie": "Les fumées"
+  },
+  {
+   "id": "co",
+   "titre": "Le CO : trois seuils à connaître"
+  },
+  {
+   "id": "quiz",
+   "titre": "Vérifiez vos acquis",
+   "partie": "À vous de jouer"
+  },
+  {
+   "id": "reponses",
+   "titre": "Les réponses"
+  },
+  {
+   "id": "retenir",
+   "titre": "Ce qu’il faut retenir"
+  }
+ ]
+}

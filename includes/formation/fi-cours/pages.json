@@ -1,0 +1,48 @@
+{
+ "pages": [
+  {
+   "id": "cover",
+   "titre": "La chaudière à fioul",
+   "partie": "Vue d’ensemble"
+  },
+  {
+   "id": "objectifs",
+   "titre": "À la fin, vous saurez"
+  },
+  {
+   "id": "modeles",
+   "titre": "Les chaudières que vous rencontrerez"
+  },
+  {
+   "id": "schema",
+   "titre": "Le schéma complet",
+   "partie": "Les schémas"
+  },
+  {
+   "id": "electrique",
+   "titre": "Le schéma électrique du brûleur"
+  },
+  {
+   "id": "symptomes",
+   "titre": "Du symptôme à la première vérification",
+   "partie": "Poser le diagnostic"
+  },
+  {
+   "id": "mesures",
+   "titre": "Les six mesures qui font gagner du temps"
+  },
+  {
+   "id": "regles",
+   "titre": "Ce que dit la règle, fin décembre 2026"
+  },
+  {
+   "id": "quiz",
+   "titre": "Quiz : nommez les huit organes",
+   "partie": "Vérifier"
+  },
+  {
+   "id": "reponses",
+   "titre": "Réponses"
+  }
+ ]
+}

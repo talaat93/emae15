@@ -1,0 +1,60 @@
+{
+ "pages": [
+  {
+   "id": "cover",
+   "titre": "L’allumage et les sécurités",
+   "partie": "Qui donne l’ordre ?"
+  },
+  {
+   "id": "ordre",
+   "titre": "La demande de chaleur, dans l’ordre"
+  },
+  {
+   "id": "rechauffeur",
+   "titre": "Le réchauffeur : du fioul plus fluide"
+  },
+  {
+   "id": "moteur",
+   "titre": "Le moteur démarre : il fait deux métiers",
+   "partie": "Le cycle de démarrage"
+  },
+  {
+   "id": "transfo",
+   "titre": "Le transformateur fait l’étincelle"
+  },
+  {
+   "id": "sequence",
+   "titre": "Le démarrage, seconde par seconde"
+  },
+  {
+   "id": "cellule",
+   "titre": "La cellule voit la flamme",
+   "partie": "Surveiller la flamme"
+  },
+  {
+   "id": "voyant",
+   "titre": "Le voyant du coffret parle"
+  },
+  {
+   "id": "rearmer",
+   "titre": "Bouton rouge : que faire ?"
+  },
+  {
+   "id": "aquastat",
+   "titre": "Deux températures à ne pas confondre"
+  },
+  {
+   "id": "quiz",
+   "titre": "Vérifiez vos acquis",
+   "partie": "À vous de jouer"
+  },
+  {
+   "id": "reponses",
+   "titre": "Les réponses"
+  },
+  {
+   "id": "retenir",
+   "titre": "Ce qu’il faut retenir"
+  }
+ ]
+}
