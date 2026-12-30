@@ -472,6 +472,12 @@ function fmt_dur(int $mins): string {
             </div>
             <?php endif; ?>
             <?= fault_guide_card($iv, 'disp', url_for('dispatcher/fault_guide.php'), csrf_token()) ?>
+            <?php if ($npRows = nameplate_rows($iv)): ?>
+            <div class="d-info-row" style="flex-direction:column;gap:.35rem;">
+              <span class="d-info-label">Plaque signalétique (lue par l'IA, vérifiée par le technicien)</span>
+              <span style="font-size:.84rem;color:var(--d-t1);line-height:1.5;"><?php foreach ($npRows as $npL => $npV): ?><b><?= e($npL) ?></b> : <?= e($npV) ?><br><?php endforeach; ?></span>
+            </div>
+            <?php endif; ?>
             <?= device_history_card($iv, 'disp') ?>
             <?php if (($clientPhotos = intervention_client_photos_html($iv)) !== ''): ?>
             <div class="d-info-row" style="flex-direction:column;gap:.35rem;">

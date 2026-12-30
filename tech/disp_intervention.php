@@ -318,6 +318,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ((int)($upd['tech_quote_needed'] ?? 0) === 1) {
                 try { devis_from_tech($id, (string)$upd['tech_quote_text'], $tech); } catch (Throwable $e) { integration_log('audit', 'devis technicien #'.$id.' : '.$e->getMessage()); }
             }
+            // Panne à code résolue : retenue pour la prochaine fois (« Déjà résolu par l'équipe »).
+            try { fault_learned_record($id); } catch (Throwable $e) { error_log('[EMAE codes appris] '.$e->getMessage()); }
             review_run_after_response($id);   // relecture (Claude ou contrôles standard) sans faire attendre le technicien
         }
         flash('success', $message);
@@ -505,7 +507,8 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
   <section class="ta-panne">
     <div class="ta-panne-k">La panne<?= !empty($iv['urgency']) ? ' · <span class="ta-urgent">Urgent</span>' : '' ?></div>
     <?php if ($panneTitre !== ''): ?><div class="ta-panne-t"><?= e($panneTitre) ?></div><?php endif; ?>
-    <?php if (!empty($iv['installation_type'])): ?><div class="ta-panne-meta" style="margin-top:.25rem;color:var(--t2);font-size:.88rem;">Appareil : <b><?= e($iv['installation_type']) ?></b></div><?php endif; ?>
+    <?php if (!empty($iv['installation_type'])): ?><div class="ta-panne-meta" style="margin-top:.25rem;color:var(--t2);font-size:.88rem;">Appareil : <b><?= e($iv['installation_type']) ?></b><?= !empty($iv['tech_device_number']) ? ' · n° '.e($iv['tech_device_number']) : '' ?></div><?php endif; ?>
+    <?php if (wf_tech_editable((string)($iv['status'] ?? ''))): ?><?= nameplate_card($iv, url_for('tech/plaque.php'), $csrf) ?><?php endif; ?>
     <?php
     // Fiche SAV de l'appareil (marque + modèle), ou les fiches de la marque, ou la liste SAV.
     $savM = sav_match((string)($iv['installation_type'] ?? ''), sav_all());
@@ -963,6 +966,7 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
           <label for="f-fault">Intitulé de la panne</label>
           <input class="ta-input" id="f-fault" type="text" name="tech_fault_label" value="<?= e($iv['tech_fault_label'] ?? '') ?>" placeholder="Ex. : disjoncteur différentiel défectueux">
         </div>
+        <?= dictation_card($id, url_for('tech/dictee.php'), $csrf) ?>
         <div class="ta-field">
           <label for="f-diag" class="req">Diagnostic</label>
           <textarea class="ta-textarea" id="f-diag" name="tech_diagnostic" data-req="le diagnostic" placeholder="Ce que vous avez constaté, la cause de la panne…"><?= e($iv['tech_diagnostic'] ?? '') ?></textarea>

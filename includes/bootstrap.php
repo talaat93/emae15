@@ -48,6 +48,9 @@ require_once __DIR__ . '/sav_seed.php';
 require_once __DIR__ . '/sav.php';
 require_once __DIR__ . '/fault_guide.php';
 require_once __DIR__ . '/device_history.php';
+require_once __DIR__ . '/nameplate.php';
+require_once __DIR__ . '/dictation.php';
+require_once __DIR__ . '/fault_learned.php';
 require_once __DIR__ . '/invoicing.php';
 require_once __DIR__ . '/yousign.php';
 require_once __DIR__ . '/client360.php';
@@ -1535,6 +1538,15 @@ if (!file_exists($_mf85)) {
     unset($_me, $__sql);
 }
 unset($_mf85);
+// Auto-migration v15.86 (31/12/2026) : plaque signalétique lue par l'IA, codes défaut appris sur le terrain.
+$_mf86 = __DIR__.'/../storage/.mig_v15_86_plaque_codes_appris';
+if (!file_exists($_mf86)) {
+    try { db_execute('ALTER TABLE interventions ADD COLUMN tech_nameplate TEXT NULL'); } catch (Throwable $_me) {}
+    fault_learned_table();
+    @file_put_contents($_mf86, date('c'));
+    unset($_me);
+}
+unset($_mf86);
 // Contexte zone de l'admin — défini avant toute logique de page (traitements POST inclus)
 if (str_contains(str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? '')), '/admin/')) {
     boot_session();
