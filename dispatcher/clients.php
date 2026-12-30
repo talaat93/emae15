@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 $pageTitle = 'Clients';
-$listFilter  = true;
 $dispSection = 'clients';
 require __DIR__.'/partials/header.php';
 
@@ -31,13 +30,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'creat
     }
 }
 
-// Search / list
+// Recherche / liste (livraison 44 : liste façon Contacts, includes/clients_ui.php)
 $q = trim((string)($_GET['q'] ?? ''));
 $unpaid = !empty($_GET['impayes']);
-$dueById = [];
+$dueById = []; $lateById = [];
 if ($unpaid) {
     $clients = clients_with_unpaid();
-    foreach ($clients as $c) $dueById[(int)$c['id']] = (float)$c['due'];
+    foreach ($clients as $c) { $dueById[(int)$c['id']] = (float)$c['due']; $lateById[(int)$c['id']] = (int)($c['late'] ?? 0); }
 } else {
     // Recherche rapide : identité, téléphone, ville… et numéro de facture, de devis ou d'intervention.
     $clients = $q !== '' ? clients_quick_search($q) : all_clients_list(300);
@@ -46,208 +45,152 @@ if ($unpaid) {
             WHERE status IN ('envoyee','validee') AND client_id IS NOT NULL GROUP BY client_id") as $r) $dueById[(int)$r['client_id']] = (float)$r['due'];
     } catch (Throwable $e) {}
 }
+// Nombre d'interventions de chaque client, en une seule requête.
+$ivCount = [];
+try { foreach (db_fetch_all('SELECT client_id, COUNT(*) AS n FROM interventions WHERE client_id IS NOT NULL GROUP BY client_id') as $r) $ivCount[(int)$r['client_id']] = (int)$r['n']; } catch (Throwable $e) {}
+$groupes = ($q === '' && !$unpaid) ? cl_grouper($clients) : ['' => $clients];
 $showForm = !empty($_GET['new']) || !empty($_POST['show_form']);
+$nb = count($clients);
+$old = static fn(string $k): string => e((string)($_POST[$k] ?? ''));
 ?>
 
 <div class="d-topbar">
-  <button class="d-menu-toggle" id="d-menu-toggle" aria-label="Menu">
-    <span></span><span></span><span></span>
-  </button>
-  <div class="d-topbar-title">
-    <span class="d-topbar-ico"></span> Clients
+  <div style="display:flex;align-items:center;gap:.75rem;">
+    <button class="d-menu-toggle" id="d-menu-toggle" aria-label="Menu">☰</button>
+    <div>
+      <div class="d-topbar-title">Clients</div>
+      <div class="d-topbar-sub"><?= $unpaid ? $nb.' avec un reste dû' : ($q !== '' ? $nb.' résultat'.($nb > 1 ? 's' : '') : $nb.' client'.($nb > 1 ? 's' : '')) ?></div>
+    </div>
   </div>
   <div class="d-topbar-actions">
-    <button onclick="toggleForm()" class="d-btn d-btn-primary d-btn-sm" id="btn-new">
-      + Nouveau client
-    </button>
+    <button type="button" onclick="toggleForm()" class="d-btn d-btn--primary d-btn--sm" id="btn-new">Nouveau</button>
   </div>
 </div>
 
-<div class="d-content" style="padding:1.5rem 1.75rem;">
+<div class="d-content cl">
 
-  <!-- Formulaire nouveau client (masqué par défaut) -->
-  <div id="form-nouveau-client" style="display:<?= $showForm ? 'block' : 'none' ?>;margin-bottom:1.5rem;">
-    <div class="d-card">
-      <div class="d-card-header">
-        <span class="d-card-title">Nouveau client</span>
-        <button onclick="toggleForm()" style="background:none;border:none;color:var(--d-t2);cursor:pointer;font-size:1.2rem;" aria-label="Fermer">×</button>
+  <form method="post" id="form-nouveau-client" class="cl-new"<?= $showForm ? '' : ' hidden' ?>>
+    <input type="hidden" name="action" value="create_client">
+    <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+    <div class="cl-new-h"><b>Nouveau client</b><button type="button" onclick="toggleForm()" class="cl-x" aria-label="Fermer">✕</button></div>
+    <div class="cl-grid">
+      <label><span>Nom</span><input type="text" name="lastname" data-saisie="nom" required placeholder="Obligatoire" value="<?= $old('lastname') ?>"></label>
+      <label><span>Prénom</span><input type="text" name="firstname" data-saisie="prenom" value="<?= $old('firstname') ?>"></label>
+      <label><span>Téléphone</span><input type="tel" name="phone" required placeholder="Obligatoire" value="<?= $old('phone') ?>"></label>
+      <label><span>E-mail</span><input type="email" name="email" value="<?= $old('email') ?>"></label>
+      <label class="cl-w2"><span>Adresse</span><input type="text" name="address" data-saisie="adresse" data-saisie-cp="cl-postal" value="<?= $old('address') ?>"></label>
+      <label><span>Code postal</span><input type="text" name="postal_code" id="cl-postal" inputmode="numeric" maxlength="5" data-cp-city="cl-city" data-cp-api="<?= e(url_for('dispatcher/api.php')) ?>" value="<?= $old('postal_code') ?>"></label>
+      <label><span>Ville</span><input type="text" name="city" id="cl-city" data-cp-postal="cl-postal" value="<?= $old('city') ?>"></label>
+      <label><span>Étage, bâtiment</span><input type="text" name="floor" value="<?= $old('floor') ?>"></label>
+      <label><span>Digicode</span><input type="text" name="digicode" value="<?= $old('digicode') ?>"></label>
+      <label class="cl-w2"><span>Accès</span><input type="text" name="access_info" placeholder="Gardien, interphone, parking…" value="<?= $old('access_info') ?>"></label>
+      <label class="cl-w4"><span>Notes internes</span><textarea name="notes" rows="2"><?= $old('notes') ?></textarea></label>
+    </div>
+    <div class="cl-new-b"><button type="button" onclick="toggleForm()" class="d-btn d-btn--sm">Annuler</button><button type="submit" class="d-btn d-btn--primary d-btn--sm">Créer le client</button></div>
+  </form>
+
+  <div class="cl-bar">
+    <form method="get" class="cl-search" role="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" name="q" value="<?= e($q) ?>" placeholder="Nom, téléphone, ville, facture…" aria-label="Rechercher un client" enterkeyhint="search" autocomplete="off">
+    </form>
+    <nav class="cl-seg" aria-label="Affichage">
+      <a href="<?= e(url_for('dispatcher/clients.php')) ?>"<?= !$unpaid ? ' class="on" aria-current="true"' : '' ?>>Tous</a>
+      <a href="<?= e(url_for('dispatcher/clients.php?impayes=1')) ?>"<?= $unpaid ? ' class="on" aria-current="true"' : '' ?>>Impayés</a>
+    </nav>
+  </div>
+
+  <?php if (!$clients): ?>
+    <div class="cl-list"><div class="cl-empty"><b><?= $q !== '' ? 'Aucun client trouvé' : ($unpaid ? 'Aucun impayé' : 'Aucun client') ?></b>
+      <?php if ($q !== ''): ?><span>Essayez un autre nom, un numéro ou une ville.</span><?php elseif (!$unpaid): ?><button type="button" onclick="toggleForm()" class="d-btn d-btn--primary d-btn--sm">Créer le premier client</button><?php endif; ?></div></div>
+  <?php else: ?>
+    <?php foreach ($groupes as $lettre => $rows): ?>
+      <?php if ($lettre !== ''): ?><h2 class="cl-l" id="lettre-<?= e($lettre === '#' ? 'autre' : $lettre) ?>"><?= e($lettre) ?></h2><?php endif; ?>
+      <div class="cl-list">
+        <?php foreach ($rows as $c):
+          $cid = (int)$c['id']; $due = (float)($dueById[$cid] ?? 0); $n = $ivCount[$cid] ?? 0;
+          $name = trim(($c['lastname'] ?? '').' '.($c['firstname'] ?? '')) ?: 'Sans nom';
+          $city = trim((string)($c['city'] ?? ''));
+        ?>
+        <a class="cl-row" href="<?= e(url_for('dispatcher/client_view.php?id='.$cid)) ?>">
+          <span class="cl-av" aria-hidden="true"><?= e(cl_initiales($c['lastname'] ?? '', $c['firstname'] ?? '')) ?></span>
+          <span class="cl-n"><b><?= e($name) ?></b><small><?= e(implode(' · ', array_filter([$city, cl_tel($c['phone'] ?? '')]))) ?></small></span>
+          <span class="cl-p"><?= e(cl_tel($c['phone'] ?? '')) ?></span>
+          <span class="cl-v"><?= e($city) ?></span>
+          <span class="cl-i"><?= $n ? $n.' intervention'.($n > 1 ? 's' : '') : '' ?></span>
+          <span class="cl-d"><?php if ($due > 0): ?><b><?= e(money_fr($due)) ?></b><small><?= !empty($lateById[$cid]) ? 'en retard' : 'à payer' ?></small><?php endif; ?></span>
+          <span class="cl-chev" aria-hidden="true">›</span>
+        </a>
+        <?php endforeach; ?>
       </div>
-      <div class="d-card-body">
-        <form method="post" id="form-client">
-          <input type="hidden" name="action" value="create_client">
-          <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;">
-            <div class="d-field">
-              <label class="d-label">Nom *</label>
-              <input type="text" name="lastname" class="d-input" data-saisie="nom" required placeholder="Dupont" value="<?= e($_POST['lastname'] ?? '') ?>">
-            </div>
-            <div class="d-field">
-              <label class="d-label">Prénom</label>
-              <input type="text" name="firstname" class="d-input" data-saisie="prenom" placeholder="Jean" value="<?= e($_POST['firstname'] ?? '') ?>">
-            </div>
-            <div class="d-field">
-              <label class="d-label">Téléphone *</label>
-              <input type="tel" name="phone" class="d-input" required placeholder="06 00 00 00 00" value="<?= e($_POST['phone'] ?? '') ?>">
-            </div>
-            <div class="d-field">
-              <label class="d-label">Email</label>
-              <input type="email" name="email" class="d-input" placeholder="jean@example.fr" value="<?= e($_POST['email'] ?? '') ?>">
-            </div>
-            <div class="d-field">
-              <label class="d-label">Adresse</label>
-              <input type="text" name="address" class="d-input" data-saisie="adresse" data-saisie-cp="cl-postal" placeholder="12 rue de la Paix" value="<?= e($_POST['address'] ?? '') ?>">
-            </div>
-            <div class="d-field">
-              <label class="d-label">Code postal</label>
-              <input type="text" name="postal_code" id="cl-postal" class="d-input" placeholder="75001" inputmode="numeric" maxlength="5" data-cp-city="cl-city" data-cp-api="<?= e(url_for('dispatcher/api.php')) ?>" value="<?= e($_POST['postal_code'] ?? '') ?>">
-            </div>
-            <div class="d-field">
-              <label class="d-label">Ville</label>
-              <input type="text" name="city" id="cl-city" class="d-input" placeholder="Paris" data-cp-postal="cl-postal" value="<?= e($_POST['city'] ?? '') ?>">
-            </div>
-            <div class="d-field">
-              <label class="d-label">Étage / Bât.</label>
-              <input type="text" name="floor" class="d-input" placeholder="3ème gauche" value="<?= e($_POST['floor'] ?? '') ?>">
-            </div>
-            <div class="d-field">
-              <label class="d-label">Digicode</label>
-              <input type="text" name="digicode" class="d-input" placeholder="A1234" value="<?= e($_POST['digicode'] ?? '') ?>">
-            </div>
-          </div>
-          <div class="d-field" style="margin-top:1rem;">
-            <label class="d-label">Infos d'accès</label>
-            <input type="text" name="access_info" class="d-input" placeholder="Sonner à la conciergerie…" value="<?= e($_POST['access_info'] ?? '') ?>">
-          </div>
-          <div class="d-field" style="margin-top:.75rem;">
-            <label class="d-label">Notes internes</label>
-            <textarea name="notes" class="d-input d-textarea" rows="2" placeholder="Informations supplémentaires…"><?= e($_POST['notes'] ?? '') ?></textarea>
-          </div>
-
-          <div style="display:flex;gap:.75rem;margin-top:1.25rem;">
-            <button type="submit" class="d-btn d-btn-primary">Créer le client</button>
-            <button type="button" onclick="toggleForm()" class="d-btn d-btn-outline">Annuler</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-
-  <!-- Recherche -->
-  <div class="d-card" style="margin-bottom:1.25rem;">
-    <div class="d-card-body" style="padding:.85rem 1.25rem;">
-      <form method="get" style="display:flex;gap:.75rem;align-items:center;">
-        <input type="text" name="q" value="<?= e($q) ?>" class="d-input" style="flex:1;max-width:420px;"
-               placeholder="Nom, téléphone, ville, n° de facture, de devis ou d'intervention…">
-        <button type="submit" class="d-btn d-btn-primary d-btn-sm">Rechercher</button>
-        <a href="<?= e(url_for('dispatcher/clients.php'.($unpaid ? '' : '?impayes=1'))) ?>" class="d-btn d-btn-sm <?= $unpaid ? 'd-btn--primary' : 'd-btn-outline' ?>">Impayés</a>
-        <?php if ($q !== '' || $unpaid): ?>
-        <a href="<?= e(url_for('dispatcher/clients.php')) ?>" class="d-btn d-btn-outline d-btn-sm">Effacer</a>
-        <?php endif; ?>
-      </form>
-      <?php if ($q !== ''): ?>
-      <div style="margin-top:.5rem;font-size:.8rem;color:var(--d-t2);"><?= count($clients) ?> résultat<?= count($clients) > 1 ? 's' : '' ?> pour « <?= e($q) ?> »</div>
-      <?php endif; ?>
-    </div>
-  </div>
-
-  <!-- Tableau clients -->
-  <div class="d-card">
-    <div class="d-card-header">
-      <span class="d-card-title">Clients (<?= count($clients) ?>)</span>
-    </div>
-    <div style="overflow-x:auto;">
-      <table class="d-table">
-        <thead>
-          <tr>
-            <th>Nom / Prénom</th>
-            <th>Téléphone</th>
-            <th>Ville</th>
-            <th style="text-align:center;">Interventions</th>
-            <th style="text-align:right;">Reste dû</th>
-            <th>Créé le</th>
-            <th style="text-align:right;">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <?php if (empty($clients)): ?>
-          <tr>
-            <td colspan="7" style="text-align:center;padding:3rem 0;color:var(--d-t2);">
-              <div style="font-size:2rem;margin-bottom:.5rem;"></div>
-              <?= $q !== '' ? 'Aucun client trouvé pour cette recherche.' : 'Aucun client enregistré.' ?>
-              <?php if ($q === ''): ?><br><button onclick="toggleForm()" class="d-btn d-btn-primary d-btn-sm" style="margin-top:.75rem;">+ Créer le premier client</button><?php endif; ?>
-            </td>
-          </tr>
-          <?php else: ?>
-          <?php foreach ($clients as $client): ?>
-          <?php
-            $fullName = trim($client['lastname'].' '.($client['firstname'] ?? ''));
-            $city = trim(($client['postal_code'] ?? '').' '.($client['city'] ?? ''));
-            $intCount = client_intervention_count((int)$client['id']);
-            $initials = mb_strtoupper(mb_substr($client['lastname'], 0, 1, 'UTF-8'), 'UTF-8');
-            if (!empty($client['firstname'])) $initials .= mb_strtoupper(mb_substr($client['firstname'], 0, 1, 'UTF-8'), 'UTF-8');
-            $createdAt = !empty($client['created_at']) ? date('d/m/Y', strtotime($client['created_at'])) : '—';
-          ?>
-          <tr>
-            <td>
-              <div style="display:flex;align-items:center;gap:.65rem;">
-                <div style="width:34px;height:34px;border-radius:50%;background:rgba(238,125,26,.2);color:#ee7d1a;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:800;flex-shrink:0;"><?= e($initials) ?></div>
-                <div>
-                  <div style="font-weight:700;color:var(--d-t1);font-size:.88rem;"><?= e($fullName) ?></div>
-                  <?php if (!empty($client['email'])): ?>
-                  <div style="font-size:.72rem;color:var(--d-t2);"><?= e($client['email']) ?></div>
-                  <?php endif; ?>
-                </div>
-              </div>
-            </td>
-            <td>
-              <a href="tel:<?= e(preg_replace('/\s+/', '', $client['phone'])) ?>" style="color:#ee7d1a;text-decoration:none;font-weight:600;font-size:.85rem;">
-                <?= e($client['phone']) ?>
-              </a>
-            </td>
-            <td style="color:var(--d-t2);font-size:.85rem;"><?= $city !== '' ? e($city) : '—' ?></td>
-            <td style="text-align:center;">
-              <?php if ($intCount > 0): ?>
-                <span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:rgba(59,130,246,.15);color:#60a5fa;font-size:.78rem;font-weight:700;"><?= $intCount ?></span>
-              <?php else: ?>
-                <span style="color:var(--d-t2);font-size:.8rem;">—</span>
-              <?php endif; ?>
-            </td>
-            <td style="text-align:right;white-space:nowrap;">
-              <?php $due = $dueById[(int)$client['id']] ?? 0.0; ?>
-              <?= $due > 0 ? '<b style="color:#b91c1c;">'.e(money_fr((float)$due)).'</b><div>'.client_bad_payer_badge((int)$client['id'], false).'</div>' : '<span style="color:var(--d-t2);">—</span>' ?>
-            </td>
-            <td style="color:var(--d-t2);font-size:.82rem;"><?= e($createdAt) ?></td>
-            <td style="text-align:right;">
-              <div style="display:flex;gap:.4rem;justify-content:flex-end;">
-                <a href="<?= e(url_for('dispatcher/client_view.php?id='.(int)$client['id'])) ?>" class="d-btn d-btn-outline d-btn-xs">
-                  Voir
-                </a>
-                <a href="<?= e(url_for('dispatcher/intervention_new.php?client_id='.(int)$client['id'])) ?>" class="d-btn d-btn-primary d-btn-xs">
-                  + Intervention
-                </a>
-              </div>
-            </td>
-          </tr>
-          <?php endforeach; ?>
-          <?php endif; ?>
-        </tbody>
-      </table>
-    </div>
-  </div>
-
+    <?php endforeach; ?>
+    <?php if (!$unpaid && $q === '' && $nb >= 300): ?><p class="cl-foot">Les 300 premiers clients sont affichés. Cherchez un nom pour trouver les autres.</p><?php endif; ?>
+  <?php endif; ?>
 </div>
+
+<style>
+.cl { --l-card: #fff; --l-t1: #1d1d1f; --l-t2: #6e6e73; --l-t3: #86868b; --l-sep: #e8e8ed; --l-fill: rgba(118,118,128,.12); --l-hover: #f5f5f7; --l-in: #fff; --l-inb: #d2d2d7; max-width: 1100px; }
+.cl-bar { display: flex; gap: .6rem; margin-bottom: 1rem; }
+.cl-search { flex: 1; display: flex; align-items: center; gap: .45rem; background: var(--l-fill); border-radius: 10px; padding: 0 .7rem; color: var(--l-t3); min-width: 0; }
+.cl-search svg { width: 16px; height: 16px; flex-shrink: 0; }
+.cl-search input { flex: 1; min-width: 0; border: none; background: none; outline: none; font: inherit; font-size: .95rem; color: var(--l-t1); padding: .55rem 0; }
+.cl-search:focus-within { box-shadow: 0 0 0 3px rgba(0,113,227,.25); }
+.cl-seg { display: flex; background: var(--l-fill); border-radius: 9px; padding: 2px; flex-shrink: 0; }
+.cl-seg a { padding: .38rem .9rem; border-radius: 7px; font-size: .86rem; font-weight: 500; color: var(--l-t1); text-decoration: none; display: flex; align-items: center; }
+.cl-seg a.on { background: var(--l-card); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.cl-l { font-size: .8rem; font-weight: 600; color: var(--l-t2); margin: 1rem 0 .35rem .3rem; }
+.cl-l:first-of-type { margin-top: 0; }
+.cl-list { background: var(--l-card); border-radius: 14px; overflow: hidden; }
+.cl-row { display: grid; grid-template-columns: 36px minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .9fr) minmax(0, .8fr) 12px; gap: .9rem; align-items: center; padding: .6rem 1rem; color: var(--l-t1); text-decoration: none; font-size: .88rem; border-top: .5px solid var(--l-sep); }
+.cl-row:first-child { border-top: none; }
+.cl-row:hover { background: var(--l-hover); }
+.cl-row:focus-visible { outline: 2px solid #0071e3; outline-offset: -2px; }
+.cl-row > span { min-width: 0; }
+.cl-av { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(#a6acb9, #858994); color: #fff; font-size: .8rem; font-weight: 600; display: flex; align-items: center; justify-content: center; letter-spacing: .02em; }
+.cl-n b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-n small { display: none; }
+.cl-p, .cl-v, .cl-i { color: var(--l-t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-p { font-variant-numeric: tabular-nums; }
+.cl-d { text-align: right; } .cl-d b { display: block; color: #d70015; font-weight: 600; white-space: nowrap; } .cl-d small { font-size: .74rem; color: var(--l-t2); }
+.cl-chev { color: #c7c7cc; font-size: 1.2rem; line-height: 1; justify-self: end; }
+.cl-empty { padding: 2.5rem 1rem; text-align: center; color: var(--l-t2); display: flex; flex-direction: column; align-items: center; gap: .5rem; } .cl-empty b { color: var(--l-t1); font-size: 1rem; } .cl-empty span { font-size: .88rem; }
+.cl-foot { font-size: .8rem; color: var(--l-t2); text-align: center; margin: 1rem 0 0; }
+.cl-new { background: var(--l-card); border-radius: 14px; padding: 1rem 1.1rem 1.1rem; margin-bottom: 1rem; }
+.cl-new[hidden] { display: none; }
+.cl-new-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: .8rem; } .cl-new-h b { font-size: 1.05rem; color: var(--l-t1); }
+.cl-x { width: 28px; height: 28px; border-radius: 50%; border: none; background: var(--l-fill); color: var(--l-t2); cursor: pointer; font-size: .75rem; }
+.cl-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; }
+.cl-grid label { display: flex; flex-direction: column; gap: .3rem; font-size: .78rem; font-weight: 500; color: var(--l-t2); }
+.cl-grid input, .cl-grid textarea { border: .5px solid var(--l-inb); border-radius: 10px; padding: .55rem .65rem; font: inherit; font-size: .92rem; background: var(--l-in); color: var(--l-t1); min-width: 0; }
+.cl-grid input:focus, .cl-grid textarea:focus { outline: none; border-color: #0071e3; box-shadow: 0 0 0 3px rgba(0,113,227,.2); }
+.cl-w2 { grid-column: span 2; } .cl-w4 { grid-column: 1 / -1; }
+.cl-new-b { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
+@media (max-width: 1000px) { .cl-row { grid-template-columns: 36px minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .8fr) 12px; } .cl-i { display: none; } }
+@media (max-width: 768px) {
+  .cl-bar { flex-direction: column; } .cl-seg { align-self: stretch; } .cl-seg a { flex: 1; justify-content: center; }
+  .cl-row { grid-template-columns: 40px minmax(0, 1fr) auto 12px; padding: .6rem .9rem; gap: .75rem; }
+  .cl-av { width: 40px; height: 40px; }
+  .cl-n small { display: block; font-size: .8rem; color: var(--l-t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cl-p, .cl-v, .cl-i { display: none; }
+  .cl-grid { grid-template-columns: 1fr 1fr; } .cl-grid label:nth-child(-n+4), .cl-w2 { grid-column: 1 / -1; }
+}
+@media (max-width: 768px) and (prefers-color-scheme: dark) {
+  .cl { --l-card: #1c1c1e; --l-t1: #f5f5f7; --l-t2: #98989d; --l-t3: #8e8e93; --l-sep: #38383a; --l-fill: rgba(118,118,128,.24); --l-hover: #2c2c2e; --l-in: #2c2c2e; --l-inb: #3a3a3c; }
+  body.d-body:has(.cl), body.d-body:has(.cl) .d-main { background: #000; color-scheme: dark; }
+  body.d-body:has(.cl) .d-topbar { background: rgba(0,0,0,.8); border-bottom-color: #38383a; } body.d-body:has(.cl) .d-topbar-title { color: #f5f5f7; } body.d-body:has(.cl) .d-topbar-sub { color: #98989d; }
+  body.d-body:has(.cl) .rg-tb { background: #1c1c1e !important; color: #f5f5f7 !important; }
+  body.d-body:has(.cl) .m-tabbar { background: rgba(22,22,24,.92); border-top-color: rgba(255,255,255,.12); } body.d-body:has(.cl) .m-tab { color: #8e8e93; } body.d-body:has(.cl) .m-tab.on { color: #F5933B; }
+  .cl-seg a.on { background: #636366; box-shadow: none; } .cl-chev { color: #48484a; } .cl-d b { color: #ff6961; }
+  .cl-av { background: linear-gradient(#6e6e73, #545458); }
+}
+</style>
 
 <script>
 function toggleForm() {
   var f = document.getElementById('form-nouveau-client');
-  var isVisible = f.style.display !== 'none';
-  f.style.display = isVisible ? 'none' : 'block';
-  if (!isVisible) f.querySelector('input[name="lastname"]').focus();
+  f.hidden = !f.hidden;
+  if (!f.hidden) { f.scrollIntoView({ block: 'start', behavior: 'smooth' }); f.querySelector('input[name="lastname"]').focus(); }
 }
-<?php if ($showForm): ?>
-document.getElementById('form-nouveau-client').style.display = 'block';
-<?php endif; ?>
 </script>
 
 <?php require __DIR__.'/partials/footer.php'; ?>
