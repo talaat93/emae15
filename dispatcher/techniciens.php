@@ -4,6 +4,7 @@ declare(strict_types=1);
 $pageTitle   = 'Techniciens';
 $listFilter  = ['items' => '.tp-grid > form.tp-card', 'groups' => '.none'];
 $dispSection = 'techniciens';
+$mobileDark  = true;   // sombre automatique sur téléphone
 require __DIR__.'/partials/header.php';
 
 $catsCfg = intervention_category_config();
