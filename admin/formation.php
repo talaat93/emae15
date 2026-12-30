@@ -70,8 +70,8 @@ $med = formation_medias();
 
 <?php elseif ($onglet === 'photos'): ?>
   <p class="fa-aide">Prenez la pièce de près, bien éclairée, appareil arrêté. Évitez l'adresse et le nom du client. Votre photo remplace celle de départ. La position GPS est effacée à l'envoi.</p>
-  <?php foreach (['' => 'Chaudière gaz', 'ce' => 'Chauffe-eau électrique'] as $app => $nomApp): ?>
-  <h2 class="fa-appareil"><?= e($nomApp) ?></h2>
+  <?php foreach (formation_appareils() as $app => $nomApp): $app = (string)$app; ?>
+  <h2 class="fa-appareil"><?= e($nomApp[1]) ?></h2>
   <div class="fa-grille">
   <?php foreach (formation_de(formation_pieces(), $app) as $s => $p): $m = $med['photo:'.$s] ?? null; $perso = $m && $m['fichier'] !== ''; ?>
     <section class="admin-panel" id="photo-<?= e($s) ?>"><div class="admin-panel__body">
@@ -89,8 +89,8 @@ $med = formation_medias();
 
 <?php else: ?>
   <p class="fa-aide">Vidéos de 30 à 60 secondes, téléphone à l'horizontale. Envoyez le fichier (maximum <?= e((string)min_ini_taille()) ?> sur ce serveur), ou collez un lien vers une vidéo « non répertoriée ».</p>
-  <?php foreach (['' => 'Chaudière gaz', 'ce' => 'Chauffe-eau électrique'] as $app => $nomApp): ?>
-  <h2 class="fa-appareil"><?= e($nomApp) ?></h2>
+  <?php foreach (formation_appareils() as $app => $nomApp): $app = (string)$app; ?>
+  <h2 class="fa-appareil"><?= e($nomApp[1]) ?></h2>
   <div class="fa-grille">
   <?php foreach (formation_de(formation_mesures(), $app) as $s => $mes): $m = $med['video:'.$s] ?? null; ?>
     <section class="admin-panel" id="video-<?= e($s) ?>"><div class="admin-panel__body">

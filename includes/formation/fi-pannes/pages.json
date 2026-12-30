@@ -1,0 +1,323 @@
+{
+ "pages": [
+  {
+   "id": "cover",
+   "titre": "24 pannes de la chaudière à fioul",
+   "partie": "La méthode avant de chercher"
+  },
+  {
+   "id": "methode",
+   "titre": "Avant de chercher : cinq questions"
+  },
+  {
+   "id": "trier",
+   "titre": "Le bon réflexe : jusqu’où va le démarrage ?"
+  },
+  {
+   "id": "p01",
+   "titre": "Le brûleur ne reçoit pas de courant",
+   "partie": "Commande et coffret"
+  },
+  {
+   "id": "p01b",
+   "titre": "Le brûleur ne reçoit pas de courant"
+  },
+  {
+   "id": "p01c",
+   "titre": "Le brûleur ne reçoit pas de courant"
+  },
+  {
+   "id": "p02",
+   "titre": "La sécurité de surchauffe a sauté"
+  },
+  {
+   "id": "p02b",
+   "titre": "La sécurité de surchauffe a sauté"
+  },
+  {
+   "id": "p02c",
+   "titre": "La sécurité de surchauffe a sauté"
+  },
+  {
+   "id": "p03",
+   "titre": "Le coffret de sécurité est en panne"
+  },
+  {
+   "id": "p03b",
+   "titre": "Le coffret de sécurité est en panne"
+  },
+  {
+   "id": "p03c",
+   "titre": "Le coffret de sécurité est en panne"
+  },
+  {
+   "id": "p04",
+   "titre": "Le réchauffeur bloque le départ"
+  },
+  {
+   "id": "p04b",
+   "titre": "Le réchauffeur bloque le départ"
+  },
+  {
+   "id": "p04c",
+   "titre": "Le réchauffeur bloque le départ"
+  },
+  {
+   "id": "p05",
+   "titre": "Le moteur du brûleur ne tourne pas",
+   "partie": "Moteur et entraînement"
+  },
+  {
+   "id": "p05b",
+   "titre": "Le moteur du brûleur ne tourne pas"
+  },
+  {
+   "id": "p05c",
+   "titre": "Le moteur du brûleur ne tourne pas"
+  },
+  {
+   "id": "p06",
+   "titre": "L’accouplement de la pompe est cassé"
+  },
+  {
+   "id": "p06b",
+   "titre": "L’accouplement de la pompe est cassé"
+  },
+  {
+   "id": "p06c",
+   "titre": "L’accouplement de la pompe est cassé"
+  },
+  {
+   "id": "p07",
+   "titre": "La cuve est vide",
+   "partie": "Alimentation en fioul"
+  },
+  {
+   "id": "p07b",
+   "titre": "La cuve est vide"
+  },
+  {
+   "id": "p07c",
+   "titre": "La cuve est vide"
+  },
+  {
+   "id": "p08",
+   "titre": "Le filtre à fioul est colmaté"
+  },
+  {
+   "id": "p08b",
+   "titre": "Le filtre à fioul est colmaté"
+  },
+  {
+   "id": "p08c",
+   "titre": "Le filtre à fioul est colmaté"
+  },
+  {
+   "id": "p09",
+   "titre": "La pompe aspire de l’air"
+  },
+  {
+   "id": "p09b",
+   "titre": "La pompe aspire de l’air"
+  },
+  {
+   "id": "p09c",
+   "titre": "La pompe aspire de l’air"
+  },
+  {
+   "id": "p10",
+   "titre": "Il y a de l’eau dans la cuve"
+  },
+  {
+   "id": "p10b",
+   "titre": "Il y a de l’eau dans la cuve"
+  },
+  {
+   "id": "p10c",
+   "titre": "Il y a de l’eau dans la cuve"
+  },
+  {
+   "id": "p11",
+   "titre": "Le fioul est figé par le froid"
+  },
+  {
+   "id": "p11b",
+   "titre": "Le fioul est figé par le froid"
+  },
+  {
+   "id": "p11c",
+   "titre": "Le fioul est figé par le froid"
+  },
+  {
+   "id": "p12",
+   "titre": "La pompe ne donne plus de pression"
+  },
+  {
+   "id": "p12b",
+   "titre": "La pompe ne donne plus de pression"
+  },
+  {
+   "id": "p12c",
+   "titre": "La pompe ne donne plus de pression"
+  },
+  {
+   "id": "p13",
+   "titre": "L’électrovanne ne s’ouvre pas"
+  },
+  {
+   "id": "p13b",
+   "titre": "L’électrovanne ne s’ouvre pas"
+  },
+  {
+   "id": "p13c",
+   "titre": "L’électrovanne ne s’ouvre pas"
+  },
+  {
+   "id": "p14",
+   "titre": "Un raccord de fioul fuit"
+  },
+  {
+   "id": "p14b",
+   "titre": "Un raccord de fioul fuit"
+  },
+  {
+   "id": "p14c",
+   "titre": "Un raccord de fioul fuit"
+  },
+  {
+   "id": "p15",
+   "titre": "Les électrodes n’allument plus",
+   "partie": "Étincelle, gicleur et cellule"
+  },
+  {
+   "id": "p15b",
+   "titre": "Les électrodes n’allument plus"
+  },
+  {
+   "id": "p15c",
+   "titre": "Les électrodes n’allument plus"
+  },
+  {
+   "id": "p16",
+   "titre": "Le transformateur d’allumage est en panne"
+  },
+  {
+   "id": "p16b",
+   "titre": "Le transformateur d’allumage est en panne"
+  },
+  {
+   "id": "p16c",
+   "titre": "Le transformateur d’allumage est en panne"
+  },
+  {
+   "id": "p17",
+   "titre": "Le gicleur est bouché ou usé"
+  },
+  {
+   "id": "p17b",
+   "titre": "Le gicleur est bouché ou usé"
+  },
+  {
+   "id": "p17c",
+   "titre": "Le gicleur est bouché ou usé"
+  },
+  {
+   "id": "p18",
+   "titre": "La cellule ne voit plus la flamme"
+  },
+  {
+   "id": "p18b",
+   "titre": "La cellule ne voit plus la flamme"
+  },
+  {
+   "id": "p18c",
+   "titre": "La cellule ne voit plus la flamme"
+  },
+  {
+   "id": "p19",
+   "titre": "Une lumière parasite bloque le départ"
+  },
+  {
+   "id": "p19b",
+   "titre": "Une lumière parasite bloque le départ"
+  },
+  {
+   "id": "p19c",
+   "titre": "Une lumière parasite bloque le départ"
+  },
+  {
+   "id": "p20",
+   "titre": "Le gicleur goutte à l’arrêt"
+  },
+  {
+   "id": "p20b",
+   "titre": "Le gicleur goutte à l’arrêt"
+  },
+  {
+   "id": "p20c",
+   "titre": "Le gicleur goutte à l’arrêt"
+  },
+  {
+   "id": "p21",
+   "titre": "Fumée noire et suie",
+   "partie": "Combustion et fumées"
+  },
+  {
+   "id": "p21b",
+   "titre": "Fumée noire et suie"
+  },
+  {
+   "id": "p21c",
+   "titre": "Fumée noire et suie"
+  },
+  {
+   "id": "p22",
+   "titre": "L’allumage est brutal"
+  },
+  {
+   "id": "p22b",
+   "titre": "L’allumage est brutal"
+  },
+  {
+   "id": "p22c",
+   "titre": "L’allumage est brutal"
+  },
+  {
+   "id": "p23",
+   "titre": "Le conduit de fumées est bouché"
+  },
+  {
+   "id": "p23b",
+   "titre": "Le conduit de fumées est bouché"
+  },
+  {
+   "id": "p23c",
+   "titre": "Le conduit de fumées est bouché"
+  },
+  {
+   "id": "p24",
+   "titre": "La chaudière encrassée consomme trop"
+  },
+  {
+   "id": "p24b",
+   "titre": "La chaudière encrassée consomme trop"
+  },
+  {
+   "id": "p24c",
+   "titre": "La chaudière encrassée consomme trop"
+  },
+  {
+   "id": "recap1",
+   "titre": "Récapitulatif : pannes 1 à 8",
+   "partie": "Pour réviser"
+  },
+  {
+   "id": "recap2",
+   "titre": "Récapitulatif : pannes 9 à 16"
+  },
+  {
+   "id": "recap3",
+   "titre": "Récapitulatif : pannes 17 à 24"
+  }
+ ]
+}

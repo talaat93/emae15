@@ -11,14 +11,16 @@ declare(strict_types=1);
  * Le dossier includes/ est interdit d'accès par le .htaccess : une page ne sort que par
  * tech/formation.php, après vérification de la connexion.
  *
- * Deux appareils : la chaudière gaz et le chauffe-eau électrique. Tout ce qui concerne le second
- * (cours, pièces, exercices, mesures) a une clé en « ce- », cf. formation_appareil().
+ * Trois appareils (formation_appareils()) : la chaudière gaz, sans préfixe, le chauffe-eau électrique
+ * (« ce- ») et la chaudière fioul (« fi- »). Le préfixe est celui de toutes les clés de l'appareil :
+ * cours, pièces, exercices, mesures. Un appareil de plus = une ligne là-bas, ses cours et ses données.
  *
  * Autour des cours : quiz (formation_quiz.php), pièces cliquables (formation_pieces.php), mesures,
  * entretien, exercices et codes défaut (formation_terrain.php), écrans (formation_vues.php).
  * Suivi et envoi des photos et vidéos : admin/formation.php.
  */
 require_once __DIR__.'/formation_chauffe_eau.php';
+require_once __DIR__.'/formation_fioul.php';
 require_once __DIR__.'/formation_quiz.php';
 require_once __DIR__.'/formation_pieces.php';
 require_once __DIR__.'/formation_terrain.php';
@@ -35,6 +37,12 @@ function formation_catalogue(): array
         'entretien' => ['L\'entretien annuel, étape par étape', 'Les dix étapes communes à toutes les chaudières, puis ce qui change selon le combustible.'],
         'pannes' => ['30 pannes classiques', 'Pour chaque panne : la comprendre, puis la chercher pas à pas.'],
         'cours'  => ['Cours complet — La chaudière gaz à ventouse', 'La synthèse, avec le schéma de principe complet.'],
+        'fi-lecon1' => ['Leçon 1 — De la cuve à la flamme', 'La cuve, le filtre, la pompe, l\'électrovanne, le gicleur et l\'étincelle.'],
+        'fi-lecon2' => ['Leçon 2 — L\'allumage et les sécurités', 'Le cycle de démarrage, la cellule, le coffret et la surchauffe.'],
+        'fi-lecon3' => ['Leçon 3 — L\'air, les fumées et le réglage', 'La suie, les mesures de combustion, le tirage et le CO.'],
+        'fi-cours' => ['Cours complet — La chaudière à fioul', 'La synthèse : schéma complet, schéma électrique, mesures et règles.'],
+        'fi-entretien' => ['L\'entretien annuel de la chaudière fioul', 'Neuf étapes : nettoyer, changer le gicleur, régler, mesurer, attester.'],
+        'fi-pannes' => ['24 pannes de la chaudière à fioul', 'Pour chaque panne : la comprendre, puis la chercher pas à pas.'],
         'ce-lecon1' => ['Leçon 1 — Comment un chauffe-eau garde l\'eau chaude', 'La cuve, la résistance, le thermostat et l\'isolant.'],
         'ce-lecon2' => ['Leçon 2 — L\'eau, la pression et le groupe de sécurité', 'Le groupe, le siphon, le réducteur, l\'anode et le calcaire.'],
         'ce-lecon3' => ['Leçon 3 — L\'électricité, du tableau à la résistance', 'Les disjoncteurs, le contacteur, les heures creuses et le thermostat.'],
@@ -59,7 +67,7 @@ function formation_rubriques(): array
         'pac'          => ['Pompe à chaleur', 'Air/eau, air/air, géothermie', 'chauffage', [], false],
         'chaudiere-gaz' => ['Chaudière à gaz', 'Le modèle classique à ventouse', 'chaudiere', ['lecon1', 'lecon2', 'lecon3', 'cours', 'entretien', 'pannes'], true],
         'chaudiere-condensation' => ['Chaudière à gaz à condensation', 'Condensats, siphon, basse température', 'chaudiere', ['entretien'], false],
-        'chaudiere-fioul'    => ['Chaudière à fioul', 'Brûleur, gicleur, cuve', 'chaudiere', ['entretien'], false],
+        'chaudiere-fioul'    => ['Chaudière à fioul', 'Brûleur, gicleur, cuve', 'chaudiere', ['fi-lecon1', 'fi-lecon2', 'fi-lecon3', 'fi-cours', 'fi-entretien', 'fi-pannes'], true],
         'chaudiere-bois'     => ['Chaudière à bois', 'Bûches et bois déchiqueté', 'chaudiere', ['entretien'], false],
         'chaudiere-granules' => ['Chaudière à granulés', 'Silo, vis d\'alimentation, creuset', 'chaudiere', ['entretien'], false],
         'chauffe-eau' => ['Chauffe-eau électrique', 'Ballon à accumulation, mural ou sur socle', 'plomberie', ['ce-lecon1', 'ce-lecon2', 'ce-lecon3', 'ce-cours', 'ce-entretien', 'ce-pannes'], true],
@@ -67,8 +75,25 @@ function formation_rubriques(): array
     ];
 }
 
-/** Appareil d'un cours, d'une pièce, d'une mesure ou d'un exercice : 'ce' (chauffe-eau électrique) ou '' (chaudière gaz). */
-function formation_appareil(string $cle): string { return str_starts_with($cle, 'ce-') ? 'ce' : ''; }
+/** Appareils de la formation : code (préfixe des clés) => [case, nom court]. '' = chaudière gaz. */
+function formation_appareils(): array
+{
+    return ['' => ['chaudiere-gaz', 'Chaudière gaz'], 'fi' => ['chaudiere-fioul', 'Chaudière fioul'], 'ce' => ['chauffe-eau', 'Chauffe-eau électrique']];
+}
+
+/** Appareil d'un cours, d'une pièce, d'une mesure ou d'un exercice, d'après sa clé. */
+function formation_appareil(string $cle): string
+{
+    $p = strstr($cle, '-', true);
+    return $p !== false && $p !== '' && isset(formation_appareils()[$p]) ? $p : '';
+}
+
+/** Appareil d'une case, ou null si la case n'est pas celle d'un appareil. */
+function formation_appareil_de_case(string $r): ?string
+{
+    foreach (formation_appareils() as $a => $x) if ($x[0] === $r) return (string)$a;
+    return null;
+}
 
 /** Garde, dans une liste indexée par clé, ce qui concerne un appareil. */
 function formation_de(array $liste, string $app): array
@@ -77,8 +102,8 @@ function formation_de(array $liste, string $app): array
 }
 
 /** Cours des pannes et case d'un appareil. */
-function formation_cours_pannes(string $app): string { return $app === 'ce' ? 'ce-pannes' : 'pannes'; }
-function formation_case(string $app): string { return $app === 'ce' ? 'chauffe-eau' : 'chaudiere-gaz'; }
+function formation_cours_pannes(string $app): string { return ($app !== '' ? $app.'-' : '').'pannes'; }
+function formation_case(string $app): string { return formation_appareils()[$app][0]; }
 
 /** Sous-rubriques directes : identifiants. */
 function formation_enfants(string $r): array
@@ -206,7 +231,7 @@ function formation_lectures(int $techId): array
     try { $rows = db_fetch_all('SELECT cours, vues, maj FROM formation_lectures WHERE tech_id = ?', [$techId]); }
     catch (Throwable $e) { return []; }
     // Une panne lue dans une leçon est lue aussi dans le cours des pannes, et inversement.
-    $lues = []; $pannes = ['' => [], 'ce' => []]; $maj = [];
+    $lues = []; $pannes = array_map(static fn() => [], formation_appareils()); $maj = [];
     foreach ($rows as $r) {
         $c = (string)$r['cours']; $lues[$c] = explode(',', (string)$r['vues']); $maj[$c] = (string)$r['maj'];
         $app = formation_appareil($c);

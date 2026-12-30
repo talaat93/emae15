@@ -95,7 +95,7 @@ $css = '<link rel="stylesheet" href="'.e(asset_url('assets/css/formation.css')).
     <button type="button" id="fo-plein">Plein écran</button>
     <button type="button" id="fo-suiv" class="fo-suiv" aria-label="Page suivante">→</button>
   </div>
-  <div class="fo-suite"><a id="fo-codes" class="ta-btn" hidden>Codes défaut de cette panne</a><?php if ($cours === 'entretien' || $cours === 'ce-entretien'): ?><a class="ta-btn" href="<?= e($cours === 'ce-entretien' ? fv_outil('v=entretien', 'ce') : fv_url('v=entretien'.(isset(formation_rubriques()[(string)($_GET['r'] ?? '')]) ? '&r='.$_GET['r'] : ''))) ?>">Liste à cocher</a><?php endif; ?><a id="fo-quiz" class="ta-btn primary" hidden>Passer au quiz noté</a></div>
+  <div class="fo-suite"><a id="fo-codes" class="ta-btn" hidden>Codes défaut de cette panne</a><?php if ($cours === 'entretien' || str_ends_with($cours, '-entretien')): ?><a class="ta-btn" href="<?= e($cours !== 'entretien' ? fv_outil('v=entretien', formation_appareil($cours)) : fv_url('v=entretien'.(isset(formation_rubriques()[(string)($_GET['r'] ?? '')]) ? '&r='.$_GET['r'] : ''))) ?>">Liste à cocher</a><?php endif; ?><a id="fo-quiz" class="ta-btn primary" hidden>Passer au quiz noté</a></div>
   <p class="fo-astuce" id="fo-astuce" hidden>Touchez une étiquette soulignée pour voir la vraie pièce.</p>
   <p class="fo-aide">Sur téléphone, touchez « Plein écran » et tenez l'appareil à l'horizontale. Touchez le bord droit ou gauche pour changer de page.</p>
   <nav class="fo-sommaire" aria-label="Sommaire">

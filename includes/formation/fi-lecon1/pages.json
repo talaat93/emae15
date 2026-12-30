@@ -1,0 +1,70 @@
+{
+ "pages": [
+  {
+   "id": "cover",
+   "titre": "De la cuve à la flamme",
+   "partie": "Découvrir"
+  },
+  {
+   "id": "idee",
+   "titre": "Trois éléments pour faire une flamme"
+  },
+  {
+   "id": "cuve",
+   "titre": "Étape 1 : le fioul attend dans la cuve",
+   "partie": "Le trajet du fioul"
+  },
+  {
+   "id": "filtre",
+   "titre": "Étape 2 : la vanne et le filtre"
+  },
+  {
+   "id": "pompe",
+   "titre": "Étape 3 : la pompe aspire, puis pousse"
+  },
+  {
+   "id": "electrovanne",
+   "titre": "Étape 4 : l’électrovanne ouvre le passage"
+  },
+  {
+   "id": "gicleur",
+   "titre": "Étape 5 : le gicleur fait un brouillard"
+  },
+  {
+   "id": "air",
+   "titre": "Étape 6 : le ventilateur apporte l’air",
+   "partie": "L’air et l’étincelle"
+  },
+  {
+   "id": "flamme",
+   "titre": "Étape 7 : l’étincelle allume le brouillard"
+  },
+  {
+   "id": "foyer",
+   "titre": "Étape 8 : la flamme chauffe l’eau",
+   "partie": "La chaleur"
+  },
+  {
+   "id": "trajet",
+   "titre": "Tout le trajet en six étapes"
+  },
+  {
+   "id": "danger",
+   "titre": "Sécurité : quatre règles au fioul",
+   "partie": "À vous de jouer"
+  },
+  {
+   "id": "quiz",
+   "titre": "Vérifiez vos acquis",
+   "partie": "À vous de jouer"
+  },
+  {
+   "id": "reponses",
+   "titre": "Les réponses"
+  },
+  {
+   "id": "retenir",
+   "titre": "Ce qu’il faut retenir"
+  }
+ ]
+}

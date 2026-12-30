@@ -143,8 +143,8 @@ body.fo-lecture { padding-bottom: 0; }
 .fo-depannage { display: flex; align-items: center; gap: .9rem; padding: 1rem; min-height: 72px; background: var(--navy); color: #fff; border-radius: var(--r); text-decoration: none; margin-bottom: 1rem; }
 .fo-depannage svg { width: 28px; height: 28px; flex: none; color: #ffb27a; } .fo-depannage .grow { flex: 1; min-width: 0; }
 .fo-depannage b { display: block; font-size: 1.08rem; } .fo-depannage small { color: #d3dcec; font-size: .86rem; } .fo-depannage > span { font-size: 1.2rem; }
-.fo-appareils { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-bottom: .8rem; }
-.fo-appareils a { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 52px; padding: .5rem; border: 1px solid #c6cfdb; border-radius: 10px; background: var(--card); color: var(--t1); font-weight: 700; text-decoration: none; line-height: 1.2; }
+.fo-appareils { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-bottom: .8rem; }
+.fo-appareils a { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 56px; padding: .5rem .3rem; font-size: .9rem; border: 1px solid #c6cfdb; border-radius: 10px; background: var(--card); color: var(--t1); font-weight: 700; text-decoration: none; line-height: 1.2; }
 .fo-appareils a.on { background: var(--navy); border-color: var(--navy); color: #fff; }
 .fo-chercher span { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .3rem; }
 .fo-chercher input { width: 100%; min-height: 50px; padding: .7rem .9rem; font: inherit; font-size: 1rem; border: 1px solid #c6cfdb; border-radius: 10px; background: var(--card); color: var(--t1); }
