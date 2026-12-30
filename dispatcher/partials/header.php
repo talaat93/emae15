@@ -17,6 +17,8 @@ function disp_is_active(array $files, string $section = ''): string {
 try { $urgentCount = (int)(db_fetch("SELECT COUNT(*) AS c FROM interventions WHERE urgency=1 AND status NOT IN (".wf_sql_list(wf_closed()).")")['c']??0); } catch(Throwable $e) { $urgentCount=0; }
 // Notifications du dispatcher : fins estimées dépassées vérifiées à chaque page, puis compteur.
 try { disp_notif_check_eta(); } catch (Throwable $e) {}
+// Clients « à rappeler » arrivés à l'heure : notification (vérifiée aussi par les tâches automatiques).
+try { journal_check_reminders(); } catch (Throwable $e) {}
 // Travaux confiés au PC du bureau restés sans réponse : relais par l'API après l'affichage de la page.
 try {
     if (db_fetch("SELECT id FROM pc_jobs WHERE status IN ('en_attente', 'en_cours') AND created_at < ? LIMIT 1", [date('Y-m-d H:i:s', time() - PC_JOB_DELAY)])) {
@@ -111,7 +113,7 @@ function disp_photo_request_value(): ?string
 $lf = $listFilter ?? false;
 $lfAttr = $lf ? ' data-filtre'.(is_array($lf) && !empty($lf['items']) ? ' data-filtre-items="'.e($lf['items']).'"' : '').(is_array($lf) && !empty($lf['groups']) ? ' data-filtre-groupes="'.e($lf['groups']).'"' : '') : '';
 ?>
-<body class="d-body"<?= $lfAttr ?> data-recherche-api="<?= e(url_for('dispatcher/api.php')) ?>">
+<body class="d-body"<?= $lfAttr ?> data-recherche-api="<?= e(url_for('dispatcher/api.php')) ?>" data-csrf="<?= e(csrf_token()) ?>">
 <div class="da-install" id="da-install" hidden role="dialog" aria-label="Application EMAE Dispatch">
   <div data-kind="push" hidden>
     <b>Soyez prévenu en direct</b>
