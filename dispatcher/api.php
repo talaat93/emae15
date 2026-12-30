@@ -338,11 +338,6 @@ try {
             break;
 
         // ── Marqueurs carte ────────────────────────────────────
-        // ── Carte : dernière position des techniciens qui la partagent (livraison 40) ─
-        case 'tech_positions':
-            echo json_encode(pos_for_map(), JSON_UNESCAPED_UNICODE);
-            break;
-
         case 'map_markers':
             geocode_missing_interventions(8);
             try {
@@ -377,6 +372,11 @@ try {
                 ];
             }
             echo json_encode($out);
+            break;
+
+        // ── Techniciens en trajet (position partagée) ──────────
+        case 'tech_positions':
+            echo json_encode(tech_live_positions());
             break;
 
         // ── Géocodage ──────────────────────────────────────────

@@ -3223,7 +3223,10 @@ function create_intervention(array $data): int
             !empty($data['longitude']) ? (float)$data['longitude'] : null,
         ]
     );
-    return db_last_id();
+    $newId = db_last_id();
+    // Panne avec un code ou un défaut : explication préparée en arrière-plan (includes/fault_guide.php).
+    if (function_exists('fault_guide_touch')) fault_guide_touch($newId);
+    return $newId;
 }
 
 function update_intervention(int $id, array $data): void
@@ -3238,7 +3241,8 @@ function update_intervention(int $id, array $data): void
                 'client_signature','photos_required','payment_status','paid_at',
                 'housing_over_2y','vat_rate','tech_response','tech_response_at','tech_refusal_reason',
                 'tech_diagnostic','tech_lines','tech_job_completed','tech_incomplete_reason','tech_return_visit','review_message',
-                'latitude','longitude','tech_eta_end','tech_eta_at','tech_progress','report_mode','payment_note','tech_quote_needed','tech_quote_text','price_announced','client_agreed'];
+                'latitude','longitude','tech_eta_end','tech_eta_at','tech_progress','report_mode','payment_note','tech_quote_needed','tech_quote_text','price_announced','client_agreed',
+                'tech_outcome','tech_install_state','tech_fault_origin'];
     $sets = []; $params = [];
     foreach ($allowed as $f) {
         if (array_key_exists($f, $data)) { $sets[] = "$f = ?"; $params[] = $data[$f]; }
@@ -3246,6 +3250,10 @@ function update_intervention(int $id, array $data): void
     if (empty($sets)) return;
     $params[] = $id;
     db_execute("UPDATE interventions SET " . implode(', ', $sets) . " WHERE id = ?", $params);
+    // Panne ou appareil modifié : l'explication du défaut est refaite si le texte a changé.
+    if (function_exists('fault_guide_touch') && array_intersect_key($data, array_flip(['fault_reported', 'description', 'installation_type', 'type_label', 'category']))) {
+        fault_guide_touch($id);
+    }
 }
 
 /** Liste de matériel lisible : accepte du texte libre ou la liste JSON du formulaire. */

@@ -114,7 +114,6 @@ function assign_suggestions(array $iv, int $limit = 3): array
     }
     // Absences et astreintes (includes/absences.php) : absent toute la journée = pas proposé ce jour-là.
     $absMap = function_exists('absence_map') ? absence_map($dates) : [];
-    $livePos = function_exists('pos_live_map') ? pos_live_map(30) : [];   // positions partagées récentes
     $dayWord = static fn(string $d) => $d === $today ? 'aujourd\'hui' : ($d === date('Y-m-d', strtotime($today.' +1 day')) ? 'demain' : 'le '.date('d/m', strtotime($d)));
 
     $out = [];
@@ -156,8 +155,6 @@ function assign_suggestions(array $iv, int $limit = 3): array
             $st = hm_to_min((string)$j['scheduled_time']);
             if ($st <= $ref && $st > $best) { $best = $st; $from = [(float)$j['latitude'], (float)$j['longitude']]; $fromLabel = 'intervention de '.min_to_hm($st); }
         }
-        // Aujourd'hui, sans intervention avant le créneau : position actuelle partagée (30 min au plus).
-        if ($from === null && $date === $today && isset($livePos[$tid])) { $from = [$livePos[$tid][0], $livePos[$tid][1]]; $fromLabel = 'sa position ('.($livePos[$tid][2] < 2 ? 'à l\'instant' : 'il y a '.$livePos[$tid][2].' min').')'; }
         if ($from === null && geo_valid($t['base_lat'], $t['base_lng'])) $from = [(float)$t['base_lat'], (float)$t['base_lng']];
         $km = ($hasGeo && $from) ? round(geo_km($from[0], $from[1], (float)$iv['latitude'], (float)$iv['longitude']), 1) : null;
 

@@ -1,9 +1,10 @@
 <?php
 declare(strict_types=1);
 /**
- * Partage de position avec le bureau — côté technicien (JSON, livraison 40) :
- *   POST action=consent (csrf, on=1|0) → accord ou arrêt (l'arrêt efface la dernière position) ;
- *   POST action=update  (csrf, lat, lng, acc) → dernière position, seulement avec accord.
+ * Application technicien — partage de position (JSON, POST uniquement) :
+ *   action=position (lat, lng, accuracy) → dernière position pendant le trajet ;
+ *   action=share   (on=1|0)             → active ou coupe le partage (coupé = position effacée).
+ * Voir includes/tech_position.php.
  */
 require_once __DIR__.'/../includes/bootstrap.php';
 header('Content-Type: application/json; charset=utf-8');
@@ -11,18 +12,25 @@ header('Cache-Control: no-store');
 boot_session();
 if (empty($_SESSION['tech_id'])) tech_remember_login();
 $tech = tech_session_user();
-if (!$tech || tech_must_change_password($tech)) { http_response_code(401); exit('{"error":"connexion"}'); }
-if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !hash_equals((string)($_SESSION['csrf_token'] ?? ''), (string)($_POST['csrf_token'] ?? ''))) { http_response_code(419); exit('{"error":"session"}'); }
-$techId = (int)$tech['id'];
+if (!$tech || tech_must_change_password($tech)) { http_response_code(401); exit('{"error":"connexion","stop":true}'); }
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { http_response_code(405); exit('{"error":"methode"}'); }
+verify_csrf();
+
 $action = (string)($_POST['action'] ?? '');
-if ($action === 'consent') {
+if ($action === 'share') {
     $on = ($_POST['on'] ?? '') === '1';
-    pos_set_consent($techId, $on);
-    if (!empty($_POST['back'])) { flash('success', $on ? 'Position partagée avec le bureau pendant que l\'application est ouverte.' : 'Partage de position arrêté.'); redirect_to('tech/dashboard.php'); }
-    exit(json_encode(['ok' => true, 'on' => $on]));
+    tech_set_share_location((int)$tech['id'], $on);
+    echo json_encode(['ok' => true, 'share' => $on]);
+    exit;
 }
-if ($action === 'update') {
-    $ok = pos_update($techId, (float)($_POST['lat'] ?? 0), (float)($_POST['lng'] ?? 0), (int)round((float)($_POST['acc'] ?? 0)));
-    exit(json_encode(['ok' => $ok]));
+if ($action === 'position') {
+    $lat = filter_var($_POST['lat'] ?? null, FILTER_VALIDATE_FLOAT);
+    $lng = filter_var($_POST['lng'] ?? null, FILTER_VALIDATE_FLOAT);
+    $acc = filter_var($_POST['accuracy'] ?? null, FILTER_VALIDATE_INT);
+    if ($lat === false || $lng === false) { http_response_code(400); exit('{"error":"position"}'); }
+    $ok = tech_position_save($tech, (float)$lat, (float)$lng, $acc === false ? null : (int)$acc);
+    echo json_encode(['ok' => $ok, 'stop' => !$ok]);
+    exit;
 }
-http_response_code(400); echo '{"error":"action"}';
+http_response_code(400);
+echo '{"error":"action"}';

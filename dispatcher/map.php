@@ -33,13 +33,10 @@ $extraHead = '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/
 }
 .map-counter { font-size: .78rem; font-weight: 600; color: var(--d-t2); }
 /* Techniciens (position partagée, livraison 40) */
-.tk-pin { width: 34px; height: 34px; border-radius: 50%; background: #0a84ff; color: #fff; font: 700 14px/30px -apple-system, Inter, system-ui, sans-serif; text-align: center; border: 2px solid #fff; box-shadow: 0 3px 10px rgba(0,0,0,.3); position: relative; box-sizing: border-box; }
-.tk-pin.recent { background: #5e9ee0; } .tk-pin.old { background: #8e8e93; }
-.tk-pin.live::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid rgba(10,132,255,.45); animation: tk-pulse 2s infinite; }
-@keyframes tk-pulse { 0% { transform: scale(.8); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+.tk-pin { width: 34px; height: 34px; border-radius: 50%; background: #16243f; color: #fff; font: 700 14px/30px -apple-system, Inter, system-ui, sans-serif; text-align: center; border: 2px solid #fff; box-shadow: 0 3px 10px rgba(0,0,0,.3); position: relative; box-sizing: border-box; }
 .tk-head { padding: .6rem 1rem .3rem; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--d-t2); }
 .tk-item { display: flex; align-items: center; gap: .6rem; padding: .55rem 1rem; border-bottom: 1px solid var(--d-border); cursor: pointer; }
-.tk-item .tk-pin { width: 28px; height: 28px; line-height: 24px; font-size: 12px; flex-shrink: 0; } .tk-item .tk-pin::after { display: none; }
+.tk-item .tk-pin { width: 28px; height: 28px; line-height: 24px; font-size: 12px; flex-shrink: 0; }
 .tk-item b { font-size: .8rem; color: var(--d-t1); display: block; } .tk-item small { font-size: .72rem; color: var(--d-t2); }
 .tk-none { padding: .4rem 1rem .8rem; font-size: .74rem; color: var(--d-t3); }
 @media (max-width: 768px) {
@@ -66,6 +63,7 @@ $technicians    = all_technicians();
   </div>
   <div class="d-topbar-actions" style="display:flex;gap:.5rem;align-items:center;">
     <span id="marker-count" class="map-counter">Chargement…</span>
+    <span id="tech-count" class="map-counter" title="Techniciens en trajet qui partagent leur position" hidden></span>
     <a href="<?= e(url_for('dispatcher/intervention_new.php')) ?>" class="d-btn d-btn-primary d-btn-sm">+ Nouvelle</a>
   </div>
 </div>
@@ -249,39 +247,51 @@ function resetFilters() {
 
 loadMarkers();
 
-/* ── Techniciens : dernière position partagée depuis leur application (rafraîchie toutes les 30 s) ── */
+// Techniciens en trajet : position partagée par leur téléphone entre « Je pars » et « Je suis arrivé »
+// (includes/tech_position.php, partage désactivable par le technicien). Rafraîchie toutes les 30 s.
 var techLayer = L.layerGroup().addTo(map), techMarkers = {}, techFitted = false;
+function techAge(t) { return t.age_min < 1 ? 'à l\'instant' : 'il y a ' + t.age_min + ' min'; }
 function techPopup(t) {
-  var h = '<div class="popup-title">' + escHtml(t.name) + '</div>';
-  h += '<div class="popup-row"><span>Position :</span><span>' + escHtml(t.age) + (t.accuracy ? ' (± ' + (t.accuracy >= 1000 ? Math.round(t.accuracy / 100) / 10 + ' km' : t.accuracy + ' m') + ')' : '') + '</span></div>';
-  if (t.current) h += '<div class="popup-row"><span>' + escHtml(t.current.status) + ' :</span><span>' + escHtml(t.current.client) + (t.current.city ? ', ' + escHtml(t.current.city) : '') + '</span></div>';
-  h += '<div style="display:flex;gap:.4rem;flex-wrap:wrap;">';
+  var h = '<div class="popup-title">' + escHtml(t.tech) + '</div>' +
+    '<div class="popup-row"><span>En route vers</span><span>' + escHtml(t.client || t.iv_ref) + (t.city ? ', ' + escHtml(t.city) : '') + '</span></div>' +
+    '<div class="popup-row"><span>Position</span><span>' + techAge(t) + (t.accuracy ? ' (± ' + t.accuracy + ' m)' : '') + '</span></div>' +
+    '<div style="display:flex;gap:.4rem;flex-wrap:wrap;">';
   if (t.phone) h += '<a class="popup-link" href="tel:' + escHtml(t.phone) + '">Appeler</a>';
-  if (t.current) h += '<a class="popup-link" href="<?= e(url_for('dispatcher/intervention_view.php')) ?>?id=' + t.current.id + '#messages">Message</a>';
+  h += '<a class="popup-link" href="<?= e(url_for('dispatcher/intervention_view.php')) ?>?id=' + t.iv_id + '#messages">Message</a>';
+  h += '<a class="popup-link" href="<?= e(url_for('dispatcher/intervention_view.php')) ?>?id=' + t.iv_id + '">Voir la fiche →</a>';
   return h + '</div>';
 }
 function loadTechs() {
-  fetch('<?= e(url_for('dispatcher/api.php')) ?>?action=tech_positions', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (list) {
-    if (!Array.isArray(list)) return;
-    var seen = {}, box = document.getElementById('tk-list');
-    list.forEach(function (t) {
-      seen[t.id] = true;
-      var icon = L.divIcon({ html: '<div class="tk-pin ' + t.fresh + '">' + escHtml(t.name.charAt(0).toUpperCase()) + '</div>', className: '', iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -18] });
-      if (techMarkers[t.id]) { techMarkers[t.id].setLatLng([t.lat, t.lng]).setIcon(icon).setPopupContent(techPopup(t)); }
-      else { techMarkers[t.id] = L.marker([t.lat, t.lng], { icon: icon, zIndexOffset: 1000 }).bindPopup(techPopup(t), { maxWidth: 280 }).addTo(techLayer); }
-    });
-    Object.keys(techMarkers).forEach(function (id) { if (!seen[id]) { techLayer.removeLayer(techMarkers[id]); delete techMarkers[id]; } });
-    box.innerHTML = '<div class="tk-head">Techniciens</div>' + (list.length ? list.map(function (t) {
-      return '<div class="tk-item" data-tk="' + t.id + '"><span class="tk-pin ' + t.fresh + '">' + escHtml(t.name.charAt(0).toUpperCase()) + '</span><span><b>' + escHtml(t.name) + '</b><small>' +
-        escHtml(t.age) + (t.current ? ' · ' + escHtml(t.current.status) + ' : ' + escHtml(t.current.client) : '') + '</small></span></div>';
-    }).join('') : '<div class="tk-none">Aucune position partagée. Chaque technicien peut l\'activer dans son application (page Aujourd\'hui).</div>');
-    box.querySelectorAll('[data-tk]').forEach(function (el) { el.addEventListener('click', function () { var m = techMarkers[el.dataset.tk]; if (m) { map.setView(m.getLatLng(), 13, { animate: true }); m.openPopup(); } }); });
-    if (!techFitted && list.length && !allMarkers.length) { techFitted = true; map.fitBounds(L.latLngBounds(list.map(function (t) { return [t.lat, t.lng]; })).pad(0.3)); }
-  }).catch(function () {});
+  fetch('<?= e(url_for('dispatcher/api.php')) ?>?action=tech_positions', { credentials: 'same-origin', cache: 'no-store' })
+    .then(function(r){ return r.json(); })
+    .then(function(list) {
+      list = Array.isArray(list) ? list : [];
+      var c = document.getElementById('tech-count');
+      c.hidden = list.length === 0;
+      c.textContent = '🚐 ' + list.length + ' en trajet';
+      var seen = {};
+      list.forEach(function(t) {
+        seen[t.tech_id] = true;
+        if (techMarkers[t.tech_id]) { techMarkers[t.tech_id].setLatLng([t.lat, t.lng]).setPopupContent(techPopup(t)); return; }
+        var icon = L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -14],
+          html: '<div style="width:30px;height:30px;border-radius:50%;background:#16243f;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-size:15px;">🚐</div>' });
+        techMarkers[t.tech_id] = L.marker([t.lat, t.lng], { icon: icon, zIndexOffset: 1000 }).bindPopup(techPopup(t), { maxWidth: 280 }).addTo(techLayer);
+      });
+      Object.keys(techMarkers).forEach(function(id) { if (!seen[id]) { techLayer.removeLayer(techMarkers[id]); delete techMarkers[id]; } });
+      // Liste dans le panneau : un appui centre la carte sur le technicien.
+      var box = document.getElementById('tk-list');
+      box.innerHTML = '<div class="tk-head">Techniciens en trajet</div>' + (list.length ? list.map(function(t) {
+        return '<div class="tk-item" data-tk="' + t.tech_id + '"><span class="tk-pin">' + escHtml((t.tech || '?').charAt(0).toUpperCase()) + '</span><span><b>' + escHtml(t.tech) + '</b><small>' +
+          escHtml(techAge(t)) + ' · vers ' + escHtml(t.client || t.iv_ref) + (t.city ? ', ' + escHtml(t.city) : '') + '</small></span></div>';
+      }).join('') : '<div class="tk-none">Aucun technicien en trajet. La position s\'affiche entre « Je pars » et « Je suis arrivé » (le technicien peut couper le partage).</div>');
+      box.querySelectorAll('[data-tk]').forEach(function(el) { el.addEventListener('click', function() { var m = techMarkers[el.dataset.tk]; if (m) { map.setView(m.getLatLng(), 13, { animate: true }); m.openPopup(); } }); });
+      if (!techFitted && list.length && !allMarkers.length) { techFitted = true; map.fitBounds(L.latLngBounds(list.map(function(t) { return [t.lat, t.lng]; })).pad(0.3)); }
+    })
+    .catch(function(){});
 }
 function toggleTechs() { if (document.getElementById('show-techs').checked) techLayer.addTo(map); else map.removeLayer(techLayer); }
 loadTechs();
-setInterval(function () { if (!document.hidden) loadTechs(); }, 30000);
+setInterval(function() { if (!document.hidden) loadTechs(); }, 30000);
 </script>
 
 <?php require __DIR__.'/partials/footer.php'; ?>

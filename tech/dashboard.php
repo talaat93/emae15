@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__.'/../includes/bootstrap.php';
 require_once __DIR__.'/../includes/tech_recherche.php';
 require_once __DIR__.'/_ui.php';
+require_once __DIR__.'/_day_map.php';
 $tech = require_tech_auth();
 
 $techId   = (int)$tech['id'];
@@ -198,6 +199,7 @@ function ta_resultats(array $trouves, string $q, string $today): void
 if (isset($_GET['fragment'])) { ta_resultats($trouves, $q, $today); exit; }
 
 ta_head('Ma journée — '.company_name(), ' data-position="liste"');
+echo tech_position_tracker($tech);   // trajet en cours : la position continue d'être envoyée depuis la liste
 ?>
 <header class="ta-top">
   <?= ta_logo() ?>
@@ -213,18 +215,6 @@ ta_head('Ma journée — '.company_name(), ' data-position="liste"');
   <?php if ($m = flash('error')): ?><div class="ta-flash err"><?= e($m) ?></div><?php endif; ?>
 
   <?= ta_install_card() ?>
-  <?php $posRow = pos_get((int)$tech['id']); $posConsent = $posRow['consent'] ?? null; ?>
-  <?php if ($view === 'today' && $posConsent === null): ?>
-  <section class="ta-pos">
-    <b>Partager ma position avec le bureau ?</b>
-    <p>Le bureau voit où vous êtes pendant que l'application est ouverte, pour vous confier l'intervention la plus proche. Seule la dernière position est gardée. Vous pouvez arrêter quand vous voulez.</p>
-    <div class="ta-pos-b">
-      <form method="post" action="<?= e(url_for('tech/position.php')) ?>"><input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="consent"><input type="hidden" name="on" value="1"><input type="hidden" name="back" value="1"><button type="submit" class="ta-btn ta-btn-primary">Partager</button></form>
-      <form method="post" action="<?= e(url_for('tech/position.php')) ?>"><input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="consent"><input type="hidden" name="on" value="0"><input type="hidden" name="back" value="1"><button type="submit" class="ta-btn">Non merci</button></form>
-    </div>
-  </section>
-  <style>.ta-pos { background: #fff; border: 1px solid var(--line, #e5e7eb); border-radius: 14px; padding: .9rem 1rem; margin-bottom: .9rem; } .ta-pos b { font-size: .98rem; } .ta-pos p { font-size: .84rem; color: var(--t2, #64748b); margin: .35rem 0 .7rem; line-height: 1.45; } .ta-pos-b { display: flex; gap: .5rem; } .ta-pos-b form { flex: 1; } .ta-pos-b .ta-btn { width: 100%; }</style>
-  <?php endif; ?>
   <form class="ta-recherche" id="ta-recherche" role="search" method="get" action="<?= e(url_for('tech/dashboard.php')) ?>">
     <?php if ($view !== 'today'): ?><input type="hidden" name="v" value="<?= e($view) ?>"><?php endif; ?>
     <input type="search" name="q" value="<?= e($q) ?>" placeholder="Chercher dans toutes mes interventions" aria-label="Chercher un client dans toutes mes interventions" autocomplete="off" enterkeyhint="search">
@@ -237,6 +227,7 @@ ta_head('Ma journée — '.company_name(), ' data-position="liste"');
     <?php if (!$todayList): ?>
       <div class="ta-empty"><b>Rien de prévu aujourd'hui</b>Les nouvelles interventions apparaîtront ici dès que le dispatcher vous les attribue.</div>
     <?php endif; ?>
+    <?= ta_day_map($todayList) ?>
     <?php
     $lastSection = null;
     foreach ($todayList as $iv):
@@ -300,15 +291,6 @@ ta_head('Ma journée — '.company_name(), ' data-position="liste"');
 
   <?php endif; ?>
   </div>
-  <?php if ($posConsent !== null): ?>
-  <form class="ta-pos-line" method="post" action="<?= e(url_for('tech/position.php')) ?>">
-    <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="consent"><input type="hidden" name="back" value="1">
-    <input type="hidden" name="on" value="<?= (int)$posConsent === 1 ? '0' : '1' ?>">
-    <span><?= (int)$posConsent === 1 ? 'Position partagée avec le bureau (application ouverte).' : 'Position non partagée.' ?></span>
-    <button type="submit"><?= (int)$posConsent === 1 ? 'Arrêter' : 'Partager' ?></button>
-  </form>
-  <style>.ta-pos-line { display: flex; align-items: center; justify-content: center; gap: .5rem; flex-wrap: wrap; margin: 1.2rem 0 .4rem; font-size: .78rem; color: var(--t2, #64748b); } .ta-pos-line button { border: none; background: none; color: var(--p, #ee7d1a); font: inherit; font-weight: 700; cursor: pointer; padding: .2rem; }</style>
-  <?php endif; ?>
 </main>
 <script src="<?= e(asset_url('assets/js/tech-recherche.js')) ?>?v=<?= (int)@filemtime(__DIR__.'/../assets/js/tech-recherche.js') ?>" defer></script>
 

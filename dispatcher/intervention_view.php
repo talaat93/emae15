@@ -471,6 +471,7 @@ function fmt_dur(int $mins): string {
               <span style="font-size:.84rem;color:var(--d-t1);line-height:1.5;"><?= nl2br(e($iv['description'])) ?></span>
             </div>
             <?php endif; ?>
+            <?= fault_guide_card($iv, 'disp', url_for('dispatcher/fault_guide.php'), csrf_token()) ?>
             <?php if (($clientPhotos = intervention_client_photos_html($iv)) !== ''): ?>
             <div class="d-info-row" style="flex-direction:column;gap:.35rem;">
               <span class="d-info-label">Photos envoyées par le client</span>
@@ -505,7 +506,8 @@ function fmt_dur(int $mins): string {
                 'Mauvaise utilisation'  => $yn($iv['tech_bad_use'] ?? null),
                 'Ascenseur remis en service' => $yn($iv['tech_elevator_restored'] ?? null),
                 'Intervention terminée' => $yn($iv['tech_job_completed'] ?? null),
-                'Raison (non terminée)' => $iv['tech_incomplete_reason'] ?? null,
+            ] + bilan_rows($iv) + [
+                'Motif (non résolue)'   => $iv['tech_incomplete_reason'] ?? null,
                 'Retour à prévoir'      => ($iv['tech_job_completed'] ?? null) !== null && (int)$iv['tech_job_completed'] === 0 ? $yn($iv['tech_return_visit'] ?? null) : null,
                 'Arrivée sur place'     => !empty($iv['tech_arrived_at']) ? date('d/m/Y H:i', strtotime($iv['tech_arrived_at'])) : null,
                 'Fin'                   => !empty($iv['tech_close_time']) ? substr((string)$iv['tech_close_time'], 0, 5) : null,
