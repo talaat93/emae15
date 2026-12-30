@@ -165,7 +165,7 @@ function fault_guide_schema(): array
 }
 
 /** Message envoyé à Claude. Fonction pure. */
-function fault_guide_prompt(array $iv, array $sav): string
+function fault_guide_prompt(array $iv, array $sav, array $learned = []): string
 {
     $cat = function_exists('intervention_category_config') ? (intervention_category_config()[$iv['category'] ?? '']['label'] ?? '') : '';
     $txt = "Prépare pour un technicien de dépannage une fiche courte sur le défaut signalé ci-dessous, avant qu'il parte chez le client.\n"
@@ -190,6 +190,7 @@ function fault_guide_prompt(array $iv, array $sav): string
     } elseif ($sav['fiche']) {
         $txt .= "\nLa fiche SAV « ".$sav['fiche']." » ne liste pas ce code : appuie-toi sur tes connaissances et indique la fiabilité.\n";
     }
+    if (function_exists('fault_learned_prompt')) $txt .= fault_learned_prompt($learned);
     return $txt;
 }
 
@@ -231,7 +232,7 @@ function fault_guide_generate(int $id, bool $force = false): ?array
             'purpose' => 'explication-defaut', 'effort' => 'low', 'max_tokens' => 2500, 'timeout' => 75,
             'system' => 'Tu es le référent technique d\'une entreprise de dépannage (électricité, plomberie, chauffage, climatisation, pompes à chaleur). Tu réponds uniquement par le JSON demandé.',
             'cache_system' => true,
-            'messages' => [['role' => 'user', 'content' => fault_guide_prompt($iv, $sav)]],
+            'messages' => [['role' => 'user', 'content' => fault_guide_prompt($iv, $sav, function_exists('fault_learned_for') ? fault_learned_for($iv) : [])]],
             'schema' => fault_guide_schema(),
         ]);
         if (!$res['ok'] || $res['simulated']) {
@@ -272,18 +273,20 @@ function fault_guide_card(array $iv, string $side, string $endpoint, string $csr
 {
     $st = (string)($iv['ai_fault_status'] ?? '');
     if (!fault_guide_needed($iv)) return '';
+    // « Déjà résolu par l'équipe » : affiché sous l'explication, ou seul si elle n'existe pas.
+    $learned = function_exists('fault_learned_for') ? fault_learned_html(fault_learned_for($iv), $side) : '';
     $configured = function_exists('claude_is_configured') && claude_is_configured();
     // Ticket ouvert avant cette fonction (jamais préparé) : préparé à la première ouverture.
-    if ($st === '' && (!$configured || (function_exists('wf_closed') && in_array((string)($iv['status'] ?? ''), wf_closed(), true)))) return '';
+    if ($st === '' && (!$configured || (function_exists('wf_closed') && in_array((string)($iv['status'] ?? ''), wf_closed(), true)))) return $learned;
     $g = $st === 'pret' ? json_decode((string)($iv['ai_fault_guide'] ?? ''), true) : null;
-    if (!is_array($g) && !$configured) return '';
+    if (!is_array($g) && !$configured) return $learned;
     $id = (int)$iv['id'];
     $cls = $side === 'tech' ? 'fg fg-tech' : 'fg fg-disp';
     $o = '<section class="'.$cls.'" id="fg-'.$id.'" data-url="'.e($endpoint).'" data-csrf="'.e($csrf).'" data-id="'.$id.'"'
        .(is_array($g) ? '' : ' data-pending="1"').'>';
     $o .= is_array($g) ? fault_guide_body($g, $side) : fault_guide_waiting($st === 'echec');
     $o .= '</section>';
-    return $o.fault_guide_assets();
+    return $o.$learned.fault_guide_assets();
 }
 
 function fault_guide_waiting(bool $failed): string

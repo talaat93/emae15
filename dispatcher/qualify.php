@@ -38,6 +38,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $action = (string)($_POST['action'] ?? '');
 
+    // Ticket depuis un e-mail ou une note d'appel collés : Claude remplit ce qui est écrit.
+    if ($action === 'start_text') {
+        $txt = trim((string)($_POST['source_text'] ?? ''));
+        if ($txt === '') { flash('error', 'Collez le texte de l\'e-mail ou de la note.'); redirect_to('dispatcher/qualify.php'); }
+        $ex = qual_extract_from_text($txt);
+        $kind = ($_POST['source_kind'] ?? '') === 'note' ? 'note d\'appel' : 'e-mail';
+        $ctx = 'Ticket créé depuis un '.$kind.' collé par le dispatcher. Texte reçu : « '.mb_substr(preg_replace('/\s+/', ' ', $txt), 0, 1200).' ». '
+             .'Le dispatcher complète les informations manquantes (en rappelant le client si besoin).';
+        $newId = qual_start((int)$disp['id'], null, $ex['answers'], $ctx);
+        flash($ex['ok'] ? 'success' : 'error', $ex['ok']
+            ? count($ex['answers']).' information(s) relevée(s) dans le texte : vérifiez-les, il ne reste que les questions manquantes.'
+            : 'Le texte n\'a pas pu être lu automatiquement ('.($ex['error'] ?? '').') : il est repris dans la description.');
+        redirect_to('dispatcher/qualify.php?s='.$newId);
+    }
+
     if ($action === 'start') {
         $quoteId = (int)($_POST['quote_id'] ?? 0);
         $newId = qual_start((int)$disp['id'], $quoteId > 0 ? $quoteId : null);
@@ -274,6 +289,28 @@ if ($sid <= 0) {
       </form>
     </div>
   </div>
+
+  <?php if (!$quote): ?>
+  <div class="d-card" style="margin-bottom:1.1rem;">
+    <div class="d-card-head"><div class="d-card-title">Ticket depuis un e-mail ou une note d'appel</div></div>
+    <div class="d-card-body">
+      <form method="post" id="qual-from-text">
+        <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
+        <input type="hidden" name="action" value="start_text">
+        <div style="display:flex;gap:1rem;margin-bottom:.5rem;font-size:.88rem;">
+          <label><input type="radio" name="source_kind" value="email" checked> E-mail reçu</label>
+          <label><input type="radio" name="source_kind" value="note"> Note d'appel</label>
+        </div>
+        <textarea name="source_text" rows="6" style="width:100%;" placeholder="Collez ici l'e-mail du client (ou vos notes d'appel). L'IA relève le nom, le téléphone, l'adresse, l'appareil, le code défaut et la panne ; il ne restera que les questions manquantes." required></textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-top:.6rem;flex-wrap:wrap;">
+          <span style="font-size:.8rem;color:var(--d-t2);"><?= claude_is_configured() ? 'Rien n\'est inventé : ce qui n\'est pas écrit reste à demander.' : 'Claude n\'est pas configuré : le texte sera repris dans la description.' ?></span>
+          <button type="submit" class="d-btn d-btn--primary">Remplir le ticket</button>
+        </div>
+      </form>
+      <script>document.getElementById('qual-from-text').addEventListener('submit', function (e) { var b = e.target.querySelector('button[type=submit]'); b.disabled = true; b.textContent = 'Lecture du texte…'; });</script>
+    </div>
+  </div>
+  <?php endif; ?>
 
   <?php if ($openSessions): ?>
   <div class="d-card" style="margin-bottom:1.1rem;">
