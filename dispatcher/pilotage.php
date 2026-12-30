@@ -85,7 +85,7 @@ $faults = stats_faults($rows);
 $pct = static fn(int $a, int $b) => $b > 0 ? (int)round($a / $b * 100).' %' : '—';
 $rate = static fn(float $m, float $r) => $r > 0 ? (int)round($m / $r * 100).' %' : '—';
 $techs = [];
-try { $techs = db_fetch_all('SELECT id, name, cout_horaire FROM technicians WHERE active = 1 ORDER BY name'); } catch (Throwable $e) {
+try { $techs = db_fetch_all("SELECT id, name, cout_horaire FROM technicians WHERE status = 'actif' ORDER BY name"); } catch (Throwable $e) {
     try { $techs = db_fetch_all('SELECT id, name, cout_horaire FROM technicians ORDER BY name'); } catch (Throwable $e2) {}
 }
 $fmt = static fn(float $v) => money_fr(round($v));

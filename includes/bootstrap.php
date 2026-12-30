@@ -53,6 +53,8 @@ require_once __DIR__ . '/dictation.php';
 require_once __DIR__ . '/profitability.php';
 require_once __DIR__ . '/invoice_auto.php';
 require_once __DIR__ . '/tech_pay.php';
+require_once __DIR__ . '/tech_offline.php';
+require_once __DIR__ . '/vehicle_stock.php';
 require_once __DIR__ . '/fault_learned.php';
 require_once __DIR__ . '/invoicing.php';
 require_once __DIR__ . '/yousign.php';
@@ -1558,6 +1560,13 @@ if (!file_exists($_mf87)) {
     unset($_me);
 }
 unset($_mf87);
+// Auto-migration v15.88 (31/12/2026) : stock du véhicule des techniciens.
+$_mf88 = __DIR__.'/../storage/.mig_v15_88_stock_vehicule';
+if (!file_exists($_mf88)) {
+    stock_tables();
+    @file_put_contents($_mf88, date('c'));
+}
+unset($_mf88);
 // Contexte zone de l'admin — défini avant toute logique de page (traitements POST inclus)
 if (str_contains(str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? '')), '/admin/')) {
     boot_session();

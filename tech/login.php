@@ -67,5 +67,8 @@ $co = htmlspecialchars(company_name(), ENT_QUOTES);
     <p style="text-align:center;font-size:.8rem;color:#64748b;margin-top:.9rem;">Vous restez connecté 30 jours sur ce téléphone.</p>
   </div>
 </div>
-
+<script>
+// Déconnecté : les pages enregistrées pour le mode hors connexion sont effacées (les envois gardés, eux, restent).
+try { if (window.caches) caches.delete('ta-pages-v1'); if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage('ta-clear-pages'); } catch (e) {}
+</script>
 </body></html>

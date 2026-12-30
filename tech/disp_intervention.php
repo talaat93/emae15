@@ -147,13 +147,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             tech_set_share_location($techId, $_POST['share_location'] === '1');
         }
         if ($ns === 'sur_place') tech_position_clear($techId);   // arrivé : la position n'est plus partagée
-        if (in_array($ns, ['en_route', 'sur_place'], true) && $ns !== ($iv['status'] ?? '')) {
+        // Envoi gardé hors connexion et parti plus tard : jamais de retour en arrière (déjà sur place ou terminée).
+        $already = in_array((string)($iv['status'] ?? ''), array_merge(['sur_place'], wf_field_done()), true);
+        if (in_array($ns, ['en_route', 'sur_place'], true) && $ns !== ($iv['status'] ?? '') && !($ns === 'en_route' && $already)) {
             $upd = ['status' => $ns];
-            if ($ns === 'en_route'  && empty($iv['tech_started_at'])) $upd['tech_started_at'] = date('Y-m-d H:i:s');
-            if ($ns === 'sur_place' && empty($iv['tech_arrived_at'])) $upd['tech_arrived_at'] = date('Y-m-d H:i:s');
+            $at = date('Y-m-d H:i:s', offline_ts());   // heure réelle de l'appui, même sans réseau à ce moment-là
+            if ($ns === 'en_route'  && empty($iv['tech_started_at'])) $upd['tech_started_at'] = $at;
+            if ($ns === 'sur_place' && empty($iv['tech_arrived_at'])) $upd['tech_arrived_at'] = $at;
             update_intervention($id, $upd);
-            log_intervention_history($id, $iv['status'], $ns, 'technicien', $techId, (string)$tech['name']);
-            if ($ns === 'en_route') notify_client_en_route($id);
+            log_intervention_history($id, $iv['status'], $ns, 'technicien', $techId, (string)$tech['name'], offline_late(5) ? 'Envoyé au retour du réseau (action faite à '.date('H:i', offline_ts()).')' : '');
+            if ($ns === 'en_route' && !offline_late(20)) notify_client_en_route($id);   // SMS « en route » inutile s'il part trop tard
             flash('success', $ns === 'en_route' ? 'Trajet démarré. Le dispatcher est informé.' : 'Arrivée enregistrée.');
         }
         if (($_POST['back'] ?? '') === 'list') redirect_to(tr_liste_url((string)($_POST['back_v'] ?? ''), (string)($_POST['back_q'] ?? '')));
@@ -306,7 +309,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $now = date('Y-m-d H:i:s');
             $upd['status'] = 'rapport_rendu';
-            if (empty($iv['tech_completed_at'])) $upd['tech_completed_at'] = $now;
+            if (empty($iv['tech_completed_at'])) $upd['tech_completed_at'] = date('Y-m-d H:i:s', offline_ts());
             $done = true;
             $message = 'Intervention terminée. Le rapport est disponible.';
         }
@@ -318,6 +321,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ((int)($upd['tech_quote_needed'] ?? 0) === 1) {
                 try { devis_from_tech($id, (string)$upd['tech_quote_text'], $tech); } catch (Throwable $e) { integration_log('audit', 'devis technicien #'.$id.' : '.$e->getMessage()); }
             }
+            // Matériel utilisé retiré du stock du véhicule (une seule fois par intervention).
+            try { stock_consume_report($id, $techId, (string)$tech['name']); } catch (Throwable $e) { error_log('[EMAE stock] '.$e->getMessage()); }
             // Panne à code résolue : retenue pour la prochaine fois (« Déjà résolu par l'équipe »).
             try { fault_learned_record($id); } catch (Throwable $e) { error_log('[EMAE codes appris] '.$e->getMessage()); }
             review_run_after_response($id);   // relecture (Claude ou contrôles standard) sans faire attendre le technicien
@@ -1395,7 +1400,12 @@ if (document.getElementById('photo-grid')) refreshPhotos();
 
 // Matériel utilisé
 // Matériel du métier de l'intervention seulement, classé par partie (materials_parts_for()).
-var matParts = <?= json_encode(materials_parts_for((string)($iv['category'] ?? '')), JSON_UNESCAPED_UNICODE) ?>;
+var matParts = <?= json_encode((static function () use ($iv, $techId) {
+    $parts = materials_parts_for((string)($iv['category'] ?? ''));
+    // Articles du véhicule du technicien en premier (retirés du stock quand le rapport est rendu).
+    $mine = array_values(array_map(static fn($r) => (string)$r['name'], array_filter(stock_for_tech($techId), static fn($r) => (int)$r['in_vehicle'] === 1 && $r['qty'] > 0)));
+    return $mine ? ['Dans mon véhicule' => $mine] + $parts : $parts;
+})(), JSON_UNESCAPED_UNICODE) ?>;
 var matPresets = []; Object.keys(matParts).forEach(function (g) { matParts[g].forEach(function (l) { matPresets.push({ label: l, cat: g }); }); });
 var matGroups = <?= json_encode(array_map(static fn($c) => $c['label'], intervention_category_config()) + ['' => 'Divers'], JSON_UNESCAPED_UNICODE) ?>;
 var ivCat = <?= json_encode((string)($iv['category'] ?? '')) ?>;
@@ -1592,6 +1602,15 @@ function send(complete) {
       sending = false;
       document.querySelectorAll('.ta-bar button').forEach(function (b) { b.disabled = false; });
       if (label && label.dataset.txt) label.innerHTML = label.dataset.txt;
+      // Pas de réseau : le rapport (photos et signatures comprises) est gardé sur le téléphone.
+      if (window.taOffline) {
+        window.taOffline.queue(location.pathname + location.search, fd, complete ? 'Rapport terminé' : 'Rapport').then(function () {
+          pending.length = 0; if (typeof refreshPhotos === 'function') refreshPhotos();
+          alert(complete ? 'Pas de réseau : le rapport terminé est gardé sur le téléphone. Il partira tout seul dès que le réseau revient — vous pouvez passer à la suite.'
+                         : 'Pas de réseau : le rapport est gardé sur le téléphone et partira tout seul au retour du réseau.');
+        }, function () { alert('Envoi impossible : vérifiez votre connexion puis réessayez. Rien n\'a été perdu sur cet écran.'); });
+        return;
+      }
       alert('Envoi impossible : vérifiez votre connexion puis réessayez. Rien n\'a été perdu sur cet écran.');
     });
 }

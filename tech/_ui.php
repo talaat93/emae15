@@ -6,6 +6,7 @@ declare(strict_types=1);
 function ta_icon(string $name): string
 {
     static $paths = [
+        'box'    => '<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>',
         'phone'  => '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
         'route'  => '<path d="M3 11l19-9-9 19-2-8-8-2z"/>',
         'pin'    => '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
@@ -97,11 +98,12 @@ function ta_nav(string $active, int $todayCount = 0): string
         'next'  => ['À venir', 'next'],
         'done'  => ['Terminées', 'done'],
         'sav'   => ['SAV', 'tool'],
+        'stock' => ['Stock', 'box'],
         'formation' => ['Formation', 'book'],
     ];
     $h = '<nav class="ta-nav">';
     foreach ($items as $k => [$label, $ico]) {
-        $url = in_array($k, ['sav', 'formation'], true) ? url_for('tech/'.$k.'.php') : url_for('tech/dashboard.php'.($k === 'today' ? '' : '?v='.$k));
+        $url = in_array($k, ['sav', 'stock', 'formation'], true) ? url_for('tech/'.$k.'.php') : url_for('tech/dashboard.php'.($k === 'today' ? '' : '?v='.$k));
         $badge = ($k === 'today' && $todayCount > 0) ? '<em>'.$todayCount.'</em>' : '';
         $h .= '<a href="'.htmlspecialchars($url, ENT_QUOTES, 'UTF-8').'"'.($active === $k ? ' class="on"' : '').'>'
             . ta_icon($ico).$badge.$label.'</a>';
@@ -155,7 +157,8 @@ function ta_pwa_head(): string
         . '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'."\n"
         . '<meta name="apple-mobile-web-app-title" content="EMAE Tech">'."\n"
         . '<script>window.TA_CFG='.json_encode($cfg, JSON_UNESCAPED_SLASHES).';</script>'."\n"
-        . '<script src="'.$h(asset_url('assets/js/tech-app.js')).'" defer></script>';
+        . '<script src="'.$h(asset_url('assets/js/tech-app.js')).'" defer></script>'."\n"
+        . '<script src="'.$h(asset_url('assets/js/tech-offline.js')).'" defer></script>';
 }
 
 /** Encart proposant d'installer l'application ou d'activer les notifications. */
