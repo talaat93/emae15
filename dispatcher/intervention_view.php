@@ -75,9 +75,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (preg_match('/^\d{2}:\d{2}$/', $time)) $upd['scheduled_time'] = $time.':00';
             $oldStatus = (string)$iv['status'];
             if (in_array($oldStatus, ['nouveau', 'a_assigner', 'confirmé'], true)) $upd['status'] = 'assigné';
+            $oldTech = (int)($iv['technician_id'] ?? 0);
             update_intervention($id, $upd);
             log_intervention_history($id, $oldStatus, (string)($upd['status'] ?? $oldStatus), 'dispatcher', (int)$disp['id'], (string)$disp['name'],
-                'Assignée à '.$tech['name'].(isset($upd['scheduled_time']) ? ' ('.date('d/m', strtotime($upd['scheduled_date'] ?? (string)$iv['scheduled_date'])).' à '.$time.')' : ''));
+                ($oldTech && $oldTech !== $techId ? 'Réassignée de '.((string)($iv['tech_name'] ?? '#'.$oldTech)).' à ' : 'Assignée à ').$tech['name'].(isset($upd['scheduled_time']) ? ' ('.date('d/m', strtotime($upd['scheduled_date'] ?? (string)$iv['scheduled_date'])).' à '.$time.')' : ''));
             notify_intervention_assigned($id);
             flash('success', 'Intervention assignée à '.$tech['name'].' : il doit l\'accepter.');
         }
@@ -335,7 +336,7 @@ function fmt_dur(int $mins): string {
 <div class="d-content">
 
   <!-- 2-COLUMN LAYOUT -->
-  <div style="display:grid;grid-template-columns:1fr 320px;gap:1.25rem;align-items:start;">
+  <div class="iv-grid" style="display:grid;grid-template-columns:1fr 320px;gap:1.25rem;align-items:start;">
 
     <!-- ═══════════════════════════════════════
          LEFT COLUMN — details
@@ -1508,4 +1509,102 @@ function fmt_dur(int $mins): string {
 })();
 </script>
 
+<?php
+// ── Téléphone : barre d'actions en bas de la fiche (appeler, itinéraire, statut, réassigner) ──
+$mAddr = trim(($iv['address'] ?? '').' '.($iv['postal_code'] ?? '').' '.($iv['client_city'] ?? ''));
+$mQ = rawurlencode($mAddr);
+$mTelC = (string)preg_replace('/[^\d+]/', '', (string)($iv['client_phone'] ?? ''));
+$mTelT = (string)preg_replace('/[^\d+]/', '', (string)($iv['tech_phone'] ?? ''));
+$mCanAssign = !$isTerminal && !in_array($currentStatus, ['rapport_rendu', 'rapport_verifie', 'facture_brouillon', 'facture_validee', 'facture_envoyee', 'payé', 'cloturee', 'terminé', 'annulé'], true);
+$mSugg = $mCanAssign ? array_values(array_filter(assign_suggestions($iv, 6), static fn($sg) => (int)$sg['tech']['id'] !== (int)($iv['technician_id'] ?? 0))) : [];
+$mI = static fn(string $d): string => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$d.'</svg>';
+?>
+<nav class="iv-bar" aria-label="Actions rapides">
+  <?php if ($mTelC !== ''): ?><a href="tel:<?= e($mTelC) ?>"><?= $mI('<path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>') ?><span>Client</span></a>
+  <?php else: ?><span class="off"><?= $mI('<path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>') ?><span>Client</span></span><?php endif; ?>
+  <?php if ($mTelT !== ''): ?><a href="tel:<?= e($mTelT) ?>"><?= $mI('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>') ?><span>Technicien</span></a>
+  <?php else: ?><span class="off"><?= $mI('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>') ?><span>Technicien</span></span><?php endif; ?>
+  <button type="button" data-ivs="iv-s-route"<?= $mAddr === '' ? ' disabled' : '' ?>><?= $mI('<path d="M3 11 21 3l-8 18-2-8z"/>') ?><span>Itinéraire</span></button>
+  <button type="button" data-ivs="iv-s-status"<?= empty($nexts) ? ' disabled' : '' ?>><?= $mI('<path d="M20 6 9 17l-5-5"/>') ?><span>Statut</span></button>
+  <button type="button" data-ivs="iv-s-assign"<?= !$mCanAssign ? ' disabled' : '' ?>><?= $mI('<path d="M16 3h5v5M21 3l-7 7M8 21H3v-5M3 21l7-7"/>') ?><span><?= empty($iv['technician_id']) ? 'Assigner' : 'Réassigner' ?></span></button>
+</nav>
+
+<div class="iv-sheet" id="iv-s-route" hidden><div class="iv-sh">
+  <div class="iv-sh-h"><b>Itinéraire</b><button type="button" class="iv-x" aria-label="Fermer">✕</button></div>
+  <p class="iv-sh-sub"><?= e($mAddr) ?></p>
+  <div class="iv-sh-list">
+    <a href="https://waze.com/ul?q=<?= e($mQ) ?>&navigate=yes" target="_blank" rel="noopener">Waze</a>
+    <a href="https://www.google.com/maps/dir/?api=1&destination=<?= e($mQ) ?>" target="_blank" rel="noopener">Google Maps</a>
+    <a href="https://maps.apple.com/?daddr=<?= e($mQ) ?>" target="_blank" rel="noopener">Plans (Apple)</a>
+    <button type="button" data-copy="<?= e($mAddr) ?>">Copier l'adresse</button>
+  </div>
+</div></div>
+
+<div class="iv-sheet" id="iv-s-status" hidden><div class="iv-sh">
+  <div class="iv-sh-h"><b>Changer le statut</b><button type="button" class="iv-x" aria-label="Fermer">✕</button></div>
+  <p class="iv-sh-sub">Statut actuel : <?= e($statusCfg[$currentStatus]['label'] ?? $currentStatus) ?></p>
+  <div class="iv-sh-list">
+    <?php foreach ($nexts as $ns): $c = $statusCfg[$ns] ?? ['label' => $ns, 'color' => '#8e8e93']; ?>
+      <form method="post"><input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="quick_status"><input type="hidden" name="new_status" value="<?= e($ns) ?>">
+        <button type="submit"><i style="background:<?= e($c['color']) ?>"></i><?= e($c['label']) ?></button></form>
+    <?php endforeach; ?>
+  </div>
+</div></div>
+
+<div class="iv-sheet" id="iv-s-assign" hidden><div class="iv-sh">
+  <div class="iv-sh-h"><b><?= empty($iv['technician_id']) ? 'Assigner un technicien' : 'Réassigner' ?></b><button type="button" class="iv-x" aria-label="Fermer">✕</button></div>
+  <p class="iv-sh-sub"><?= !empty($iv['tech_name']) ? 'Actuellement : '.e((string)$iv['tech_name']).'. ' : '' ?>Le plus adapté en premier (métier, distance, charge du jour, créneau). Il devra accepter.</p>
+  <div class="iv-sh-list">
+    <?php if (!$mSugg): ?><p class="iv-sh-sub">Aucun autre technicien actif.</p><?php endif; ?>
+    <?php foreach ($mSugg as $k => $sg): $keep = !empty($iv['scheduled_date']) && !empty($iv['scheduled_time']); ?>
+      <form method="post"><input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="assign">
+        <input type="hidden" name="technician_id" value="<?= (int)$sg['tech']['id'] ?>">
+        <?php if (!$keep): ?><input type="hidden" name="scheduled_date" value="<?= e($sg['date']) ?>"><input type="hidden" name="scheduled_time" value="<?= e((string)$sg['slot']) ?>"><?php endif; ?>
+        <button type="submit" class="iv-tech"><span class="iv-av"><?= e(mb_strtoupper(mb_substr((string)$sg['tech']['name'], 0, 1, 'UTF-8'), 'UTF-8')) ?></span>
+          <span class="iv-tech-t"><b><?= e((string)$sg['tech']['name']) ?><?= $k === 0 ? ' <em>Conseillé</em>' : '' ?></b><small><?= e($sg['reason']) ?></small></span></button></form>
+    <?php endforeach; ?>
+  </div>
+</div></div>
+
+<style>
+.iv-bar, .iv-sheet { display: none; }
+@media (max-width: 768px) {
+  .iv-grid { grid-template-columns: 1fr !important; }
+  .d-topbar-actions { flex-wrap: wrap; }
+  body.d-body { padding-bottom: calc(132px + env(safe-area-inset-bottom)); }
+  .iv-bar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 8px; right: 8px; bottom: calc(66px + env(safe-area-inset-bottom)); z-index: 290;
+    background: rgba(255,255,255,.94); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border: .5px solid rgba(0,0,0,.12); border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,.12); padding: 6px 2px; }
+  .iv-bar a, .iv-bar button, .iv-bar .off { display: flex; flex-direction: column; align-items: center; gap: 2px; border: none; background: none; color: #F07B1D; font: inherit; font-size: .66rem; font-weight: 600; text-decoration: none; padding: 4px 0; cursor: pointer; }
+  .iv-bar svg { width: 22px; height: 22px; } .iv-bar .off, .iv-bar button:disabled { color: #c7c7cc; cursor: default; }
+  .iv-sheet:not([hidden]) { display: flex; align-items: flex-end; position: fixed; inset: 0; z-index: 420; background: rgba(0,0,0,.35); }
+  .iv-sh { width: 100%; max-height: 85vh; overflow-y: auto; background: #f2f2f7; border-radius: 14px 14px 0 0; padding: 14px 16px calc(18px + env(safe-area-inset-bottom)); }
+  .iv-sh-h { display: flex; align-items: center; justify-content: space-between; } .iv-sh-h b { font-size: 1.1rem; color: #1d1d1f; }
+  .iv-x { width: 30px; height: 30px; border-radius: 50%; border: none; background: #e5e5ea; color: #3c3c43; cursor: pointer; }
+  .iv-sh-sub { font-size: .85rem; color: #6e6e73; margin: .4rem 0 .8rem; }
+  .iv-sh-list { background: #fff; border-radius: 12px; overflow: hidden; }
+  .iv-sh-list form { margin: 0; }
+  .iv-sh-list a, .iv-sh-list button { display: flex; align-items: center; gap: .65rem; width: 100%; padding: .85rem 1rem; border: none; border-top: .5px solid #e5e5ea; background: #fff; color: #0a84ff; font: inherit; font-size: 1rem; text-align: left; text-decoration: none; cursor: pointer; }
+  .iv-sh-list > :first-child, .iv-sh-list > form:first-child button { border-top: none; }
+  .iv-sh-list button i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .iv-tech { color: #1d1d1f !important; } .iv-tech-t { flex: 1; min-width: 0; } .iv-tech-t b { display: block; font-size: .98rem; } .iv-tech-t em { font-style: normal; font-size: .7rem; color: #c25a00; background: #fff0e3; border-radius: 99px; padding: .1rem .45rem; margin-left: .3rem; }
+  .iv-tech-t small { display: block; font-size: .78rem; color: #6e6e73; margin-top: .1rem; }
+  .iv-av { width: 34px; height: 34px; border-radius: 50%; background: #1d1d1f; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
+}
+</style>
+<script>
+(function () {
+  document.querySelectorAll('[data-ivs]').forEach(function (b) { b.addEventListener('click', function () { var s = document.getElementById(b.dataset.ivs); if (s) s.hidden = false; }); });
+  document.querySelectorAll('.iv-sheet').forEach(function (s) {
+    s.addEventListener('click', function (e) { if (e.target === s || e.target.closest('.iv-x')) s.hidden = true; });
+  });
+  document.querySelectorAll('.iv-sheet [data-copy]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = b.dataset.copy, done = function () { var o = b.textContent; b.textContent = 'Adresse copiée ✓'; setTimeout(function () { b.textContent = o; }, 1500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done).catch(function () {});
+      else { var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) {} ta.remove(); }
+    });
+  });
+})();
+</script>
 <?php require __DIR__.'/partials/footer.php'; ?>
