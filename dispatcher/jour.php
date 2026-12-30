@@ -36,6 +36,8 @@ foreach ($ivs as $iv) {
     $start = min($start, intdiv($m, 60) * 60); $end = max($end, (int)ceil(($m + max(30, (int)($iv['duration_estimate'] ?? 60))) / 60) * 60);
 }
 $px = 1.1; // pixels par minute
+$absMap = absence_map([$day]);   // absences et astreintes du jour (includes/absences.php)
+$lateIds = $isToday ? array_column(array_map(static fn($r) => ['id' => (int)$r['id']], retard_list()), 'id') : [];
 $statusCfg = intervention_status_config(); $catCfg = intervention_category_config();
 $fixed = array_merge(wf_closed(), ['rapport_rendu', 'a_revoir', 'rapport_verifie', 'facture_brouillon']);
 $nowMin = (int)date('G') * 60 + (int)date('i');
@@ -61,10 +63,12 @@ $nowMin = (int)date('G') * 60 + (int)date('i');
       <?php for ($h = $start; $h <= $end; $h += 60): ?><span style="top:<?= (int)(($h - $start) * $px) ?>px"><?= sprintf('%02d', intdiv($h, 60)) ?>h</span><?php endfor; ?>
     </div>
     <div class="pj-cols">
-      <?php foreach ($cols as $tid => $list): $name = $tid === 0 ? 'Non assigné' : (string)(array_values(array_filter($techs, static fn($x) => (int)$x['id'] === $tid))[0]['name'] ?? ''); ?>
-      <div class="pj-col" data-tech="<?= (int)$tid ?>">
-        <div class="pj-head"><span class="pj-av<?= $tid === 0 ? ' none' : '' ?>"><?= $tid === 0 ? '?' : e(mb_strtoupper(mb_substr($name, 0, 1, 'UTF-8'), 'UTF-8')) ?></span><b><?= e($name) ?></b><small><?= count($list) ?></small></div>
+      <?php foreach ($cols as $tid => $list): $name = $tid === 0 ? 'Non assigné' : (string)(array_values(array_filter($techs, static fn($x) => (int)$x['id'] === $tid))[0]['name'] ?? '');
+        $abs = absence_day_status($absMap[$tid][$day] ?? []); ?>
+      <div class="pj-col<?= $abs['absent'] ? ' absent' : '' ?>" data-tech="<?= (int)$tid ?>">
+        <div class="pj-head"><span class="pj-av<?= $tid === 0 ? ' none' : '' ?>"><?= $tid === 0 ? '?' : e(mb_strtoupper(mb_substr($name, 0, 1, 'UTF-8'), 'UTF-8')) ?></span><span class="pj-hn"><b><?= e($name) ?></b><?php if ($abs['label'] !== ''): ?><i class="<?= $abs['absent'] || $abs['busy'] ? 'abs' : 'ast' ?>"><?= e($abs['label']) ?></i><?php endif; ?></span><small><?= count($list) ?></small></div>
         <div class="pj-lane" style="height:<?= (int)(($end - $start) * $px) ?>px;background-size:100% <?= (int)(60 * $px) ?>px">
+          <?php foreach ($abs['busy'] as [$bf, $bt]): if ($bt <= $start || $bf >= $end) continue; $bf = max($bf, $start); $bt = min($bt, $end); ?><i class="pj-abs" style="top:<?= (int)(($bf - $start) * $px) ?>px;height:<?= (int)(($bt - $bf) * $px) ?>px" title="Absent"></i><?php endforeach; ?>
           <?php if ($isToday && $nowMin >= $start && $nowMin <= $end): ?><i class="pj-now" style="top:<?= (int)(($nowMin - $start) * $px) ?>px"></i><?php endif; ?>
           <?php foreach ($list as $iv):
             $hasT = !empty($iv['scheduled_time']);
@@ -73,7 +77,7 @@ $nowMin = (int)date('G') * 60 + (int)date('i');
             $st = $statusCfg[$iv['status'] ?? ''] ?? ['label' => '', 'color' => '#8e8e93'];
             $locked = in_array((string)$iv['status'], $fixed, true);
             $client = trim(($iv['lastname'] ?? '').' '.($iv['firstname'] ?? '')) ?: 'Client'; ?>
-            <a class="pj-iv<?= $locked ? ' locked' : '' ?><?= !empty($iv['urgency']) ? ' urg' : '' ?><?= $hasT ? '' : ' notime' ?>" href="<?= e(url_for('dispatcher/intervention_view.php?id='.(int)$iv['id'])) ?>"
+            <a class="pj-iv<?= $locked ? ' locked' : '' ?><?= in_array((int)$iv['id'], $lateIds, true) ? ' late' : '' ?><?= !empty($iv['urgency']) ? ' urg' : '' ?><?= $hasT ? '' : ' notime' ?>" href="<?= e(url_for('dispatcher/intervention_view.php?id='.(int)$iv['id'])) ?>"
                data-id="<?= (int)$iv['id'] ?>" data-min="<?= $m ?>" data-dur="<?= $dur ?>" data-status="<?= e((string)$iv['status']) ?>"
                style="top:<?= (int)(($m - $start) * $px) ?>px;height:<?= (int)max(34, $dur * $px - 3) ?>px;--c:<?= e($st['color']) ?>">
               <span class="pj-t"><?= $hasT ? e(substr((string)$iv['scheduled_time'], 0, 5)) : 'Sans heure' ?> · <?= e($catCfg[$iv['category'] ?? '']['label'] ?? '') ?></span>
@@ -108,7 +112,13 @@ $nowMin = (int)date('G') * 60 + (int)date('i');
 .pj-now { position: absolute; left: 0; right: 0; height: 2px; background: #ff3b30; z-index: 2; }
 .pj-iv { position: absolute; left: 4px; right: 4px; border-radius: 10px; padding: .3rem .45rem; background: color-mix(in srgb, var(--c) 14%, #fff); border-left: 4px solid var(--c);
   text-decoration: none; color: #1d1d1f; overflow: hidden; display: flex; flex-direction: column; gap: 1px; touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; z-index: 1; }
-.pj-iv.urg { box-shadow: inset 0 0 0 1.5px #ff3b30; } .pj-iv.notime { border-left-style: dashed; } .pj-iv.locked { opacity: .75; }
+.pj-iv.urg { box-shadow: inset 0 0 0 1.5px #ff3b30; }
+.pj-iv.late::after { content: 'Retard'; position: absolute; top: 4px; right: 5px; font-size: .6rem; font-weight: 700; color: #fff; background: #ff3b30; border-radius: 99px; padding: .05rem .4rem; }
+.pj-hn { flex: 1; min-width: 0; display: flex; flex-direction: column; } .pj-hn b { flex: none !important; }
+.pj-hn i { font-style: normal; font-size: .64rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pj-hn i.abs { color: #ff3b30; } .pj-hn i.ast { color: #0a84ff; }
+.pj-col.absent .pj-lane, .pj-abs { background-image: repeating-linear-gradient(135deg, rgba(142,142,147,.16) 0 6px, transparent 6px 12px) !important; }
+.pj-abs { position: absolute; left: 0; right: 0; z-index: 0; border-top: 1px dashed #c7c7cc; border-bottom: 1px dashed #c7c7cc; } .pj-iv.notime { border-left-style: dashed; } .pj-iv.locked { opacity: .75; }
 .pj-iv.dragging { z-index: 20; box-shadow: 0 12px 28px rgba(0,0,0,.25); transform: scale(1.03); opacity: .95; }
 .pj-t { font-size: .7rem; font-weight: 600; color: #3c3c43; } .pj-c { font-size: .84rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pj-s { font-size: .7rem; color: #6e6e73; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

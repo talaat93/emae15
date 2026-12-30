@@ -46,6 +46,7 @@ $csrf = csrf_token();
       <div class="d-topbar-sub">Métiers, point de départ et capacité : utilisés pour suggérer le bon technicien</div>
     </div>
   </div>
+  <div class="d-topbar-actions"><a href="<?= e(url_for('dispatcher/absences.php')) ?>" class="d-btn d-btn--secondary d-btn--sm">Absences et astreintes</a></div>
 </div>
 <div class="d-content">
   <div class="d-flash" style="background:var(--d-card);border:1px solid var(--d-border);color:var(--d-t2);">
