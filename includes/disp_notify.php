@@ -20,6 +20,7 @@ function disp_notif_kinds(): array
         'rapport_rendu'  => ['label' => 'Rapport à valider',      'color' => '#16a34a', 'urgent' => false],
         'devis_reponse'  => ['label' => 'Devis : réponse client', 'color' => '#2563eb', 'urgent' => false],
         'paiement'       => ['label' => 'Paiement reçu',          'color' => '#0d9488', 'urgent' => false],
+        'rappel'         => ['label' => 'À rappeler',             'color' => '#F07B1D', 'urgent' => true],
     ];
 }
 

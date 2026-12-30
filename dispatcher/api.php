@@ -176,6 +176,30 @@ try {
             echo json_encode(cpost_search(mb_substr((string)($_GET['q'] ?? ''), 0, 60)), JSON_UNESCAPED_UNICODE);
             break;
 
+        // ── Journal d'appels : note, résultat, à rappeler ─
+        case 'journal_add':
+        case 'journal_done':
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !hash_equals((string)($_SESSION['csrf_token'] ?? ''), (string)($_POST['csrf_token'] ?? ''))) { echo json_encode(['ok' => false, 'error' => 'Session expirée : rechargez la page.']); break; }
+            $jActor = ['id' => (int)($_SESSION['disp_id'] ?? 0), 'name' => (string)($_SESSION['disp_name'] ?? 'Dispatcher')];
+            if ($action === 'journal_done') { echo json_encode(['ok' => journal_done((int)($_POST['id'] ?? 0))]); break; }
+            $jRemind = (string)($_POST['remind_at'] ?? '');
+            $jPresets = journal_remind_presets(time());
+            if (isset($jPresets[$jRemind])) $jRemind = $jPresets[$jRemind][1];
+            elseif (preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/', $jRemind)) $jRemind = str_replace('T', ' ', $jRemind);
+            $jC = (int)($_POST['client_id'] ?? 0) ?: null; $jI = (int)($_POST['intervention_id'] ?? 0) ?: null; $jQ = (int)($_POST['quote_id'] ?? 0) ?: null;
+            $jOutcome = (string)($_POST['outcome'] ?? 'note'); $jNote = (string)($_POST['note'] ?? '');
+            // SMS au client en même temps (ex. « nous avons essayé de vous joindre »).
+            $jSms = mb_substr(trim((string)($_POST['sms_text'] ?? '')), 0, 160); $jSmsMsg = '';
+            if ($jSms !== '') {
+                $jTel = journal_phone($jC, $jI, $jQ);
+                $jSent = $jTel !== '' && send_sms_dispatcher($jTel, $jSms);
+                $jSmsMsg = $jSent ? ' SMS envoyé.' : ' SMS non envoyé'.($jTel === '' ? ' (pas de numéro).' : ' (compte SMS non configuré ou numéro refusé).');
+                if ($jSent) $jNote = trim($jNote.($jNote !== '' ? "\n" : '').'SMS : '.$jSms);
+            }
+            $jId = journal_add(['client_id' => $jC, 'intervention_id' => $jI, 'quote_id' => $jQ, 'outcome' => $jOutcome, 'note' => $jNote, 'remind_at' => $jRemind], $jActor);
+            echo json_encode($jId ? ['ok' => true, 'id' => $jId, 'message' => ($jRemind !== '' ? 'Noté. Rappel prévu le '.date('d/m à H\hi', strtotime($jRemind)).'.' : 'Noté.').$jSmsMsg] : ['ok' => false, 'error' => 'Rien à enregistrer.'.$jSmsMsg], JSON_UNESCAPED_UNICODE);
+            break;
+
         // ── Recherche partout : clients, interventions, demandes ─
         case 'recherche':
             echo json_encode(recherche_globale(mb_substr((string)($_GET['q'] ?? ''), 0, 80)), JSON_UNESCAPED_UNICODE);

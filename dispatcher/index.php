@@ -63,6 +63,13 @@ $viewUrl = static fn(array $iv): string => url_for('dispatcher/intervention_view
 // ─── Accueil sur téléphone (application) ────────────────────
 $catCfg = intervention_category_config();
 try { $mQuotes = qual_pending_quotes(20); } catch (Throwable $e) { $mQuotes = []; }
+$mRem = journal_reminders(false, 30);   // clients « à rappeler » (journal d'appels)
+$mSmsRappel = sms_templates_for(null)['rappel'][1];
+$mRemLine = static function (array $r): string {
+    $t = strtotime((string)$r['remind_at']); $d = date('Y-m-d', $t);
+    $j = $d === date('Y-m-d') ? 'Aujourd\'hui' : ($d === date('Y-m-d', strtotime('+1 day')) ? 'Demain' : date('d/m', $t));
+    return $j.' à '.date('H\hi', $t);
+};
 // En retard : date passée et travail de terrain pas encore fait.
 $fieldOpen = ['nouveau', 'a_assigner', 'confirmé', 'assigné', 'en_route', 'sur_place'];
 $mLate = array_values(array_filter(all_interventions(), static fn(array $iv) => !empty($iv['scheduled_date']) && (string)$iv['scheduled_date'] < $today && in_array($iv['status'] ?? '', $fieldOpen, true)));
@@ -88,7 +95,7 @@ $mIc = static fn(string $d): string => '<svg viewBox="0 0 24 24" fill="none" str
 
   <h2 class="m-h">À traiter en priorité</h2>
   <div class="m-tiles">
-    <a class="m-tile c-orange" href="#m-demandes"><span class="m-n"><?= count($mQuotes) ?></span><span class="m-l">Clients à rappeler</span><?= $mIc('<path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>') ?></a>
+    <a class="m-tile c-orange" href="<?= $mRem ? '#m-rappels' : '#m-demandes' ?>"><span class="m-n"><?= count($mQuotes) + count($mRem) ?></span><span class="m-l">Clients à rappeler</span><?= $mIc('<path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>') ?></a>
     <a class="m-tile c-blue" href="<?= e(url_for('dispatcher/interventions.php?status=a_assigner')) ?>"><span class="m-n"><?= count($toPlan) ?></span><span class="m-l">À planifier</span><?= $mIc('<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/>') ?></a>
     <a class="m-tile c-red" href="#m-retard"><span class="m-n"><?= count($mLate) ?></span><span class="m-l">En retard</span><?= $mIc('<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/>') ?></a>
     <a class="m-tile c-teal" href="<?= e(url_for('dispatcher/map.php')) ?>"><span class="m-n"><?= (int)$inProgress ?></span><span class="m-l">En cours</span><?= $mIc('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>') ?></a>
@@ -121,6 +128,21 @@ $mIc = static fn(string $d): string => '<svg viewBox="0 0 24 24" fill="none" str
   </div>
   <?php endif; ?>
 
+  <?php if ($mRem): ?>
+  <h2 class="m-h" id="m-rappels">À rappeler</h2>
+  <div class="m-list">
+    <?php foreach ($mRem as $r): $who = journal_who($r); $late = strtotime((string)$r['remind_at']) <= time(); ?>
+      <div class="m-row m-req" data-j-row>
+        <a class="m-req-txt" href="<?= e($who['url']) ?>" style="text-decoration:none;color:inherit"><b class="m-row-n"><?= e($who['name']) ?></b>
+          <span class="m-row-m"><?= e(trim((string)($r['note'] ?? '')) !== '' ? mb_strimwidth((string)$r['note'], 0, 70, '…') : (journal_outcomes()[$r['outcome']] ?? 'À rappeler')) ?></span>
+          <span class="m-ago<?= $late ? ' old' : '' ?>"><?= e($mRemLine($r)) ?></span></a>
+        <?php if ($who['tel'] !== ''): ?><a class="m-ic-btn" href="tel:<?= e($who['tel']) ?>" data-j-client="<?= (int)($r['client_id'] ?? 0) ?>" data-j-iv="<?= (int)($r['intervention_id'] ?? 0) ?>" data-j-quote="<?= (int)($r['quote_id'] ?? 0) ?>" data-j-name="<?= e($who['name']) ?>" data-j-sms="<?= e($mSmsRappel) ?>" aria-label="Appeler <?= e($who['name']) ?>"><?= $mIc('<path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>') ?></a><?php endif; ?>
+        <button type="button" class="m-q-btn m-done" data-j-done="<?= (int)$r['id'] ?>">Fait</button>
+      </div>
+    <?php endforeach; ?>
+  </div>
+  <?php endif; ?>
+
   <h2 class="m-h" id="m-demandes">Demandes clients</h2>
   <div class="m-list">
     <?php if (!$mQuotes): ?><div class="m-empty">Aucune demande en attente.</div><?php endif; ?>
@@ -130,7 +152,7 @@ $mIc = static fn(string $d): string => '<svg viewBox="0 0 24 24" fill="none" str
         <span class="m-req-txt"><b class="m-row-n"><?= e((string)$q['full_name']) ?></b>
           <span class="m-row-m"><?= e(trim((string)$q['service_type']) ?: 'Service non précisé') ?> · <?= e(trim((string)preg_replace('/^[^\p{L}]+/u', '', strip_tags((string)$ti)))) ?></span>
           <span class="m-ago<?= $old ? ' old' : '' ?>"><?= e($ago) ?></span></span>
-        <?php if ($tel !== ''): ?><a class="m-ic-btn" href="tel:<?= e($tel) ?>" aria-label="Appeler <?= e((string)$q['full_name']) ?>"><?= $mIc('<path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>') ?></a><?php endif; ?>
+        <?php if ($tel !== ''): ?><a class="m-ic-btn" href="tel:<?= e($tel) ?>" data-j-quote="<?= (int)$q['id'] ?>" data-j-name="<?= e((string)$q['full_name']) ?>" data-j-sms="<?= e($mSmsRappel) ?>" aria-label="Appeler <?= e((string)$q['full_name']) ?>"><?= $mIc('<path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>') ?></a><?php endif; ?>
         <a class="m-q-btn" href="<?= e(url_for('dispatcher/qualify.php?quote='.(int)$q['id'])) ?>">Qualifier</a>
       </div>
     <?php endforeach; ?>
@@ -175,6 +197,7 @@ $mIc = static fn(string $d): string => '<svg viewBox="0 0 24 24" fill="none" str
   .m-ic-btn { width: 40px; height: 40px; border-radius: 12px; border: .5px solid var(--sep); display: flex; align-items: center; justify-content: center; color: #F07B1D; flex-shrink: 0; }
   .m-ic-btn svg { width: 20px; height: 20px; }
   .m-q-btn { padding: .6rem .9rem; border-radius: 12px; background: #F07B1D; color: #fff; font-weight: 600; font-size: .9rem; text-decoration: none; flex-shrink: 0; }
+  button.m-q-btn { border: none; font-family: inherit; cursor: pointer; } .m-q-btn.m-done { background: #34c759; }
   .m-empty { padding: 16px; color: var(--t2); font-size: .9rem; }
 }
 @media (max-width: 768px) and (prefers-color-scheme: dark) {
@@ -368,6 +391,23 @@ $mIc = static fn(string $d): string => '<svg viewBox="0 0 24 24" fill="none" str
       </div>
     </div>
 
+    <?php if ($mRem): ?>
+    <!-- Clients à rappeler (journal d'appels) -->
+    <div class="d-card" id="a-rappeler">
+      <div class="d-card-head"><div class="d-card-title">À rappeler</div><span style="font-size:.78rem;color:var(--d-t2);"><?= count($mRem) ?> rappel<?= count($mRem) > 1 ? 's' : '' ?></span></div>
+      <table class="d-table"><tbody>
+      <?php foreach ($mRem as $r): $who = journal_who($r); $late = strtotime((string)$r['remind_at']) <= time(); ?>
+        <tr data-j-row>
+          <td><b><a href="<?= e($who['url']) ?>" style="color:inherit;text-decoration:none;"><?= e($who['name']) ?></a></b>
+            <?php if ($who['tel'] !== ''): ?> · <a href="tel:<?= e($who['tel']) ?>" data-j-client="<?= (int)($r['client_id'] ?? 0) ?>" data-j-iv="<?= (int)($r['intervention_id'] ?? 0) ?>" data-j-quote="<?= (int)($r['quote_id'] ?? 0) ?>" data-j-name="<?= e($who['name']) ?>" data-j-sms="<?= e($mSmsRappel) ?>"><?= e($who['tel']) ?></a><?php endif; ?>
+            <div style="font-size:.8rem;color:<?= $late ? '#dc2626' : 'var(--d-t2)' ?>;"><?= e($mRemLine($r)) ?><?= !empty($r['note']) ? ' · '.e(mb_strimwidth((string)$r['note'], 0, 90, '…')) : '' ?></div></td>
+          <td style="text-align:right;"><button type="button" class="d-btn d-btn--sm" data-j-done="<?= (int)$r['id'] ?>">Fait</button></td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody></table>
+    </div>
+    <?php endif; ?>
+
     <?php $siteQuotes = qual_pending_quotes(6); if ($siteQuotes): ?>
     <!-- Demandes du site à qualifier -->
     <div class="d-card" id="demandes-site">
@@ -378,7 +418,7 @@ $mIc = static fn(string $d): string => '<svg viewBox="0 0 24 24" fill="none" str
       <table class="d-table"><tbody>
       <?php foreach ($siteQuotes as $q): ?>
         <tr>
-          <td><?= quote_type_badge($q) ?> <b><?= e($q['full_name']) ?></b> · <a href="tel:<?= e(preg_replace('/[^0-9+]/', '', (string)$q['phone'])) ?>"><?= e($q['phone']) ?></a>
+          <td><?= quote_type_badge($q) ?> <b><?= e($q['full_name']) ?></b> · <a href="tel:<?= e(preg_replace('/[^0-9+]/', '', (string)$q['phone'])) ?>" data-j-quote="<?= (int)$q['id'] ?>" data-j-name="<?= e((string)$q['full_name']) ?>" data-j-sms="<?= e($mSmsRappel) ?>"><?= e($q['phone']) ?></a>
             <div style="font-size:.8rem;color:var(--d-t2);"><?= e(trim((string)$q['service_type']) ?: 'Service non précisé') ?><?= $q['city'] ? ' · '.e((string)$q['city']) : '' ?> · reçue le <?= e(date('d/m à H:i', strtotime((string)$q['created_at']))) ?><?= ($nbPh = count(quote_client_photos($q))) ? ' · 📷 '.$nbPh : '' ?></div></td>
           <td style="text-align:right;"><a class="d-btn d-btn--sm d-btn--primary" href="<?= e(url_for('dispatcher/qualify.php?quote='.(int)$q['id'])) ?>">Qualifier</a></td>
         </tr>

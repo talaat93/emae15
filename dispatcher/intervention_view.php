@@ -253,6 +253,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $phone   = $target === 'tech' ? ($iv['tech_phone'] ?? '') : ($iv['client_phone'] ?? '');
         if ($phone !== '' && $msgText !== '') {
             $ok = send_sms_dispatcher($phone, mb_substr($msgText, 0, 160));
+            if ($ok && $target !== 'tech') { try { journal_add(['intervention_id' => $id, 'outcome' => 'sms', 'note' => mb_substr($msgText, 0, 160)], ['id' => (int)$disp['id'], 'name' => (string)$disp['name']]); } catch (Throwable $e) {} }
             $smsReady = global_setting('ovh_app_key') !== '' && global_setting('ovh_service_name') !== '';
             flash($ok ? 'success' : 'error', $ok ? 'SMS envoyé.' : ($smsReady ? 'Échec d\'envoi du SMS (vérifiez le numéro).' : 'SMS non envoyé : aucun compte SMS OVH n\'est configuré dans l\'administration.'));
         } else {
@@ -299,6 +300,13 @@ foreach ($techs as $t) {
 /* Renforts */
 $team = team_members((int)$iv['id']);
 $teamMode = report_mode($iv);
+
+/* Journal d'appels : contexte des liens d'appel (fenêtre « comment s'est passé l'appel ? ») */
+$smsTpl = sms_templates_for($iv);
+$jClient = !empty($iv['client_id']) ? (int)$iv['client_id'] : null; $jIv = $id; $jQuote = null;
+$jName = trim(($iv['lastname'] ?? '').' '.($iv['firstname'] ?? '')) ?: 'Client';
+$jSms = $smsTpl['rappel'][1];
+$jA = 'data-j-client="'.(int)$jClient.'" data-j-iv="'.$id.'" data-j-name="'.e($jName).'" data-j-sms="'.e($jSms).'"';
 
 /* Amount TTC auto */
 $amtHt  = (float)($iv['amount_ht']  ?? 0);
@@ -364,7 +372,7 @@ function fmt_dur(int $mins): string {
             <div class="d-info-row">
               <span class="d-info-label">Téléphone</span>
               <span class="d-info-value">
-                <a href="tel:<?= e(preg_replace('/\s+/','',$iv['client_phone'])) ?>"
+                <a <?= $jA ?> href="tel:<?= e(preg_replace('/\s+/','',$iv['client_phone'])) ?>"
                    style="color:#F07B1D;text-decoration:none;"><?= e($iv['client_phone']) ?></a>
               </span>
             </div>
@@ -407,6 +415,9 @@ function fmt_dur(int $mins): string {
             <?php endif; ?>
           </div>
         </div>
+
+        <!-- APPELS ET RAPPELS -->
+        <div style="margin-top:1.25rem;"><?php require __DIR__.'/partials/journal_card.php'; ?></div>
 
         <!-- TECHNIQUE CARD -->
         <div class="d-card" style="margin-top:1.25rem;">
@@ -1422,6 +1433,9 @@ function fmt_dur(int $mins): string {
               <input type="hidden" name="csrf_token"  value="<?= e(csrf_token()) ?>">
               <input type="hidden" name="action"      value="send_sms">
               <input type="hidden" name="sms_target"  value="client">
+              <div class="sms-tpl" role="group" aria-label="Modèles de SMS">
+                <?php foreach ($smsTpl as $tk => [$tl, $tt]): ?><button type="button" data-tpl="<?= e($tt) ?>"><?= e($tl) ?></button><?php endforeach; ?>
+              </div>
               <div class="d-field" style="margin-bottom:.5rem;">
                 <label>Message (max 160 car.)</label>
                 <textarea name="sms_message" style="min-height:70px;" maxlength="160"
@@ -1522,7 +1536,7 @@ $mSugg = $mCanAssign ? array_values(array_filter(assign_suggestions($iv, 6), sta
 $mI = static fn(string $d): string => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$d.'</svg>';
 ?>
 <nav class="iv-bar" aria-label="Actions rapides">
-  <?php if ($mTelC !== ''): ?><a href="tel:<?= e($mTelC) ?>"><?= $mI('<path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>') ?><span>Client</span></a>
+  <?php if ($mTelC !== ''): ?><a <?= $jA ?> href="tel:<?= e($mTelC) ?>"><?= $mI('<path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>') ?><span>Client</span></a>
   <?php else: ?><span class="off"><?= $mI('<path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>') ?><span>Client</span></span><?php endif; ?>
   <?php if ($mTelT !== ''): ?><a href="tel:<?= e($mTelT) ?>"><?= $mI('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>') ?><span>Technicien</span></a>
   <?php else: ?><span class="off"><?= $mI('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>') ?><span>Technicien</span></span><?php endif; ?>
@@ -1569,6 +1583,9 @@ $mI = static fn(string $d): string => '<svg viewBox="0 0 24 24" fill="none" stro
 </div></div>
 
 <style>
+.sms-tpl { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .55rem; }
+.sms-tpl button { border: 1px solid var(--d-border-2, #e5e5ea); background: var(--d-card, #fff); color: var(--d-t1, #1d1d1f); border-radius: 99px; padding: .3rem .65rem; font: inherit; font-size: .76rem; cursor: pointer; }
+.sms-tpl button.on { background: #0a84ff; border-color: #0a84ff; color: #fff; }
 .iv-bar, .iv-sheet { display: none; }
 @media (max-width: 768px) {
   .iv-grid { grid-template-columns: 1fr !important; }
@@ -1599,6 +1616,14 @@ $mI = static fn(string $d): string => '<svg viewBox="0 0 24 24" fill="none" stro
   document.querySelectorAll('[data-ivs]').forEach(function (b) { b.addEventListener('click', function () { var s = document.getElementById(b.dataset.ivs); if (s) s.hidden = false; }); });
   document.querySelectorAll('.iv-sheet').forEach(function (s) {
     s.addEventListener('click', function (e) { if (e.target === s || e.target.closest('.iv-x')) s.hidden = true; });
+  });
+  // Modèles de SMS : un appui remplit le message (modifiable avant l'envoi).
+  document.querySelectorAll('.sms-tpl [data-tpl]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var ta = b.closest('form').querySelector('textarea[name="sms_message"]'); if (!ta) return;
+      ta.value = b.dataset.tpl; ta.focus();
+      b.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+    });
   });
   document.querySelectorAll('.iv-sheet [data-copy]').forEach(function (b) {
     b.addEventListener('click', function () {

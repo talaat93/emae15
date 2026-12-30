@@ -116,7 +116,7 @@ if (!empty($client['firstname'])) $initials .= mb_strtoupper(mb_substr($client['
           <!-- Vue lecture -->
           <div id="client-view">
             <?php $rows = [
-              ['', 'Téléphone', '<a href="tel:'.e(preg_replace('/\s+/','',$client['phone']??'')).'" style="color:#ee7d1a;font-weight:700;text-decoration:none;">'.e($client['phone'] ?? '—').'</a>'],
+              ['', 'Téléphone', '<a data-j-client="'.(int)$id.'" data-j-name="'.e(trim(($client['lastname'] ?? '').' '.($client['firstname'] ?? '')) ?: 'Client').'" data-j-sms="'.e(sms_templates_for(null)['rappel'][1]).'" href="tel:'.e(preg_replace('/\s+/','',$client['phone']??'')).'" style="color:#ee7d1a;font-weight:700;text-decoration:none;">'.e($client['phone'] ?? '—').'</a>'],
               ['', 'Email', !empty($client['email']) ? '<a href="mailto:'.e($client['email']).'" style="color:#60a5fa;text-decoration:none;">'.e($client['email']).'</a>' : '—'],
               ['', 'Adresse', array_filter([
                   $client['address'] ?? '',
@@ -294,6 +294,9 @@ if (!empty($client['firstname'])) $initials .= mb_strtoupper(mb_substr($client['
           <?php endforeach; ?>
         </div>
       </div>
+
+      <!-- Appels et rappels -->
+      <div style="margin-bottom:1.25rem;"><?php $jClient = (int)$id; $jIv = null; $jQuote = null; $jName = trim(($client['lastname'] ?? '').' '.($client['firstname'] ?? '')) ?: 'Client'; $jSms = sms_templates_for(null)['rappel'][1]; require __DIR__.'/partials/journal_card.php'; ?></div>
 
       <!-- Notes datées -->
       <div class="d-card" style="margin-bottom:1.25rem;" id="notes">
