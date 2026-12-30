@@ -3,6 +3,7 @@ declare(strict_types=1);
 $pageTitle   = 'Listes prédéfinies';
 $listFilter  = ['items' => '.d-card-body form[style*="display:inline"]', 'groups' => '.d-card-body > div'];
 $dispSection = 'presets';
+$mobileDark  = true;   // sombre automatique sur téléphone
 require __DIR__.'/partials/header.php';
 
 /* ─────────────────────────────────────────────────────
@@ -97,7 +98,7 @@ $catsCfg    = intervention_category_config();
                   <input type="hidden" name="post_action"  value="delete">
                   <input type="hidden" name="preset_id"    value="<?= (int)$item['id'] ?>">
                   <input type="hidden" name="active_tab"   value="intervention_type">
-                  <span style="display:inline-flex;align-items:center;gap:.35rem;background:#ececf0;border:none;border-radius:99px;padding:.3rem .75rem;font-size:.83rem;color:var(--d-t1);">
+                  <span class="ps-chip">
                     <?= e($item['label']) ?>
                     <button type="submit" onclick="return confirm('Supprimer cet élément ?')" style="background:none;border:none;color:var(--d-t2);cursor:pointer;padding:0;font-size:.75rem;line-height:1;" title="Supprimer">×</button>
                   </span>
@@ -168,7 +169,7 @@ $catsCfg    = intervention_category_config();
                   <input type="hidden" name="post_action" value="delete">
                   <input type="hidden" name="preset_id"   value="<?= (int)$item['id'] ?>">
                   <input type="hidden" name="active_tab"  value="material">
-                  <span style="display:inline-flex;align-items:center;gap:.35rem;background:var(--d-card-2);border:1px solid var(--d-border);border-radius:20px;padding:.25rem .7rem;font-size:.83rem;color:var(--d-t1);">
+                  <span class="ps-chip">
                     <?= e($item['label']) ?>
                     <button type="submit" onclick="return confirm('Supprimer ce matériel ?')" style="background:none;border:none;color:var(--d-t2);cursor:pointer;padding:0;font-size:.85rem;line-height:1;" title="Supprimer">×</button>
                   </span>
@@ -228,7 +229,7 @@ $catsCfg    = intervention_category_config();
               <input type="hidden" name="post_action" value="delete">
               <input type="hidden" name="preset_id"   value="<?= (int)$item['id'] ?>">
               <input type="hidden" name="active_tab"  value="photo_type">
-              <span style="display:inline-flex;align-items:center;gap:.35rem;background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.25);border-radius:20px;padding:.3rem .75rem;font-size:.83rem;color:var(--d-t1);">
+              <span class="ps-chip">
                 <?= e($item['label']) ?>
                 <button type="submit" onclick="return confirm('Supprimer ce type de photo ?')" style="background:none;border:none;color:var(--d-t2);cursor:pointer;padding:0;font-size:.75rem;line-height:1;" title="Supprimer">×</button>
               </span>
@@ -283,7 +284,7 @@ $catsCfg    = intervention_category_config();
               <form method="post" style="display:inline;">
                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>"><input type="hidden" name="post_action" value="delete">
                 <input type="hidden" name="preset_id" value="<?= (int)$item['id'] ?>"><input type="hidden" name="active_tab" value="appris">
-                <span style="display:inline-flex;align-items:center;gap:.35rem;background:var(--d-card-2);border:1px solid var(--d-border);border-radius:20px;padding:.25rem .7rem;font-size:.83rem;color:var(--d-t1);">
+                <span class="ps-chip">
                   <?= e($item['label']) ?><?php if ($cat !== ''): ?><span style="color:var(--d-t3);font-size:.75rem;"><?= e(str_contains($cat, '|') ? str_replace('|', ' · ', $cat) : $cat) ?></span><?php endif; ?>
                   <span style="color:var(--d-t3);font-size:.72rem;" title="Utilisations">×<?= (int)($item['uses'] ?? 0) ?></span>
                   <button type="submit" onclick="return confirm('Retirer « <?= e(addslashes((string)$item['label'])) ?> » ?')" style="background:none;border:none;color:var(--d-t2);cursor:pointer;padding:0;font-size:.85rem;line-height:1;" title="Retirer">×</button>
@@ -348,7 +349,7 @@ $catsCfg    = intervention_category_config();
                 <input type="hidden" name="post_action" value="delete">
                 <input type="hidden" name="preset_id"   value="<?= (int)$item['id'] ?>">
                 <input type="hidden" name="active_tab"  value="<?= e($rt) ?>">
-                <span style="display:inline-flex;align-items:center;gap:.35rem;background:var(--d-card-2);border:1px solid var(--d-border);border-radius:20px;padding:.25rem .7rem;font-size:.83rem;color:var(--d-t1);">
+                <span class="ps-chip">
                   <?= e($item['label']) ?>
                   <button type="submit" onclick="return confirm('Supprimer « <?= e(addslashes((string)$item['label'])) ?> » ?')" style="background:none;border:none;color:var(--d-t2);cursor:pointer;padding:0;font-size:.85rem;line-height:1;" title="Supprimer">×</button>
                 </span>
@@ -408,5 +409,6 @@ $catsCfg    = intervention_category_config();
 .ps-tabs { display: flex; gap: .4rem; overflow-x: auto; margin-bottom: 1.2rem; scrollbar-width: none; } .ps-tabs::-webkit-scrollbar { display: none; }
 .ps-tabs a { padding: .38rem .85rem; border-radius: 99px; background: rgba(118,118,128,.12); color: var(--d-t1); font-size: .86rem; font-weight: 500; text-decoration: none; white-space: nowrap; }
 .ps-tabs a.on { background: #1d1d1f; color: #fff; }
+.ps-chip { display: inline-flex; align-items: center; gap: .35rem; background: #ececf0; border-radius: 99px; padding: .3rem .75rem; font-size: .83rem; color: var(--d-t1); }
 </style>
 <?php require __DIR__.'/partials/footer.php'; ?>

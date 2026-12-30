@@ -7,6 +7,7 @@ declare(strict_types=1);
 $pageTitle   = 'Fiches SAV';
 $listFilter  = ['items' => '.sv-row', 'groups' => '.none'];
 $dispSection = 'sav';
+$mobileDark  = true;   // sombre automatique sur téléphone
 require __DIR__.'/partials/header.php';
 
 $slug = (string)($_GET['f'] ?? '');
@@ -29,11 +30,11 @@ $fiche = $slug !== '' ? sav_get($slug) : null;
     <?php if ($fiche || $isNew): ?><a class="sv-back" href="<?= e(url_for('dispatcher/sav.php')) ?>"><span aria-hidden="true">‹</span> Fiches</a><?php endif; ?>
     <div>
       <div class="d-topbar-title"><?= $fiche || $isNew ? ($fiche ? 'Modifier la fiche' : 'Nouvelle fiche') : 'Fiches SAV' ?></div>
-      <div class="d-topbar-sub">Réglages et codes défaut vus par les techniciens</div>
+      <?php if (!$fiche && !$isNew): ?><div class="d-topbar-sub">Réglages et codes défaut vus par les techniciens</div><?php endif; ?>
     </div>
   </div>
   <div class="d-topbar-actions">
-    <?php if (!$isNew): ?><a class="d-btn d-btn--primary d-btn--sm" href="<?= e(url_for('dispatcher/sav.php?nouvelle=1')) ?>">Nouvelle fiche</a><?php endif; ?>
+    <?php if (!$fiche && !$isNew): ?><a class="d-btn d-btn--primary d-btn--sm" href="<?= e(url_for('dispatcher/sav.php?nouvelle=1')) ?>">Nouvelle fiche</a><?php endif; ?>
   </div>
 </div>
 <div class="d-content">
@@ -74,7 +75,7 @@ $fiche = $slug !== '' ? sav_get($slug) : null;
         <div class="d-field"><label for="f-ents">Sécurité avant l'entretien</label><textarea id="f-ents" name="entretien_securite" rows="2"><?= e($c['entretien_securite']) ?></textarea></div>
       </div>
       <div class="d-field"><label for="f-rq">À savoir</label><textarea id="f-rq" name="remarque" rows="2"><?= e($c['remarque']) ?></textarea></div>
-      <div style="font-size:.84rem;color:#b25000;background:#fff4e5;border-radius:10px;padding:.6rem .8rem;margin-bottom:.8rem;">N'écrivez que des valeurs lues dans la notice du fabricant, avec la page. Les techniciens s'en servent pour régler le gaz et la combustion.</div>
+      <div class="d-note-warn">N'écrivez que des valeurs lues dans la notice du fabricant, avec la page. Les techniciens s'en servent pour régler le gaz et la combustion.</div>
       <button type="submit" class="d-btn d-btn--primary">Enregistrer la fiche</button>
     </div>
   </form>
