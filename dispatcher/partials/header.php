@@ -147,12 +147,11 @@ $lfAttr = $lf ? ' data-filtre'.(is_array($lf) && !empty($lf['items']) ? ' data-f
 <!-- SIDEBAR -->
 <aside class="d-sidebar" id="d-sidebar">
   <div class="d-sidebar-brand">
-    <a href="<?= e(url_for('dispatcher/index.php')) ?>"><img src="<?= e(asset_url('assets/img/logo-emae-clair.png')) ?>" alt="<?= e(company_name()) ?>" class="d-logo"></a>
-    <div class="d-sidebar-version">Planification</div>
+    <a href="<?= e(url_for('dispatcher/index.php')) ?>"><img src="<?= e(asset_url('assets/img/logo-emae-fonce.png')) ?>" alt="<?= e(company_name()) ?>" class="d-logo"></a>
   </div>
   <div class="d-sidebar-cta">
     <a class="d-btn d-btn--primary" href="<?= e(url_for('dispatcher/qualify.php')) ?>">Qualifier un appel</a>
-    <a class="d-btn d-btn--secondary d-btn--sm" style="margin-top:.4rem;" href="<?= e(url_for('dispatcher/intervention_new.php')) ?>">+ Saisie manuelle</a>
+    <a class="d-btn d-btn--secondary d-btn--sm" style="margin-top:.4rem;" href="<?= e(url_for('dispatcher/intervention_new.php')) ?>">Saisie manuelle</a>
     <button type="button" class="d-search-btn" data-recherche-ouvrir aria-label="Rechercher (⌘K ou Ctrl+K)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <span>Rechercher…</span><kbd>⌘K</kbd>
