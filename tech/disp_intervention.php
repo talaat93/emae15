@@ -596,6 +596,44 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
     </div>
   </section>
 
+  <!-- Messages avec le bureau (livraison 38) : bulle flottante, fil de messages et photos -->
+  <?php $msgUnread = msg_unread($id, 'tech'); ?>
+  <button type="button" class="msg-bulle" id="msg-bulle" aria-label="Messages avec le bureau<?= $msgUnread ? ' : '.$msgUnread.' non lu(s)' : '' ?>">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z"/></svg>
+    <span class="msg-pastille" id="msg-pastille"<?= $msgUnread ? '' : ' hidden' ?>><?= $msgUnread ?: '' ?></span>
+  </button>
+  <div class="ta-sheet" id="sheet-msg" onclick="if(event.target===this)closeSheet(this.id)">
+    <div class="ta-sheet-in" id="messages">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.6rem;">
+        <h3 style="margin:0;">Messages avec le bureau</h3>
+        <button type="button" class="ta-btn" style="width:auto;padding:.35rem .7rem;" onclick="closeSheet('sheet-msg')">Fermer</button>
+      </div>
+      <div id="msg-fil" data-msg data-lazy data-badge="#msg-pastille" data-url="<?= e(url_for('tech/messages.php?iv='.$id)) ?>" data-csrf="<?= e($csrf) ?>" data-empty="Écrivez au bureau : question, photo, imprévu… Il reçoit une notification."></div>
+    </div>
+  </div>
+  <script>
+  (function () {
+    var bulle = document.getElementById('msg-bulle'), past = document.getElementById('msg-pastille'), fil = document.getElementById('msg-fil'), sheet = document.getElementById('sheet-msg');
+    var peek = <?= json_encode(url_for('tech/messages.php?iv='.$id.'&peek=1')) ?>;
+    function ouvrir() { openSheet('sheet-msg'); past.hidden = true; past.textContent = ''; if (window.emaeMessagerie) { if (!fil.dataset.mgReady) emaeMessagerie.init(fil); else if (fil.emaeReload) fil.emaeReload(); } }
+    bulle.addEventListener('click', ouvrir);
+    if (location.hash === '#messages') window.addEventListener('load', ouvrir);
+    // Fenêtre fermée : coup d'œil toutes les 20 s pour la pastille (sans marquer lu).
+    setInterval(function () {
+      if (document.hidden || sheet.classList.contains('open') || fil.dataset.mgReady) return;
+      fetch(peek, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+        if (d && d.unread) { past.hidden = false; past.textContent = d.unread; }
+      }).catch(function () {});
+    }, 20000);
+  })();
+  </script>
+  <style>
+  .msg-bulle { position: fixed; right: 16px; bottom: calc(152px + var(--safe-b, 0px)); z-index: 70; width: 56px; height: 56px; border-radius: 50%; border: 0; background: #0a84ff; color: #fff; box-shadow: 0 6px 18px rgba(15,23,42,.28); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .msg-bulle svg { width: 26px; height: 26px; }
+  .msg-pastille { position: absolute; top: -2px; right: -2px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: #ff3b30; color: #fff; font-size: .72rem; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; }
+  .msg-pastille[hidden] { display: none; }
+  </style>
+
   <!-- Aide : bulle flottante, ouverte à la demande (Claude Code sur le PC du bureau, relais Claude) -->
   <?php if (!$isCancel): ?>
   <button type="button" class="aide-bulle" id="aide-bulle" aria-label="Besoin d'aide ?" onclick="openSheet('sheet-aide')">
@@ -1510,5 +1548,6 @@ function finish() {
 <script src="<?= e(asset_url('assets/js/cp.js')) ?>"></script>
 <script src="<?= e(asset_url('assets/js/email.js')) ?>"></script>
 <script src="<?= e(asset_url('assets/js/saisie.js')) ?>"></script>
+<script src="<?= e(asset_url('assets/js/messagerie.js')) ?>"></script>
 </body>
 </html>

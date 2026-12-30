@@ -416,6 +416,15 @@ function fmt_dur(int $mins): string {
           </div>
         </div>
 
+        <!-- MESSAGES AVEC LE TECHNICIEN (livraison 38) -->
+        <?php $msgN = msg_unread($id, 'disp'); $msgHas = (bool)msg_list($id, 0, 1); if (!empty($iv['technician_id']) || $msgHas): ?>
+        <div class="d-card" id="messages" style="margin-top:1.25rem;">
+          <div class="d-card-head"><div class="d-card-title">Messages avec <?= e((string)($iv['tech_name'] ?? 'le technicien')) ?><?= $msgN ? ' <span class="msg-n">'.$msgN.' nouveau'.($msgN > 1 ? 'x' : '').'</span>' : '' ?></div></div>
+          <div class="d-card-body"><div data-msg data-url="<?= e(url_for('dispatcher/messages.php?iv='.$id)) ?>" data-csrf="<?= e(csrf_token()) ?>" data-empty="Écrivez au technicien : consigne, question, photo… Il reçoit une notification sur son téléphone."></div></div>
+        </div>
+        <style>.msg-n { font-size: .7rem; font-weight: 700; color: #fff; background: #ff3b30; border-radius: 99px; padding: .1rem .5rem; margin-left: .35rem; vertical-align: middle; }</style>
+        <?php endif; ?>
+
         <!-- APPELS ET RAPPELS -->
         <div style="margin-top:1.25rem;"><?php require __DIR__.'/partials/journal_card.php'; ?></div>
 
