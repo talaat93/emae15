@@ -35,6 +35,7 @@ require_once __DIR__ . '/recherche.php';
 require_once __DIR__ . '/journal.php';
 require_once __DIR__ . '/messagerie.php';
 require_once __DIR__ . '/absences.php';
+require_once __DIR__ . '/tableau.php';
 require_once __DIR__ . '/team.php';
 require_once __DIR__ . '/correction.php';
 require_once __DIR__ . '/disp_notify.php';
