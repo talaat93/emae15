@@ -181,6 +181,9 @@ $lfAttr = $lf ? ' data-filtre'.(is_array($lf) && !empty($lf['items']) ? ' data-f
       <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="m8 12 3 3 5-6"/></svg></span> Tâches<?php if ($tasksBadge > 0): ?><span class="d-nav-badge"><?= $tasksBadge ?></span><?php endif; ?>
     </a>
     <?php try { $invBadge = (int)(db_fetch("SELECT COUNT(*) AS n FROM invoices WHERE status = 'brouillon'")['n'] ?? 0); } catch (Throwable $e) { $invBadge = 0; } ?>
+    <a class="d-nav-item <?= disp_is_active(['tableau.php'],'tableau') ?>" href="<?= e(url_for('dispatcher/tableau.php')) ?>">
+      <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/></svg></span> Tableau de bord
+    </a>
     <a class="d-nav-item <?= disp_is_active(['factures.php'],'factures') ?>" href="<?= e(url_for('dispatcher/factures.php')) ?>">
       <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14l-2.5-1.5L14 21l-2.5-1.5L9 21l-2.5-1.5L4 21V5a2 2 0 0 1 2-2z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span> Factures<?php if ($invBadge > 0): ?><span class="d-nav-badge" title="À valider"><?= $invBadge ?></span><?php endif; ?>
     </a>
@@ -237,6 +240,7 @@ $mMore = [
     ['interventions.php', 'Interventions', '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>'],
     ['intervention_new.php', 'Saisie manuelle', '<path d="M12 5v14M5 12h14"/>'],
     ['notifications.php', 'Notifications'.($notifCount ? ' ('.$notifCount.')' : ''), '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>'],
+    ['tableau.php', 'Tableau de bord', '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/>'],
     ['map.php', 'Carte', '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>'],
     ['clients.php', 'Clients', '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.3-6 8-6s7 2 8 6"/>'],
     ['tasks.php', 'Tâches'.($tasksBadge ? ' ('.$tasksBadge.')' : ''), '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/>'],
@@ -247,7 +251,7 @@ $mMore = [
     ['presets.php', 'Listes prédéfinies', '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 4.6V4.5a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'],
     ['settings.php', 'Réglages', '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>'],
 ];
-if (dispatcher_can_finance($disp)) array_splice($mMore, 7, 0, [['finances.php', 'Finances', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>']]);
+if (dispatcher_can_finance($disp)) array_splice($mMore, 8, 0, [['finances.php', 'Finances', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>']]);
 ?>
 <nav class="m-tabbar" aria-label="Navigation principale">
   <?php foreach ($mTabs as [$mf, $ms, $ml, $mi, $mb]): $on = disp_is_active([$mf], $ms) !== ''; ?>
