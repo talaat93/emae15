@@ -19,6 +19,8 @@ try { $urgentCount = (int)(db_fetch("SELECT COUNT(*) AS c FROM interventions WHE
 try { disp_notif_check_eta(); } catch (Throwable $e) {}
 // Clients « à rappeler » arrivés à l'heure : notification (vérifiée aussi par les tâches automatiques).
 try { journal_check_reminders(); } catch (Throwable $e) {}
+// Retards du jour (technicien pas parti ou pas arrivé à l'heure) : notification.
+try { retard_check(); } catch (Throwable $e) {}
 // Travaux confiés au PC du bureau restés sans réponse : relais par l'API après l'affichage de la page.
 try {
     if (db_fetch("SELECT id FROM pc_jobs WHERE status IN ('en_attente', 'en_cours') AND created_at < ? LIMIT 1", [date('Y-m-d H:i:s', time() - PC_JOB_DELAY)])) {
@@ -191,6 +193,9 @@ $lfAttr = $lf ? ' data-filtre'.(is_array($lf) && !empty($lf['items']) ? ' data-f
     <a class="d-nav-item <?= disp_is_active(['techniciens.php'],'techniciens') ?>" href="<?= e(url_for('dispatcher/techniciens.php')) ?>">
       <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></span> Techniciens
     </a>
+    <a class="d-nav-item <?= disp_is_active(['absences.php'],'absences') ?>" href="<?= e(url_for('dispatcher/absences.php')) ?>">
+      <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M9 14l6 5M15 14l-6 5"/></svg></span> Absences et astreintes
+    </a>
     <a class="d-nav-item <?= disp_is_active(['tarifs.php'],'tarifs') ?>" href="<?= e(url_for('dispatcher/tarifs.php')) ?>">
       <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span> Tarifs
     </a>
@@ -236,6 +241,7 @@ $mMore = [
     ['clients.php', 'Clients', '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.3-6 8-6s7 2 8 6"/>'],
     ['tasks.php', 'Tâches'.($tasksBadge ? ' ('.$tasksBadge.')' : ''), '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/>'],
     ['factures.php', 'Factures', '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>'],
+    ['absences.php', 'Absences et astreintes', '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M9 14l6 5M15 14l-6 5"/>'],
     ['tarifs.php', 'Tarifs', '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>'],
     ['sav.php', 'Fiches SAV', '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>'],
     ['presets.php', 'Listes prédéfinies', '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 4.6V4.5a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'],

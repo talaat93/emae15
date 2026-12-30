@@ -273,6 +273,10 @@ try {
                 if ($mTech > 0) {
                     $newTech = get_tech_by_id($mTech);
                     if (!$newTech || ($newTech['status'] ?? '') !== 'actif') { echo json_encode(['ok' => false, 'error' => 'Technicien inactif.']); break; }
+                    $mAbs = absence_day_status(absence_map([$mDate])[$mTech][$mDate] ?? []);
+                    $mMin = (int)substr($mTime, 0, 2) * 60 + (int)substr($mTime, 3, 2);
+                    $mBusy = array_filter($mAbs['busy'], static fn($b) => $mMin >= $b[0] && $mMin < $b[1]);
+                    if ($mAbs['absent'] || $mBusy) { echo json_encode(['ok' => false, 'error' => $newTech['name'].' est absent'.($mAbs['absent'] ? ' ce jour-là' : ' à cette heure').' ('.$mAbs['label'].').'], JSON_UNESCAPED_UNICODE); break; }
                     $upd['technician_id'] = $mTech;
                     if (in_array((string)$miv['status'], ['nouveau', 'a_assigner', 'confirmé'], true)) $upd['status'] = 'assigné';
                 } else {

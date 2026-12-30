@@ -64,6 +64,9 @@ $viewUrl = static fn(array $iv): string => url_for('dispatcher/intervention_view
 $catCfg = intervention_category_config();
 try { $mQuotes = qual_pending_quotes(20); } catch (Throwable $e) { $mQuotes = []; }
 $mRem = journal_reminders(false, 30);   // clients « à rappeler » (journal d'appels)
+$mRetard = retard_list();               // aujourd'hui : technicien pas parti / pas arrivé à l'heure
+$mAstreinte = astreinte_names($today, (int)date('G') * 60 + (int)date('i'));
+$mAbsents = array_values(array_unique(array_map(static fn($a) => (string)$a['tech_name'], array_filter(absence_list($today, $today), static fn($a) => $a['kind'] !== 'astreinte' && empty($a['time_from'])))));
 $mSmsRappel = sms_templates_for(null)['rappel'][1];
 $mRemLine = static function (array $r): string {
     $t = strtotime((string)$r['remind_at']); $d = date('Y-m-d', $t);
@@ -91,13 +94,19 @@ $mIc = static fn(string $d): string => '<svg viewBox="0 0 24 24" fill="none" str
       <?= $mIc('<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>') ?><?php if ($notifCount): ?><b><?= (int)$notifCount ?></b><?php endif; ?>
     </a>
   </header>
+  <?php if ($mAstreinte || $mAbsents): ?>
+  <a class="m-team" href="<?= e(url_for('dispatcher/absences.php')) ?>">
+    <?php if ($mAstreinte): ?><span class="ast">Astreinte : <?= e(implode(', ', $mAstreinte)) ?></span><?php endif; ?>
+    <?php if ($mAbsents): ?><span class="abs">Absent<?= count($mAbsents) > 1 ? 's' : '' ?> : <?= e(implode(', ', $mAbsents)) ?></span><?php endif; ?>
+  </a>
+  <?php endif; ?>
   <a class="m-call" href="<?= e(url_for('dispatcher/qualify.php')) ?>"><?= $mIc('<path d="M15.5 3.5 20 8M20 3.5 15.5 8"/><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>') ?>Qualifier un nouvel appel</a>
 
   <h2 class="m-h">À traiter en priorité</h2>
   <div class="m-tiles">
     <a class="m-tile c-orange" href="<?= $mRem ? '#m-rappels' : '#m-demandes' ?>"><span class="m-n"><?= count($mQuotes) + count($mRem) ?></span><span class="m-l">Clients à rappeler</span><?= $mIc('<path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>') ?></a>
     <a class="m-tile c-blue" href="<?= e(url_for('dispatcher/interventions.php?status=a_assigner')) ?>"><span class="m-n"><?= count($toPlan) ?></span><span class="m-l">À planifier</span><?= $mIc('<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/>') ?></a>
-    <a class="m-tile c-red" href="#m-retard"><span class="m-n"><?= count($mLate) ?></span><span class="m-l">En retard</span><?= $mIc('<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/>') ?></a>
+    <a class="m-tile c-red" href="#m-retard"><span class="m-n"><?= count($mLate) + count($mRetard) ?></span><span class="m-l">En retard</span><?= $mIc('<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/>') ?></a>
     <a class="m-tile c-teal" href="<?= e(url_for('dispatcher/map.php')) ?>"><span class="m-n"><?= (int)$inProgress ?></span><span class="m-l">En cours</span><?= $mIc('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>') ?></a>
   </div>
 
@@ -115,9 +124,16 @@ $mIc = static fn(string $d): string => '<svg viewBox="0 0 24 24" fill="none" str
     <?php endforeach; ?>
   </div>
 
-  <?php if ($mLate): ?>
+  <?php if ($mLate || $mRetard): ?>
   <h2 class="m-h" id="m-retard">En retard</h2>
   <div class="m-list">
+    <?php foreach ($mRetard as $iv): ?>
+      <a class="m-row" href="<?= e($viewUrl($iv)) ?>">
+        <span class="m-row-top"><b><?= e($mHm($iv['scheduled_time'] ?? null)) ?> · <?= e($catCfg[$iv['category'] ?? '']['label'] ?? 'Intervention') ?></b><span class="m-badge" style="--c:#ff3b30">+<?= (int)$iv['retard']['min'] ?> min</span></span>
+        <span class="m-row-n"><?= e(client_name($iv)) ?></span>
+        <span class="m-row-m"><?= e(($iv['tech_name'] ? $iv['tech_name'].' : ' : '').preg_replace('/ — .*$/u', '', (string)$iv['retard']['text'])) ?></span>
+      </a>
+    <?php endforeach; ?>
     <?php foreach (array_slice($mLate, 0, 15) as $iv): $st = $statusCfg[$iv['status'] ?? ''] ?? ['label' => '', 'color' => '#8e8e93']; ?>
       <a class="m-row" href="<?= e($viewUrl($iv)) ?>">
         <span class="m-row-top"><b><?= e(date('d/m', strtotime((string)$iv['scheduled_date']))) ?> · <?= e($catCfg[$iv['category'] ?? '']['label'] ?? 'Intervention') ?></b><span class="m-badge" style="--c:<?= e($st['color']) ?>"><?= e($st['label']) ?></span></span>
@@ -198,6 +214,9 @@ $mIc = static fn(string $d): string => '<svg viewBox="0 0 24 24" fill="none" str
   .m-ic-btn svg { width: 20px; height: 20px; }
   .m-q-btn { padding: .6rem .9rem; border-radius: 12px; background: #F07B1D; color: #fff; font-weight: 600; font-size: .9rem; text-decoration: none; flex-shrink: 0; }
   button.m-q-btn { border: none; font-family: inherit; cursor: pointer; } .m-q-btn.m-done { background: #34c759; }
+  .m-team { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 12px; text-decoration: none; }
+  .m-team span { font-size: .78rem; font-weight: 600; border-radius: 99px; padding: .3rem .7rem; }
+  .m-team .ast { color: #0a84ff; background: rgba(10,132,255,.12); } .m-team .abs { color: #8e8e93; background: rgba(142,142,147,.16); }
   .m-empty { padding: 16px; color: var(--t2); font-size: .9rem; }
 }
 @media (max-width: 768px) and (prefers-color-scheme: dark) {

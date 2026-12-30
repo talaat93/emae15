@@ -112,6 +112,8 @@ function assign_suggestions(array $iv, int $limit = 3): array
             foreach (db_fetch_all("SELECT actor_id FROM intervention_history WHERE intervention_id = ? AND actor_type = 'technicien' AND note LIKE 'Refus%'", [(int)$iv['id']]) as $r) $refused[(int)$r['actor_id']] = true;
         } catch (Throwable $e) {}
     }
+    // Absences et astreintes (includes/absences.php) : absent toute la journée = pas proposé ce jour-là.
+    $absMap = function_exists('absence_map') ? absence_map($dates) : [];
     $dayWord = static fn(string $d) => $d === $today ? 'aujourd\'hui' : ($d === date('Y-m-d', strtotime($today.' +1 day')) ? 'demain' : 'le '.date('d/m', strtotime($d)));
 
     $out = [];
@@ -121,12 +123,17 @@ function assign_suggestions(array $iv, int $limit = 3): array
         $skillOk = $skills === [] || $cat === '' || in_array($cat, $skills, true);
         $max = max(1, (int)$t['max_per_day']);
 
+        $absDay = [];
+        foreach ($dates as $d) $absDay[$d] = function_exists('absence_day_status') ? absence_day_status($absMap[$tid][$d] ?? []) : ['absent' => false, 'busy' => [], 'astreinte' => false, 'label' => ''];
+        $okDates = array_values(array_filter($dates, static fn($d) => !$absDay[$d]['absent']));
+        if (!$okDates) continue;   // absent sur toutes les dates possibles : pas proposé
+
         // Premier jour avec un créneau libre (et sous la capacité journalière).
-        $date = $dates[0]; $slot = null; $jobs = $byTech[$tid][$date] ?? [];
-        foreach ($dates as $d) {
+        $date = $okDates[0]; $slot = null; $jobs = $byTech[$tid][$date] ?? [];
+        foreach ($okDates as $d) {
             $dj = $byTech[$tid][$d] ?? [];
             if (count($dj) >= $max) continue;
-            $busy = [];
+            $busy = $absDay[$d]['busy'];   // absence de quelques heures
             foreach ($dj as $j) {
                 if (empty($j['scheduled_time'])) continue;
                 $st = hm_to_min((string)$j['scheduled_time']);
@@ -160,6 +167,8 @@ function assign_suggestions(array $iv, int $limit = 3): array
         $dayPenalty = !empty($iv['urgency']) ? 25 : 4;
         $score += $slot === null ? 0 : 10 - $dayPenalty * (int)array_search($date, $dates, true);
         if (isset($refused[$tid])) $score -= 60;
+        $onCall = $absDay[$date]['astreinte'] ?? false;
+        if ($onCall && !empty($iv['urgency'])) $score += 15;   // urgence : le technicien d'astreinte d'abord
 
         $parts = [];
         $parts[] = !$skillOk ? 'hors métier ('.($catLabel ?: $cat).')' : ($skills === [] ? 'métiers non renseignés' : ($catLabel !== '' ? $catLabel : 'métier ok'));
@@ -171,6 +180,9 @@ function assign_suggestions(array $iv, int $limit = 3): array
             if ($e = eta_status($j, time())) $parts[] = 'sur place : '.$e['text'];
         }
         if (isset($refused[$tid])) $parts[] = 'a déjà refusé';
+        if ($onCall) $parts[] = 'd\'astreinte';
+        if (!empty($absDay[$date]['busy'])) $parts[] = 'absent '.implode(', ', array_map(static fn($b) => min_to_hm($b[0]).'–'.min_to_hm($b[1]), $absDay[$date]['busy']));
+        if (count($okDates) < count($dates) && $okDates[0] !== $dates[0]) $parts[] = 'absent '.$dayWord($dates[0]);
 
         $out[] = ['tech' => $t, 'score' => $score, 'reason' => implode(' · ', $parts), 'date' => $date,
                   'slot' => $slot !== null ? min_to_hm($slot) : null, 'km' => $km, 'load' => $load, 'skill' => $skillOk];
