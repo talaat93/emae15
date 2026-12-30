@@ -73,7 +73,7 @@ $catMax = max(array_column($s['cats'], 'n') ?: [1]);
       <small class="tb-vs">médian<?= $s['delay_urg_med'] !== null ? ' · urgences : '.e(tb_duree($s['delay_urg_med'])) : '' ?></small></div>
     <div class="tb-tile"><span class="tb-k">À l'heure</span><b class="tb-v"><?= e($pct((int)$s['on'], (int)$s['timed'])) ?></b>
       <small class="tb-vs"><?= $s['timed'] ? (int)$s['on'].' sur '.(int)$s['timed'].', '.TB_MARGE_RETARD_MIN.' min de marge' : 'aucun rendez-vous à heure fixe' ?></small></div>
-    <a class="tb-tile tb-link" href="<?= e(url_for('dispatcher/interventions.php')) ?>?status=rapport_rendu"><span class="tb-k">Rapports à relire</span><b class="tb-v"><?= $waiting ?></b><small class="tb-vs">en ce moment ›</small></a>
+    <a class="tb-tile tb-link" href="<?= e(url_for('dispatcher/interventions.php')) ?>?vue=a_relire"><span class="tb-k">Rapports à relire</span><b class="tb-v"><?= $waiting ?></b><small class="tb-vs">en ce moment ›</small></a>
   </div>
 
   <?php if (count($days) > 1): ?>
