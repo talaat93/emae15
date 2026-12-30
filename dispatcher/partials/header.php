@@ -223,7 +223,7 @@ $mIco = static fn(string $d): string => '<svg viewBox="0 0 24 24" fill="none" st
 $mTabs = [
     ['index.php', 'dashboard', 'Accueil', '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', 0],
     ['qualify.php', 'qualify', 'Demandes', '<path d="M4 13h4l2 3h4l2-3h4"/><path d="M5.5 5h13L21 13v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5z"/>', $waitingCount],
-    ['calendar.php', 'calendar', 'Planning', '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/>', 0],
+    ['jour.php', 'calendar', 'Planning', '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/>', 0],
     ['techniciens.php', 'techniciens', 'Équipe', '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5.5 6.5-5.5s5.7 2.1 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.6.8 2.7 2.6 3 5.2"/>', 0],
 ];
 $mMore = [
