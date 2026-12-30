@@ -2,6 +2,7 @@
 declare(strict_types=1);
 $pageTitle = 'Calendrier';
 $dispSection = 'calendar';
+$mobileDark  = true;   // sombre automatique sur téléphone
 $extraHead = '<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.css" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/locales/fr.global.min.js"></script>

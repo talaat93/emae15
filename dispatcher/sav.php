@@ -7,6 +7,7 @@ declare(strict_types=1);
 $pageTitle   = 'Fiches SAV';
 $listFilter  = ['items' => '.sv-row', 'groups' => '.none'];
 $dispSection = 'sav';
+$mobileDark  = true;   // sombre automatique sur téléphone
 require __DIR__.'/partials/header.php';
 
 $slug = (string)($_GET['f'] ?? '');
@@ -37,12 +38,14 @@ $fiche = $slug !== '' ? sav_get($slug) : null;
     <?php if ($fiche || $isNew || $isAppris): ?><a class="sv-back" href="<?= e(url_for('dispatcher/sav.php')) ?>"><span aria-hidden="true">‹</span> Fiches</a><?php endif; ?>
     <div>
       <div class="d-topbar-title"><?= $isAppris ? 'Codes appris' : ($fiche || $isNew ? ($fiche ? 'Modifier la fiche' : 'Nouvelle fiche') : 'Fiches SAV') ?></div>
-      <div class="d-topbar-sub">Réglages et codes défaut vus par les techniciens</div>
+      <?php if (!$fiche && !$isNew && !$isAppris): ?><div class="d-topbar-sub sv-sub">Réglages et codes défaut vus par les techniciens</div><?php endif; ?>
     </div>
   </div>
   <div class="d-topbar-actions">
-    <?php if (!$isAppris): ?><a class="d-btn d-btn--sm" href="<?= e(url_for('dispatcher/sav.php?appris=1')) ?>">Codes appris</a><?php endif; ?>
-    <?php if (!$isNew): ?><a class="d-btn d-btn--primary d-btn--sm" href="<?= e(url_for('dispatcher/sav.php?nouvelle=1')) ?>">Nouvelle fiche</a><?php endif; ?>
+    <?php if (!$fiche && !$isNew && !$isAppris): ?>
+      <a class="d-btn d-btn--sm" href="<?= e(url_for('dispatcher/sav.php?appris=1')) ?>">Codes appris</a>
+      <a class="d-btn d-btn--primary d-btn--sm" href="<?= e(url_for('dispatcher/sav.php?nouvelle=1')) ?>">Nouvelle<span class="sv-long"> fiche</span></a>
+    <?php endif; ?>
   </div>
 </div>
 <div class="d-content">
@@ -57,7 +60,7 @@ $fiche = $slug !== '' ? sav_get($slug) : null;
   <div class="d-card">
     <div class="d-card-head"><div class="d-card-title">Codes défaut appris sur le terrain</div></div>
     <div class="d-card-body" style="font-size:.85rem;color:var(--d-t2);">Chaque rapport « panne résolue » ou « dépannage provisoire » sur une panne à code est retenu. Les techniciens le voient (« Déjà résolu par l'équipe ») quand le code revient sur le même appareil ou la même marque, et l'IA s'en sert pour expliquer le défaut. Masquez un retour faux.</div>
-    <table class="d-table">
+    <div style="overflow-x:auto;"><table class="d-table" style="min-width:640px;">
       <thead><tr><th>Code</th><th>Appareil</th><th>Cause / travaux</th><th>Intervention</th><th></th></tr></thead>
       <tbody>
       <?php foreach ($learned as $l): ?>
@@ -71,7 +74,7 @@ $fiche = $slug !== '' ? sav_get($slug) : null;
       <?php endforeach; ?>
       <?php if (!$learned): ?><tr><td colspan="5" class="d-empty">Aucun code appris pour l'instant : ils arrivent avec les rapports des techniciens.</td></tr><?php endif; ?>
       </tbody>
-    </table>
+    </table></div>
   </div>
 <?php elseif ($fiche || $isNew):
   $c = $fiche ? sav_contenu($fiche) : ['modeles' => '', 'sections' => [], 'codes' => [], 'entretien' => [], 'remarque' => '', 'entretien_page' => 0, 'entretien_securite' => ''];
@@ -109,7 +112,7 @@ $fiche = $slug !== '' ? sav_get($slug) : null;
         <div class="d-field"><label for="f-ents">Sécurité avant l'entretien</label><textarea id="f-ents" name="entretien_securite" rows="2"><?= e($c['entretien_securite']) ?></textarea></div>
       </div>
       <div class="d-field"><label for="f-rq">À savoir</label><textarea id="f-rq" name="remarque" rows="2"><?= e($c['remarque']) ?></textarea></div>
-      <div style="font-size:.84rem;color:#b25000;background:#fff4e5;border-radius:10px;padding:.6rem .8rem;margin-bottom:.8rem;">N'écrivez que des valeurs lues dans la notice du fabricant, avec la page. Les techniciens s'en servent pour régler le gaz et la combustion.</div>
+      <div class="d-note-warn">N'écrivez que des valeurs lues dans la notice du fabricant, avec la page. Les techniciens s'en servent pour régler le gaz et la combustion.</div>
       <button type="submit" class="d-btn d-btn--primary">Enregistrer la fiche</button>
     </div>
   </form>
@@ -138,6 +141,6 @@ $fiche = $slug !== '' ? sav_get($slug) : null;
 .sv-st { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; font-size: .84rem; } .sv-st i { width: 8px; height: 8px; border-radius: 50%; background: #248a3d; } .sv-st.todo i { background: #ff9500; }
 .sv-chev { color: #c7c7cc; font-size: 1.2rem; line-height: 1; }
 .sv-empty { padding: 2rem; text-align: center; color: var(--d-t2); }
-@media (max-width: 768px) { .sv-row { grid-template-columns: minmax(0, 1fr) auto 12px; padding: .7rem .9rem; } .sv-src { display: none; } }
+@media (max-width: 768px) { .sv-row { grid-template-columns: minmax(0, 1fr) auto 12px; padding: .7rem .9rem; } .sv-src, .sv-sub, .sv-long { display: none; } .d-topbar-actions { flex-wrap: nowrap; } .d-topbar-title { white-space: nowrap; } }
 </style>
 <?php require __DIR__.'/partials/footer.php'; ?>

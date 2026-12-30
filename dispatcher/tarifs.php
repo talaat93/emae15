@@ -3,6 +3,7 @@ declare(strict_types=1);
 $pageTitle   = 'Tarifs';
 $listFilter  = true;
 $dispSection = 'tarifs';
+$mobileDark  = true;   // sombre automatique sur téléphone
 require __DIR__.'/partials/header.php';
 
 $cats  = price_categories();

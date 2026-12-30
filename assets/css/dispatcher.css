@@ -371,6 +371,42 @@ span.d-badge { background: var(--d-danger); color: #fff; font-size: .68rem; font
   body.d-body:has(.m-home) .m-sheet-x { background: #2c2c2e; color: #d1d1d6; }
 }
 
+/* Encadré d'avertissement (fiches SAV, réglages). */
+.d-note-warn { font-size: .84rem; color: #b25000; background: #fff4e5; border-radius: 10px; padding: .6rem .8rem; margin-bottom: .8rem; }
+
+/* Mode sombre du téléphone, commun : pages qui posent $mobileDark = true (classe m-sombre sur <body>). */
+@media (max-width: 768px) and (prefers-color-scheme: dark) {
+  body.m-sombre { --d-bg: #000; --d-card: #1c1c1e; --d-card-2: #2c2c2e; --d-border: #38383a; --d-border-2: #48484a;
+    --d-t1: #f5f5f7; --d-t2: #98989d; --d-t3: #8e8e93; --d-success: #30d158; --d-warning: #ff9f0a; --d-danger: #ff453a; --d-navy: #3a3a3c; --d-orange-lt: rgba(240,123,29,.18);
+    background: #000; color: #f5f5f7; color-scheme: dark; }
+  body.m-sombre .d-main { background: #000; }
+  body.m-sombre .d-topbar { background: rgba(0,0,0,.8); border-bottom-color: #38383a; }
+  body.m-sombre .d-btn:not(.d-btn--primary) { background: #2c2c2e; color: #f5f5f7; border-color: #3a3a3c; }
+  body.m-sombre .rg-tb { background: #1c1c1e !important; color: #f5f5f7 !important; }
+  body.m-sombre .m-tabbar { background: rgba(22,22,24,.92); border-top-color: rgba(255,255,255,.12); }
+  body.m-sombre .m-tab { color: #8e8e93; } body.m-sombre .m-tab.on { color: #F5933B; }
+  body.m-sombre .m-sheet { background: #000; } body.m-sombre .m-group { background: #1c1c1e; }
+  body.m-sombre .m-group a { color: #f5f5f7; border-top-color: #38383a; } body.m-sombre .m-sheet-user b { color: #f5f5f7; }
+  body.m-sombre .m-sheet-x { background: #2c2c2e; color: #d1d1d6; } body.m-sombre .m-search { background: #1c1c1e; }
+  body.m-sombre input:not([type=checkbox]):not([type=radio]), body.m-sombre select, body.m-sombre textarea { background-color: #1c1c1e !important; color: #f5f5f7 !important; border-color: #3a3a3c !important; }
+  body.m-sombre .d-chip span, body.m-sombre .ps-chip { background: #2c2c2e; color: #f5f5f7; }
+  body.m-sombre .d-chip input:checked + span { background: #f5f5f7; color: #000; }
+  body.m-sombre .ps-tabs a, body.m-sombre .st-tabs a { background: rgba(118,118,128,.24); color: #f5f5f7; }
+  body.m-sombre .ps-tabs a.on, body.m-sombre .st-tabs a.on { background: #f5f5f7; color: #000; }
+  body.m-sombre .d-flash { background: #1c1c1e; color: #d1d1d6; border-color: transparent; }
+  body.m-sombre .d-flash--success { background: rgba(48,209,88,.16); color: #30d158; }
+  body.m-sombre .d-flash--error { background: rgba(255,69,58,.16); color: #ff6961; }
+  body.m-sombre .d-note-warn { background: rgba(255,159,10,.16); color: #ffb340; }
+  body.m-sombre .d-table a, body.m-sombre .d-card a:not(.d-btn), body.m-sombre .tp-head a, body.m-sombre .sv-back { color: #2997ff; }
+  body.m-sombre .sv-chev { color: #48484a; }
+  /* Planning (FullCalendar) */
+  body.m-sombre .fc { --fc-page-bg-color: #1c1c1e; --fc-neutral-bg-color: #2c2c2e; --fc-border-color: #38383a; --fc-list-event-hover-bg-color: #2c2c2e; --fc-today-bg-color: rgba(240,123,29,.12); }
+  /* Carte (Leaflet) : contrôles et bulles ; le fond de carte reste tel quel pour garder les rues lisibles. */
+  body.m-sombre #map { background: #1c1c1e; }
+  body.m-sombre .leaflet-bar a { background: #1c1c1e; color: #f5f5f7; border-bottom-color: #38383a; }
+  body.m-sombre .leaflet-control-attribution { background: rgba(0,0,0,.6) !important; color: #98989d; } body.m-sombre .leaflet-control-attribution a { color: #98989d; }
+}
+
 /* Recherche partout : bouton du menu (ordinateur) et de la feuille « Plus » (téléphone). */
 .d-search-btn { display: flex; align-items: center; gap: .5rem; width: 100%; margin-top: .55rem; padding: .42rem .65rem; border-radius: 8px; border: none;
   background: rgba(0,0,0,.055); color: var(--d-t3); font: inherit; font-size: .86rem; cursor: pointer; text-align: left; }

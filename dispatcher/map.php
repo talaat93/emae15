@@ -2,6 +2,7 @@
 declare(strict_types=1);
 $pageTitle = 'Carte GPS';
 $dispSection = 'map';
+$mobileDark  = true;   // sombre automatique sur téléphone
 $extraHead = '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -14,11 +15,11 @@ $extraHead = '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/
 .map-list-item.active { background: rgba(238,125,26,.1); border-left: 3px solid #ee7d1a; }
 .map-list-title { font-size: .8rem; font-weight: 700; color: var(--d-t1); }
 .map-list-meta { font-size: .72rem; color: var(--d-t2); margin-top: .15rem; }
-.map-filter-bar { display: flex; gap: .5rem; flex-wrap: wrap; padding: .75rem 1rem; border-bottom: 1px solid var(--d-border); background: #fff; flex-shrink: 0; }
+.map-filter-bar { display: flex; gap: .5rem; flex-wrap: wrap; padding: .75rem 1rem; border-bottom: 1px solid var(--d-border); background: var(--d-card); flex-shrink: 0; }
 .map-filter-select { background: var(--d-card-2); border: 1px solid var(--d-border); color: var(--d-t1); font-size: .75rem; padding: .35rem .65rem; border-radius: 6px; outline: none; cursor: pointer; }
-.map-filter-select option { background: #fff; color: var(--d-t1); }
-.leaflet-popup-content-wrapper { background: #fff; color: var(--d-t1); border: 1px solid var(--d-border); border-radius: 10px; box-shadow: 0 8px 24px rgba(16,24,40,.12); }
-.leaflet-popup-tip { background: #fff; }
+.map-filter-select option { background: var(--d-card); color: var(--d-t1); }
+.leaflet-popup-content-wrapper { background: var(--d-card); color: var(--d-t1); border: 1px solid var(--d-border); border-radius: 10px; box-shadow: 0 8px 24px rgba(16,24,40,.12); }
+.leaflet-popup-tip { background: var(--d-card); }
 .leaflet-popup-content { margin: 1rem; font-family: inherit; font-size: .85rem; min-width: 200px; }
 .popup-title { font-weight: 700; color: var(--d-t1); font-size: .92rem; margin-bottom: .5rem; }
 .popup-row { display: flex; gap: .5rem; align-items: flex-start; margin-bottom: .3rem; font-size: .8rem; color: var(--d-t2); }

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 $pageTitle   = 'Réglages';
 $dispSection = 'settings';
+$mobileDark  = true;   // sombre automatique sur téléphone
 require __DIR__.'/partials/header.php';
 
 $tabs = [
@@ -229,7 +230,7 @@ function settings_secret_field(string $name, string $label, string $placeholder,
           <?php else: ?><span style="color:var(--d-t3);">jamais connecté</span><?php endif; ?></p>
         <p style="margin:0 0 .6rem;"><b>Clé du PC :</b> <?= integration_secret('assist_token') !== '' ? '<span style="color:var(--d-success);">Configurée</span>' : '<span style="color:var(--d-warning);">Aucune</span>' ?></p>
         <?php if ($tokOnce): ?>
-          <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:.7rem;margin-bottom:.7rem;">
+          <div class="d-note-warn" style="margin-bottom:.7rem;">
             <div style="font-weight:600;margin-bottom:.3rem;">Votre nouvelle clé (affichée une seule fois) :</div>
             <input readonly value="<?= e($tokOnce) ?>" onclick="this.select()" style="width:100%;font-family:ui-monospace,monospace;font-size:.8rem;">
             <div style="font-size:.8rem;color:var(--d-t2);margin-top:.3rem;">Collez-la dans le fichier <code>cle.txt</code> du dossier de l'assistant sur votre PC. Ne l'envoyez à personne, ni par message, ni par e-mail.</div>
@@ -361,7 +362,7 @@ function settings_secret_field(string $name, string $label, string $placeholder,
             </tbody>
           </table>
           <?php if (array_filter($plTest['routes'], static fn($r) => $r['etat'] === 'refusée')): ?>
-            <div style="font-size:.8rem;color:#991b1b;margin-top:.4rem;">Une route « refusée » signifie qu'il manque le droit correspondant sur le jeton : régénérez-le dans Pennylane en cochant ce droit.</div>
+            <div style="font-size:.8rem;color:var(--d-danger);margin-top:.4rem;">Une route « refusée » signifie qu'il manque le droit correspondant sur le jeton : régénérez-le dans Pennylane en cochant ce droit.</div>
           <?php endif; ?>
         <?php else: ?>
           <div style="font-size:.8rem;color:var(--d-t2);margin-top:.6rem;">« Tester la connexion » vérifie chaque droit du jeton (lecture seule, sans effet sur la comptabilité).</div>

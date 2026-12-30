@@ -117,7 +117,7 @@ function disp_photo_request_value(): ?string
 $lf = $listFilter ?? false;
 $lfAttr = $lf ? ' data-filtre'.(is_array($lf) && !empty($lf['items']) ? ' data-filtre-items="'.e($lf['items']).'"' : '').(is_array($lf) && !empty($lf['groups']) ? ' data-filtre-groupes="'.e($lf['groups']).'"' : '') : '';
 ?>
-<body class="d-body"<?= $lfAttr ?> data-recherche-api="<?= e(url_for('dispatcher/api.php')) ?>" data-csrf="<?= e(csrf_token()) ?>">
+<body class="d-body<?= !empty($mobileDark) ? ' m-sombre' : '' ?>"<?= $lfAttr ?> data-recherche-api="<?= e(url_for('dispatcher/api.php')) ?>" data-csrf="<?= e(csrf_token()) ?>">
 <div class="da-install" id="da-install" hidden role="dialog" aria-label="Application EMAE Dispatch">
   <div data-kind="push" hidden>
     <b>Soyez prévenu en direct</b>
