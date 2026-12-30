@@ -56,7 +56,7 @@ function tech_live_positions(): array
 {
     try {
         $rows = db_fetch_all(
-            "SELECT t.id, t.name, t.pos_lat, t.pos_lng, t.pos_accuracy, t.pos_at, t.pos_intervention_id,
+            "SELECT t.id, t.name, t.phone, t.pos_lat, t.pos_lng, t.pos_accuracy, t.pos_at, t.pos_intervention_id,
                     i.ref, c.lastname, c.firstname, c.city
              FROM technicians t
              JOIN interventions i ON i.id = t.pos_intervention_id AND i.status = 'en_route' AND i.technician_id = t.id
@@ -70,6 +70,7 @@ function tech_live_positions(): array
         $out[] = [
             'tech_id'  => (int)$r['id'],
             'tech'     => (string)$r['name'],
+            'phone'    => (string)preg_replace('/[^\d+]/', '', (string)($r['phone'] ?? '')),   // bouton « Appeler » de la carte
             'lat'      => (float)$r['pos_lat'],
             'lng'      => (float)$r['pos_lng'],
             'accuracy' => $r['pos_accuracy'] !== null ? (int)$r['pos_accuracy'] : null,

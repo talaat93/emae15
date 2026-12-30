@@ -344,7 +344,7 @@ try {
                 $rows = db_fetch_all(
                     "SELECT i.id, i.ref, i.status, i.category, i.urgency, i.latitude, i.longitude,
                             c.lastname, c.firstname, c.address, c.city AS client_city,
-                            t.name AS tech_name
+                            t.name AS tech_name, i.technician_id
                      FROM interventions i
                      LEFT JOIN clients c ON c.id = i.client_id
                      LEFT JOIN technicians t ON t.id = i.technician_id
@@ -367,6 +367,7 @@ try {
                     'status'    => $r['status'] ?? '',
                     'category'  => $r['category'] ?? '',
                     'tech_name' => $r['tech_name'] ?? '',
+                    'tech_id'   => (int)($r['technician_id'] ?? 0),
                     'urgency'   => (bool)$r['urgency'],
                 ];
             }
