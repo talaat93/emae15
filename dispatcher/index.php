@@ -105,7 +105,7 @@ $mIc = static fn(string $d): string => '<svg viewBox="0 0 24 24" fill="none" str
   <h2 class="m-h">À traiter en priorité</h2>
   <div class="m-tiles">
     <a class="m-tile c-orange" href="<?= $mRem ? '#m-rappels' : '#m-demandes' ?>"><span class="m-n"><?= count($mQuotes) + count($mRem) ?></span><span class="m-l">Clients à rappeler</span><?= $mIc('<path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>') ?></a>
-    <a class="m-tile c-blue" href="<?= e(url_for('dispatcher/interventions.php?status=a_assigner')) ?>"><span class="m-n"><?= count($toPlan) ?></span><span class="m-l">À planifier</span><?= $mIc('<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/>') ?></a>
+    <a class="m-tile c-blue" href="<?= e(url_for('dispatcher/interventions.php?vue=a_planifier')) ?>"><span class="m-n"><?= count($toPlan) ?></span><span class="m-l">À planifier</span><?= $mIc('<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/>') ?></a>
     <a class="m-tile c-red" href="#m-retard"><span class="m-n"><?= count($mLate) + count($mRetard) ?></span><span class="m-l">En retard</span><?= $mIc('<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/>') ?></a>
     <a class="m-tile c-teal" href="<?= e(url_for('dispatcher/map.php')) ?>"><span class="m-n"><?= (int)$inProgress ?></span><span class="m-l">En cours</span><?= $mIc('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>') ?></a>
   </div>
