@@ -208,8 +208,11 @@ function notify_dispatcher_refusal(int $ivId, array $tech, string $reason): void
     try {
         $iv = get_intervention_by_id($ivId);
         if (!$iv) return;
+        // Technicien conseillé suivant (celui qui a refusé passe en dernier) : proposé tout de suite.
+        $next = '';
+        try { $sg = assign_suggestions($iv, 1); if ($sg && (int)$sg[0]['tech']['id'] !== (int)$tech['id']) $next = ' — conseillé : '.$sg[0]['tech']['name']; } catch (Throwable $e) {}
         if (function_exists('disp_notify')) {
-            disp_notify('refus', 'Intervention refusée — '.($iv['ref'] ?? '#'.$ivId), $tech['name'].' : '.$reason.' · à réassigner',
+            disp_notify('refus', 'Intervention refusée — '.($iv['ref'] ?? '#'.$ivId), $tech['name'].' : '.$reason.' · à réassigner'.$next,
                 'dispatcher/intervention_view.php?id='.$ivId.'#assigner', $ivId);
         }
         $s = notif_iv_summary($iv);
