@@ -128,7 +128,7 @@ $n = count($interventions);
     <?php foreach ($cur as $k => $v): if ($k === 'search') continue; ?><input type="hidden" name="<?= e($k) ?>" value="<?= e((string)$v) ?>"><?php endforeach; ?>
     <label class="ivl-search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input type="search" name="search" value="<?= e($fSearch) ?>" placeholder="Client, ville, téléphone, référence" aria-label="Rechercher une intervention" enterkeyhint="search" autocomplete="off">
+      <input type="search" name="search" value="<?= e($fSearch) ?>" placeholder="Client, ville, téléphone…" aria-label="Rechercher une intervention" enterkeyhint="search" autocomplete="off">
     </label>
     <button type="button" class="ivl-fbtn<?= $nbFiltres ? ' on' : '' ?>" aria-expanded="false" aria-controls="ivl-panel" onclick="var p=document.getElementById('ivl-panel');p.hidden=!p.hidden;this.setAttribute('aria-expanded',String(!p.hidden));">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
