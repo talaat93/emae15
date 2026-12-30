@@ -30,8 +30,8 @@ function check(string $l, mixed $g, mixed $w): void { global $pass, $fail;
     else { $fail++; echo "  FAIL $l — obtenu ".var_export($g, true)." / attendu ".var_export($w, true)."\n"; } }
 
 echo "\n1. Ajout et compteur\n";
-check('9 types d\'alerte (dont « À rappeler » et « Message d\'un technicien »)', count(disp_notif_kinds()), 9);
-check('urgentes : devis à faire, refus, aide, à rappeler, message', array_keys(array_filter(disp_notif_kinds(), static fn($k) => $k['urgent'])), ['devis_a_faire', 'refus', 'aide', 'rappel', 'message']);
+check('10 types d\'alerte (dont « À rappeler », « Message d\'un technicien », « Retard »)', count(disp_notif_kinds()), 10);
+check('urgentes : devis à faire, refus, aide, à rappeler, message, retard', array_keys(array_filter(disp_notif_kinds(), static fn($k) => $k['urgent'])), ['devis_a_faire', 'refus', 'aide', 'rappel', 'message', 'retard']);
 check('type inconnu refusé', disp_notify('inconnu', 'x'), false);
 check('alerte ajoutée', disp_notify('rapport_rendu', 'Rapport rendu — INT-1', 'Thomas', 'dispatcher/intervention_view.php?id=1', 1), true);
 check('compteur', disp_notif_unread_count(), 1);
