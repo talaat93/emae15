@@ -234,6 +234,36 @@ try {
             ], $rows), JSON_UNESCAPED_UNICODE);
             break;
 
+        // ── Planning du jour : déplacer une intervention (heure et/ou technicien) ─
+        case 'move_iv':
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !hash_equals((string)($_SESSION['csrf_token'] ?? ''), (string)($_POST['csrf_token'] ?? ''))) { echo json_encode(['ok' => false, 'error' => 'Session expirée : rechargez la page.']); break; }
+            $mid = (int)($_POST['id'] ?? 0); $miv = $mid > 0 ? get_intervention_by_id($mid) : null;
+            $mDate = (string)($_POST['date'] ?? ''); $mTime = (string)($_POST['time'] ?? ''); $mTech = (int)($_POST['tech_id'] ?? -1);
+            if (!$miv || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $mDate) || !preg_match('/^\d{2}:\d{2}$/', $mTime)) { echo json_encode(['ok' => false, 'error' => 'Déplacement invalide.']); break; }
+            if (in_array((string)$miv['status'], array_merge(wf_closed(), ['rapport_rendu', 'a_revoir', 'rapport_verifie', 'facture_brouillon']), true) || in_array((string)$miv['status'], ['en_route', 'sur_place'], true) && $mTech !== (int)($miv['technician_id'] ?? 0)) {
+                echo json_encode(['ok' => false, 'error' => 'Intervention déjà commencée ou terminée : elle ne peut plus changer de technicien ici.']); break;
+            }
+            $upd = ['scheduled_date' => $mDate, 'scheduled_time' => $mTime.':00'];
+            $newTech = null; $techChanged = $mTech >= 0 && $mTech !== (int)($miv['technician_id'] ?? 0);
+            if ($techChanged) {
+                if ($mTech > 0) {
+                    $newTech = get_tech_by_id($mTech);
+                    if (!$newTech || ($newTech['status'] ?? '') !== 'actif') { echo json_encode(['ok' => false, 'error' => 'Technicien inactif.']); break; }
+                    $upd['technician_id'] = $mTech;
+                    if (in_array((string)$miv['status'], ['nouveau', 'a_assigner', 'confirmé'], true)) $upd['status'] = 'assigné';
+                } else {
+                    $upd['technician_id'] = null;
+                    if ((string)$miv['status'] === 'assigné') $upd['status'] = 'a_assigner';
+                }
+            }
+            update_intervention($mid, $upd);
+            $actorId = (int)($_SESSION['disp_id'] ?? $_SESSION['admin_id'] ?? 0); $actorName = (string)($_SESSION['disp_name'] ?? 'Dispatcher');
+            $note = 'Planning du jour : '.date('d/m', strtotime($mDate)).' à '.$mTime.($techChanged ? ($newTech ? ' — '.($miv['tech_name'] ? 'réassignée de '.$miv['tech_name'].' à ' : 'assignée à ').$newTech['name'] : ' — retirée de '.($miv['tech_name'] ?? 'son technicien')) : '');
+            log_intervention_history($mid, (string)$miv['status'], (string)($upd['status'] ?? $miv['status']), 'dispatcher', $actorId, $actorName, $note);
+            if ($newTech) notify_intervention_assigned($mid);
+            echo json_encode(['ok' => true, 'message' => $newTech ? 'Confiée à '.$newTech['name'].' à '.$mTime.' : il doit accepter.' : ($techChanged ? 'Retirée du technicien.' : 'Déplacée à '.$mTime.'.')], JSON_UNESCAPED_UNICODE);
+            break;
+
         // ── Mise à jour statut ─────────────────────────────────
         case 'update_status':
             if ($_SERVER['REQUEST_METHOD'] !== 'POST') { echo json_encode(['error'=>'POST requis']); break; }
