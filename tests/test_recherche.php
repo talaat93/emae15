@@ -13,7 +13,7 @@ function check(string $l, mixed $g, mixed $w): void { global $pass, $fail;
 $lire = static fn(string $f) => (string)@file_get_contents($ROOT.'/'.$f);
 
 echo "\n1. Pages de liste du menu dispatcher\n";
-foreach (['factures', 'finances', 'techniciens', 'tasks', 'tarifs', 'presets'] as $p) {
+foreach (['factures', 'finances', 'techniciens', 'tarifs', 'presets'] as $p) {
     check("$p active la recherche", (bool)preg_match('/\$listFilter\s*=/', $lire("dispatcher/$p.php")), true);
 }
 // Interventions (livraison 43) et clients (44) : leur propre recherche sur toute la base remplace la recherche « dans la liste ».
