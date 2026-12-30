@@ -50,6 +50,9 @@ require_once __DIR__ . '/fault_guide.php';
 require_once __DIR__ . '/device_history.php';
 require_once __DIR__ . '/nameplate.php';
 require_once __DIR__ . '/dictation.php';
+require_once __DIR__ . '/profitability.php';
+require_once __DIR__ . '/invoice_auto.php';
+require_once __DIR__ . '/tech_pay.php';
 require_once __DIR__ . '/fault_learned.php';
 require_once __DIR__ . '/invoicing.php';
 require_once __DIR__ . '/yousign.php';
@@ -1547,6 +1550,14 @@ if (!file_exists($_mf86)) {
     unset($_me);
 }
 unset($_mf86);
+// Auto-migration v15.87 (31/12/2026) : coût horaire chargé par technicien (rentabilité, Pilotage).
+$_mf87 = __DIR__.'/../storage/.mig_v15_87_cout_horaire';
+if (!file_exists($_mf87)) {
+    try { db_execute('ALTER TABLE technicians ADD COLUMN cout_horaire DECIMAL(8,2) NULL'); } catch (Throwable $_me) {}
+    @file_put_contents($_mf87, date('c'));
+    unset($_me);
+}
+unset($_mf87);
 // Contexte zone de l'admin — défini avant toute logique de page (traitements POST inclus)
 if (str_contains(str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? '')), '/admin/')) {
     boot_session();

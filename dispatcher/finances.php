@@ -13,6 +13,12 @@ require_finance_access($disp);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
+    if (($_POST['action'] ?? '') === 'relances_auto') {
+        $on = !empty($_POST['on']);
+        growth_save('relances_auto', $on ? '1' : '0');
+        integration_log('audit', 'relances automatiques '.($on ? 'activées' : 'désactivées'), ['dispatcher' => (int)$disp['id']]);
+        flash('success', $on ? 'Relances automatiques activées : elles partent en semaine, de 9 h à 18 h.' : 'Relances automatiques désactivées.');
+    }
     if (($_POST['action'] ?? '') === 'sync') {
         @set_time_limit(600);
         $r = pennylane_sync_run('manuel');
@@ -106,6 +112,20 @@ $csrf = csrf_token();
 
     <!-- Relances à faire -->
     <section class="d-card">
+      <?php $autoOn = invoice_auto_enabled(); $upcoming = invoice_auto_upcoming(7); ?>
+      <div class="d-card-body fin-auto">
+        <div>
+          <b>Relances automatiques : <?= $autoOn ? '<span style="color:var(--d-success)">activées</span>' : 'désactivées' ?></b>
+          <div class="fin-muted" style="font-size:.8rem;margin-top:.2rem;">Rappel cordial à J+3 après l'échéance, relance ferme à J+15, dernière relance à J+30 (7 jours au moins entre deux), par e-mail, en semaine de 9 h à 18 h<?= payments_enabled() ? ', avec le lien de paiement par carte' : '' ?>. Les relances faites à la main comptent. Ensuite, c'est vous qui décidez.</div>
+          <?php if ($upcoming): ?>
+          <div style="font-size:.8rem;margin-top:.45rem;"><b><?= count($upcoming) ?></b> relance<?= count($upcoming) > 1 ? 's' : '' ?> prévue<?= count($upcoming) > 1 ? 's' : '' ?> dans les 7 jours<?php $noMail = count(array_filter($upcoming, static fn($u) => $u['no_email'])); ?><?= $noMail ? ' — <span style="color:#b45309">'.$noMail.' client'.($noMail > 1 ? 's' : '').' sans e-mail (à relancer par téléphone)</span>' : '' ?> :
+            <?php foreach (array_slice($upcoming, 0, 6) as $u): ?><span class="fin-chip"><?= e(trim(($u['lastname'] ?? '').' '.($u['firstname'] ?? '')) ?: '—') ?> · n° <?= (int)$u['level'] ?> <?= $u['when'] === 0 ? 'aujourd\'hui' : 'dans '.(int)$u['when'].' j' ?></span><?php endforeach; ?>
+          </div>
+          <?php endif; ?>
+        </div>
+        <form method="post"><input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="relances_auto"><input type="hidden" name="on" value="<?= $autoOn ? '' : '1' ?>">
+          <button class="d-btn d-btn--sm <?= $autoOn ? '' : 'd-btn--primary' ?>"><?= $autoOn ? 'Désactiver' : 'Activer' ?></button></form>
+      </div>
       <div class="d-card-head"><div class="d-card-title">Relances à faire (<?= count($todo) ?>)</div><span class="fin-muted">sans relance depuis 7 jours</span></div>
       <?php if (!$todo): ?>
         <div class="d-card-body fin-muted">Aucune relance à faire pour l'instant.</div>
@@ -228,6 +248,8 @@ function fin_nice_step(float $max): float
 <style>
 .fin { --fin-s1: #2a78d6; --fin-s2: #eb6834; --fin-grid: #e6e9ef; }
 .fin-muted { color: var(--d-t2); font-size: .8rem; }
+.fin-auto { display: flex; gap: 1rem; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid var(--d-line, #e5e7eb); }
+.fin-chip { display: inline-block; background: var(--d-card-2, #f1f5f9); border-radius: 999px; padding: .1rem .55rem; margin: .15rem .2rem 0 0; font-size: .76rem; }
 .fin-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .8rem; margin-bottom: .6rem; }
 .fin-kpi { background: var(--d-card); border-radius: 14px; padding: .9rem 1.1rem; text-decoration: none; color: inherit; display: block; }
 a.fin-kpi:hover { background: var(--d-card-2); }

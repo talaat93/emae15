@@ -479,6 +479,7 @@ function fmt_dur(int $mins): string {
             </div>
             <?php endif; ?>
             <?= device_history_card($iv, 'disp') ?>
+            <?= dispatcher_can_finance($disp) ? profit_card($iv) : '' ?>
             <?php if (($clientPhotos = intervention_client_photos_html($iv)) !== ''): ?>
             <div class="d-info-row" style="flex-direction:column;gap:.35rem;">
               <span class="d-info-label">Photos envoyées par le client</span>

@@ -1143,6 +1143,7 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
             <button type="button" data-v="non_payé" class="<?= $ps === 'non_payé' ? 'on-no' : '' ?>">Non</button>
           </div>
         </div>
+        <?= tech_pay_card($iv, url_for('tech/paiement.php'), $csrf) ?>
         <div id="pay-details" <?= $ps === 'payé' ? '' : 'hidden' ?> style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:.6rem;">
           <div>
             <label class="ta-label">Règlement</label>

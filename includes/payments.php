@@ -178,6 +178,12 @@ function payment_apply_session(array $s): bool
         db_execute("UPDATE online_payments SET status = 'payé', paid_at = NOW(), stripe_session_id = ? WHERE id = ? AND status <> 'payé'", [(string)($s['id'] ?? ''), (int)$pay['id']]);
     } catch (Throwable $e) { return false; }
     integration_log('stripe', 'Paiement reçu : '.money_fr($pay['amount_cents'] / 100).' — '.$pay['description'], ['paiement' => (int)$pay['id']]);
+    // Payé depuis l'application technicien (ou une relance) : l'intervention passe en « payé par carte ».
+    if (!empty($pay['intervention_id'])) {
+        try {
+            db_execute("UPDATE interventions SET payment_status = 'payé', payment_method = 'Carte bancaire', amount_ttc = COALESCE(amount_ttc, ?) WHERE id = ?", [$pay['amount_cents'] / 100, (int)$pay['intervention_id']]);
+        } catch (Throwable $e) {}
+    }
     $to = global_setting('form_email_to', company_email());
     notif_mail($to, '💳 Paiement reçu — '.money_fr($pay['amount_cents'] / 100), 'Paiement en ligne reçu', [
         '<b>'.e(money_fr($pay['amount_cents'] / 100)).'</b> — '.e((string)$pay['description']),

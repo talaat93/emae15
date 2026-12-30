@@ -63,6 +63,7 @@ function automations_run(string $origin = 'page', bool $force = false): array
         'agent'     => 'agent_run',          // agent relation client (désactivé tant qu'il n'est pas mis en marche)
         'rappels'   => 'journal_check_reminders',  // clients « à rappeler » arrivés à l'heure : notification au bureau
         'retards'   => 'retard_check',             // technicien pas parti / pas arrivé à l'heure du rendez-vous
+        'relances'  => 'automation_invoice_reminders', // factures impayées (si activées dans Finances)
     ] as $name => $fn) {
         try { $out[$name] = $name === 'google' ? $fn($origin) : $fn(); }
         catch (Throwable $e) { $out[$name] = 'erreur : '.$e->getMessage(); error_log('[EMAE auto] '.$name.' : '.$e->getMessage()); }
