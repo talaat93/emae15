@@ -17,6 +17,8 @@ function disp_is_active(array $files, string $section = ''): string {
 try { $urgentCount = (int)(db_fetch("SELECT COUNT(*) AS c FROM interventions WHERE urgency=1 AND status NOT IN (".wf_sql_list(wf_closed()).")")['c']??0); } catch(Throwable $e) { $urgentCount=0; }
 // Notifications du dispatcher : fins estimées dépassées vérifiées à chaque page, puis compteur.
 try { disp_notif_check_eta(); } catch (Throwable $e) {}
+// Risque de retard (avant l'heure, selon le trajet) ; après l'heure, retard_check() prend le relais.
+try { disp_notif_check_departures(); } catch (Throwable $e) {}
 // Clients « à rappeler » arrivés à l'heure : notification (vérifiée aussi par les tâches automatiques).
 try { journal_check_reminders(); } catch (Throwable $e) {}
 // Retards du jour (technicien pas parti ou pas arrivé à l'heure) : notification.

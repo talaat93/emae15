@@ -51,6 +51,7 @@ function automations_run(string $origin = 'page', bool $force = false): array
     $out = [];
     foreach ([
         'alertes'   => 'automation_alert_unanswered',
+        'depart'    => 'automation_late_departures',  // risque de retard : pas parti alors qu'il ne reste que le trajet
         'avis'      => 'automation_review_requests',
         'entretien' => 'automation_contract_reminders',
         'photos'    => 'automation_purge_photos',
@@ -113,7 +114,29 @@ function automation_alert_unanswered(): string
     return $n.' signalée(s)';
 }
 
+/* ── Techniciens pas encore partis (includes/disp_notify.php) ── */
+function automation_late_departures(): string
+{
+    if (!function_exists('disp_notif_check_departures')) return 'indisponible';
+    $n = disp_notif_check_departures();
+    return $n ? $n.' alerte(s)' : 'rien';
+}
+
 /* ── 3. Demandes d'avis ── */
+
+/**
+ * Avis demandé seulement si la panne est résolue (bilan du technicien). Dépannage provisoire,
+ * panne non résolue, intervention impossible : pas de demande. Rapport sans bilan : comme avant
+ * (« intervention terminée » oui, sinon non). Fonction pure.
+ */
+function automation_review_resolved(array $iv): bool
+{
+    $o = (string)($iv['tech_outcome'] ?? '');
+    if ($o !== '') return $o === 'resolue';
+    $jc = $iv['tech_job_completed'] ?? null;
+    return $jc === null || $jc === '' || (int)$jc === 1;
+}
+
 function automation_review_requests(): string
 {
     if (!growth_on('review_request_enabled')) return 'désactivé';
@@ -125,9 +148,10 @@ function automation_review_requests(): string
     $until = date('Y-m-d H:i:s', time() - $delay * 3600);
     $todo = [];
     try {
-        foreach (db_fetch_all('SELECT i.id, c.firstname, c.lastname, c.phone, c.email FROM interventions i JOIN clients c ON c.id = i.client_id
+        foreach (db_fetch_all('SELECT i.id, i.tech_outcome, i.tech_job_completed, c.firstname, c.lastname, c.phone, c.email FROM interventions i JOIN clients c ON c.id = i.client_id
                                WHERE i.status IN ('.wf_sql_list(wf_field_done()).') AND i.tech_completed_at BETWEEN ? AND ? AND i.review_requested_at IS NULL LIMIT 20', [$from, $until]) as $r) {
-            $todo[] = ['table' => 'interventions', 'id' => (int)$r['id'], 'name' => trim((string)($r['firstname'] ?: $r['lastname'])), 'phone' => (string)$r['phone'], 'email' => (string)$r['email']];
+            $todo[] = ['table' => 'interventions', 'id' => (int)$r['id'], 'name' => trim((string)($r['firstname'] ?: $r['lastname'])), 'phone' => (string)$r['phone'], 'email' => (string)$r['email'],
+                       'resolved' => automation_review_resolved($r)];
         }
     } catch (Throwable $e) {}
     try {
@@ -138,8 +162,8 @@ function automation_review_requests(): string
     $sent = 0;
     foreach ($todo as $t) {
         $channel = 'aucun';
-        // Un même client n'est pas sollicité deux fois en 3 mois.
-        if (auto_message_recent('avis', $t['phone'] !== '' ? $t['phone'] : $t['email'], 24 * 90) === 0) {
+        // Un même client n'est pas sollicité deux fois en 3 mois ; jamais si la panne n'est pas résolue.
+        if (($t['resolved'] ?? true) && auto_message_recent('avis', $t['phone'] !== '' ? $t['phone'] : $t['email'], 24 * 90) === 0) {
             $txt = growth_fill(growth_get('review_request_text'), ['nom' => $t['name'], 'lien' => $link]);
             $ok = false;
             if (sms_configured() && phone_is_mobile_fr($t['phone'])) { $ok = notif_sms($t['phone'], $txt); $channel = 'sms'; }

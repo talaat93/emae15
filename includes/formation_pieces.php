@@ -277,7 +277,7 @@ function formation_pieces(): array
             'panne' => 'Écran éteint : disjoncteur déclenché ou fil desserré. Phase et neutre inversés, ou terre absente, peuvent gêner la détection de flamme. Mesure réservée à une personne habilitée.',
             'pannes' => ['p01'], 'etiquettes' => ['Alimentation', '230 V + terre', 'Disjoncteur'],
         ],
-    ] + formation_ce_pieces();
+    ] + formation_ce_pieces() + formation_fi_pieces();
 }
 
 /** Étiquettes ambiguës : la même étiquette désigne une autre pièce sur ces pages. */

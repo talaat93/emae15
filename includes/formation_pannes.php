@@ -2,9 +2,9 @@
 declare(strict_types=1);
 /**
  * Pannes classiques : leur place dans les leçons, et l'accès rapide en dépannage (?v=pannes).
- * Une seule source : les pages p01, p01b, p01c… des cours « pannes » (chaudière gaz) et
- * « ce-pannes » (chauffe-eau). Les leçons les reprennent, l'accès rapide en lit le texte.
- * Identifiant d'une panne hors de son cours : « p05 » (gaz), « ce-p05 » (chauffe-eau).
+ * Une seule source : les pages p01, p01b, p01c… des cours « pannes » (chaudière gaz),
+ * « ce-pannes » (chauffe-eau) et « fi-pannes » (chaudière fioul). Les leçons les reprennent, l'accès rapide en lit le texte.
+ * Identifiant d'une panne hors de son cours : « p05 » (gaz), « ce-p05 », « fi-p05 ».
  */
 
 /** Leçon => [page de la leçon => pannes placées juste après, une fois la notion vue]. */
@@ -21,6 +21,15 @@ function formation_pannes_lecons(): array
             'capteurs' => ['p20'], 'fumees' => ['p07', 'p08', 'p09'], 'allumage' => ['p04', 'p06', 'p26'],
             'ionisation' => ['p05'], 'gardiens' => ['p11', 'p16'], 'arret' => ['p29', 'p28', 'p27'],
         ],
+        'fi-lecon1' => [
+            'cuve' => ['p07', 'p10', 'p11'], 'filtre' => ['p08', 'p09'], 'pompe' => ['p12', 'p06'],
+            'electrovanne' => ['p13', 'p14'], 'gicleur' => ['p17'], 'flamme' => ['p15'],
+        ],
+        'fi-lecon2' => [
+            'ordre' => ['p01'], 'rechauffeur' => ['p04'], 'moteur' => ['p05'], 'transfo' => ['p16'],
+            'cellule' => ['p18', 'p19'], 'rearmer' => ['p03'], 'aquastat' => ['p02'],
+        ],
+        'fi-lecon3' => ['suie' => ['p21'], 'mesures' => ['p24'], 'puissance' => ['p20'], 'reglage' => ['p22'], 'conduit' => ['p23']],
         'ce-lecon1' => ['puisage' => ['p20'], 'thermostat' => ['p11', 'p14'], 'temps' => ['p12']],
         'ce-lecon2' => [
             'reducteur' => ['p15', 'p16'], 'dielectrique' => ['p19'], 'anode' => ['p17', 'p18', 'p21'],
@@ -71,6 +80,22 @@ function formation_panne_lecon(string $app, string $id): ?array
 /** Ce que dit le client ou ce qu'on voit => pannes à regarder, la plus fréquente d'abord. */
 function formation_symptomes(string $app): array
 {
+    if ($app === 'fi') return [
+        'Rien ne démarre' => ['p01', 'p02', 'p04', 'p03'],
+        'Le moteur ronfle ou ne tourne pas' => ['p05', 'p03'],
+        'Il tourne, mais pas de flamme' => ['p07', 'p08', 'p15', 'p17', 'p13', 'p12', 'p09', 'p16', 'p06'],
+        'La flamme s\'éteint après quelques secondes' => ['p18', 'p09', 'p08', 'p17'],
+        'Bouton rouge à répétition' => ['p08', 'p18', 'p15', 'p17', 'p09', 'p10'],
+        'Panne après une livraison' => ['p08', 'p10', 'p17'],
+        'Panne par grand froid' => ['p11', 'p04', 'p10'],
+        'Il ventile, puis refuse d\'allumer' => ['p19', 'p20'],
+        'Coup sourd au démarrage' => ['p22', 'p15', 'p20'],
+        'Fumée noire ou suie' => ['p21', 'p17', 'p12', 'p24'],
+        'Odeur de fumée dans la pièce' => ['p23', 'p21'],
+        'Odeur ou trace de fioul' => ['p14', 'p20', 'p22'],
+        'La chaudière a trop chauffé' => ['p02'],
+        'Elle consomme trop' => ['p24', 'p21'],
+    ];
     return $app === 'ce' ? [
         'Pas d\'eau chaude' => ['p01', 'p02', 'p06', 'p04', 'p05', 'p03', 'p08'],
         'Eau tiède' => ['p11', 'p13', 'p10', 'p12'],
@@ -139,10 +164,11 @@ function formation_pannes_liste(string $app): array
     return $out;
 }
 
-/** Appareil dont parle une intervention : 'ce', 'gaz' ou '' si on ne sait pas. */
-function formation_appareil_du_texte(string $t): string
+/** Appareil dont parle une intervention : code de formation_appareils(), ou null si on ne sait pas. */
+function formation_appareil_du_texte(string $t): ?string
 {
     $t = formation_code_norm($t);
     if (preg_match('/chauffe eau|cumulus|ballon/', $t) && !preg_match('/chauffe eau (a )?gaz|thermodynamique/', $t)) return 'ce';
-    return preg_match('/chaudiere/', $t) && !preg_match('/fioul|granules|bois|electrique/', $t) ? 'gaz' : '';
+    if (preg_match('/fioul|fuel|mazout/', $t)) return 'fi';
+    return preg_match('/chaudiere/', $t) && !preg_match('/granules|bois|electrique/', $t) ? '' : null;
 }

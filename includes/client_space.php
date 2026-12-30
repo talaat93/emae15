@@ -58,6 +58,37 @@ function track_steps(array $iv): array
     return $labels;
 }
 
+/**
+ * Arrivée estimée du technicien en route (position partagée depuis son téléphone).
+ * Distance à vol d'oiseau × 1,35 (routes), à 50 km/h de moyenne, 3 min au moins.
+ * Fonction pure. null si les positions manquent.
+ * @return ?array{km: int, min: int, at: int}
+ */
+function track_eta_from(float $tLat, float $tLng, float $dLat, float $dLng, int $now): ?array
+{
+    if (!geo_valid($tLat, $tLng) || !geo_valid($dLat, $dLng)) return null;
+    $km  = geo_km($tLat, $tLng, $dLat, $dLng) * 1.35;
+    $min = max(3, (int)ceil($km / 50 * 60));
+    return ['km' => max(1, (int)round($km)), 'min' => $min, 'at' => $now + $min * 60];
+}
+
+/**
+ * Arrivée estimée pour la page de suivi : seulement en route, si le technicien partage sa
+ * position pour CETTE intervention et qu'elle a moins de 15 minutes. Jamais la position
+ * elle-même : le lien peut être transféré.
+ */
+function track_eta(array $iv): ?array
+{
+    if (($iv['status'] ?? '') !== 'en_route' || empty($iv['technician_id'])) return null;
+    try {
+        $t = db_fetch('SELECT share_location, pos_lat, pos_lng, pos_at, pos_intervention_id FROM technicians WHERE id = ?', [(int)$iv['technician_id']]);
+    } catch (Throwable $e) { return null; }
+    if (!$t || (int)$t['share_location'] !== 1 || (int)$t['pos_intervention_id'] !== (int)$iv['id'] || $t['pos_lat'] === null) return null;
+    if (strtotime((string)$t['pos_at']) < time() - (defined('TECH_POSITION_MAX_AGE_MIN') ? TECH_POSITION_MAX_AGE_MIN : 15) * 60) return null;
+    if (!geo_valid($iv['latitude'] ?? null, $iv['longitude'] ?? null)) return null;
+    return track_eta_from((float)$t['pos_lat'], (float)$t['pos_lng'], (float)$iv['latitude'], (float)$iv['longitude'], time());
+}
+
 function render_page_suivi(): void
 {
     $t  = (string)($_GET['t'] ?? '');
@@ -84,6 +115,13 @@ function render_page_suivi(): void
     if ($cancel) {
         echo '<div class="px-alert"><strong>Intervention annulée</strong><p>Cette intervention a été annulée. Appelez-nous si vous pensez qu\'il s\'agit d\'une erreur.</p></div>';
     } else {
+        if ($eta = track_eta($iv)) {
+            echo '<div class="px-eta" style="background:#fff;color:#16243f;border-radius:14px;padding:1rem 1.1rem;margin:0 0 1.2rem;text-align:center;">'
+               . '<div style="font-size:.85rem;color:#64748b;">Arrivée estimée</div>'
+               . '<div style="font-size:2rem;font-weight:800;line-height:1.2;">vers '.e(date('H:i', $eta['at'])).'</div>'
+               . '<div style="font-size:.95rem;">'.($tech !== '' ? e($tech).' est' : 'Votre technicien est').' à environ '.(int)$eta['km'].' km · '.(int)$eta['min'].' min</div>'
+               . '<div style="font-size:.78rem;color:#94a3b8;margin-top:.35rem;">Estimation selon la circulation habituelle, mise à jour toutes les 30 secondes.</div></div>';
+        }
         echo '<ol class="px-track">';
         foreach (track_steps($iv) as [$label, $when, $state]) {
             echo '<li class="'.$state.'"><span class="px-track-dot" aria-hidden="true"></span><span class="px-track-l">'.e($label).'</span>'.($when !== '' ? '<span class="px-track-w">'.e($when).'</span>' : '').'</li>';
@@ -91,7 +129,8 @@ function render_page_suivi(): void
         echo '</ol><p class="tarif-note">Cette page se met à jour toute seule : rechargez-la pour voir l\'avancement.</p>';
     }
     echo '<div class="btn-row px-actions"><a class="btn btn-p btn-lg" href="'.e(company_phone_link()).'">📞 Nous appeler</a></div></div></section>';
-    echo '<script>setTimeout(function(){location.reload();},60000);</script>';
+    // En route : rafraîchie toutes les 30 s (arrivée estimée) ; sinon chaque minute.
+    echo '<script>setTimeout(function(){location.reload();},'.(($iv['status'] ?? '') === 'en_route' ? 30000 : 60000).');</script>';
     render_footer();
 }
 
