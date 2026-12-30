@@ -253,7 +253,7 @@ if ($sid <= 0) {
     <button class="d-menu-toggle" id="d-menu-toggle" aria-label="Menu">☰</button>
     <div>
       <div class="d-topbar-title">Qualifier un appel</div>
-      <div class="d-topbar-sub"><?= claude_is_configured() ? 'Claude vous propose les questions une par une' : 'Questionnaire standard (Claude n\'est pas configuré)' ?></div>
+      <div class="d-topbar-sub"><?= claude_is_configured() ? 'Questions proposées une par une' : 'Questionnaire standard' ?></div>
     </div>
   </div>
 </div>
@@ -261,16 +261,16 @@ if ($sid <= 0) {
   <div class="d-card" style="margin-bottom:1.1rem;">
     <div class="d-card-body" style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;justify-content:space-between;">
       <div>
-        <div style="font-weight:700;font-size:1.05rem;"><?= $quote ? 'Rappeler '.e($quote['full_name']) : 'Nouvel appel entrant' ?></div>
+        <div style="font-weight:600;font-size:1.15rem;"><?= $quote ? 'Rappeler '.e($quote['full_name']) : 'Nouvel appel' ?></div>
         <div style="color:var(--d-t2);font-size:.88rem;margin-top:.2rem;">
-          <?= $quote ? 'Demande du site du '.e(date('d/m/Y à H:i', strtotime((string)$quote['created_at']))).' : les informations connues sont reprises.' : 'Lisez chaque question au client, cliquez une réponse rapide ou tapez la réponse.' ?>
+          <?= $quote ? 'Demande du site du '.e(date('d/m/Y à H:i', strtotime((string)$quote['created_at']))).'. Les informations connues sont reprises.' : 'Lisez chaque question au client et notez sa réponse.' ?>
         </div>
       </div>
       <form method="post">
         <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">
         <input type="hidden" name="action" value="start">
         <?php if ($quote): ?><input type="hidden" name="quote_id" value="<?= (int)$quote['id'] ?>"><?php endif; ?>
-        <button type="submit" class="d-btn d-btn--primary d-btn--lg">Démarrer la qualification</button>
+        <button type="submit" class="d-btn d-btn--primary d-btn--lg">Commencer</button>
       </form>
     </div>
   </div>
@@ -283,7 +283,7 @@ if ($sid <= 0) {
       <?php foreach ($openSessions as $o): $st = json_decode((string)$o['state'], true) ?: []; $a = $st['answers'] ?? []; ?>
         <tr>
           <td><b><?= e(trim(($a['lastname'] ?? '').' '.($a['firstname'] ?? '')) ?: 'Client non renseigné') ?></b>
-            <div style="font-size:.8rem;color:var(--d-t2);"><?= e($catsCfg[$a['category'] ?? '']['label'] ?? 'Métier à préciser') ?> · commencée le <?= e(date('d/m à H:i', strtotime((string)$o['created_at']))) ?> par <?= e((string)($o['disp_name'] ?? '—')) ?></div></td>
+            <div style="font-size:.8rem;color:var(--d-t2);"><?= e($catsCfg[$a['category'] ?? '']['label'] ?? 'Métier à préciser') ?> · commencée le <?= e(date('d/m à H:i', strtotime((string)$o['created_at']))) ?><?= !empty($o['disp_name']) ? ' par '.e((string)$o['disp_name']) : '' ?></div></td>
           <td style="text-align:right;"><?php if ((int)$o['danger']): ?><span class="qual-pill qual-pill--red">Danger</span> <?php endif; ?>
             <a class="d-btn d-btn--sm" href="<?= e(url_for('dispatcher/qualify.php?s='.(int)$o['id'])) ?>">Reprendre</a></td>
         </tr>
@@ -301,7 +301,7 @@ if ($sid <= 0) {
       <?php foreach ($recentQuotes as $q): ?>
         <tr>
           <td><?= quote_type_badge($q) ?> <b><?= e($q['full_name']) ?></b> · <?= e($q['phone']) ?>
-            <div style="font-size:.8rem;color:var(--d-t2);"><?= e(trim((string)$q['service_type']) ?: 'Service non précisé') ?> · <?= e((string)$q['city']) ?> · <?= e(date('d/m H:i', strtotime((string)$q['created_at']))) ?><?= ($nbPh = count(quote_client_photos($q))) ? ' · 📷 '.$nbPh : '' ?></div>
+            <div style="font-size:.8rem;color:var(--d-t2);"><?= e(trim((string)$q['service_type']) ?: 'Service non précisé') ?> · <?= e((string)$q['city']) ?> · <?= e(date('d/m H:i', strtotime((string)$q['created_at']))) ?><?= ($nbPh = count(quote_client_photos($q))) ? ' · '.$nbPh.' photo'.($nbPh > 1 ? 's' : '') : '' ?></div>
             <div style="font-size:.82rem;margin-top:.2rem;"><?= e(mb_strimwidth(trim((string)$q['message']), 0, 160, '…')) ?></div></td>
           <td style="text-align:right;"><a class="d-btn d-btn--sm d-btn--primary" href="<?= e(url_for('dispatcher/qualify.php?quote='.(int)$q['id'])) ?>">Qualifier</a></td>
         </tr>
@@ -357,7 +357,7 @@ $quote   = $s['quote_id'] ? db_fetch('SELECT * FROM quotes WHERE id = ?', [(int)
 
   <?php if ($quote && quote_client_photos($quote)): ?>
   <div class="d-card" style="padding:.9rem 1rem;margin-bottom:1rem;">
-    <div style="font-size:.8rem;font-weight:700;margin-bottom:.45rem;">📷 Photos envoyées par le client</div>
+    <div style="font-size:.8rem;font-weight:700;margin-bottom:.45rem;">Photos envoyées par le client</div>
     <?= quote_photos_html($quote) ?>
   </div>
   <?php endif; ?>
