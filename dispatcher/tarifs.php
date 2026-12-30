@@ -84,32 +84,28 @@ $csrf = csrf_token();
 <style>
 .tarif-table { table-layout: fixed; min-width: 860px; }
 .tarif-table td { padding: .45rem .6rem; }
-.tarif-table input, .tarif-table select { width: 100%; padding: .35rem .5rem; font-size: .84rem; border: 1px solid var(--d-border-2); border-radius: 6px; background: #fff; font-family: inherit; }
+.tarif-table input, .tarif-table select { width: 100%; padding: .4rem .5rem; font-size: .84rem; border: .5px solid var(--d-border-2); border-radius: 8px; background: #fff; font-family: inherit; }
 .tarif-off td { opacity: .5; }
 .tarif-code { font-family: ui-monospace, Menlo, monospace; font-size: .8rem; font-weight: 600; }
 </style>
 <div class="d-topbar">
-  <div>
+  <div style="display:flex;align-items:center;gap:.75rem;">
     <button class="d-menu-toggle" id="d-menu-toggle" aria-label="Menu">☰</button>
     <div>
       <div class="d-topbar-title">Grille tarifaire</div>
-      <div class="d-topbar-sub">Prix HT utilisés pour les estimations, les rapports et les factures</div>
+      <div class="d-topbar-sub">Prix HT des estimations, rapports et factures</div>
     </div>
   </div>
-  <div class="d-topbar-actions"><a href="#ajout" class="d-btn d-btn--primary d-btn--sm">+ Nouveau tarif</a></div>
+  <div class="d-topbar-actions"><a href="#ajout" class="d-btn d-btn--primary d-btn--sm">Nouveau tarif</a></div>
 </div>
 
 <div class="d-content">
-  <div class="d-flash" style="background:var(--d-card);border:1px solid var(--d-border);color:var(--d-t2);">
-    Ces prix sont la seule source des montants : Claude et les techniciens choisissent des <b>codes</b> et des quantités,
-    les totaux sont toujours recalculés ici. Les majorations (%) s'appliquent au total des autres lignes.
-    TVA : 10 % pour un particulier dont le logement a plus de 2 ans (certifié par le client sur le devis ou la facture), sinon 20 % — modifiable sur chaque fiche.
-  </div>
+  <p style="margin:0 0 1rem;font-size:.86rem;color:var(--d-t2);max-width:75ch;">Tous les montants partent de cette grille : on choisit un code et une quantité, le total est recalculé. Les majorations en % s'ajoutent au reste. TVA à 10 % pour un particulier dont le logement a plus de 2 ans, sinon 20 %.</p>
 
   <?php $plItems = (array)($_SESSION['pl_products'] ?? []); ?>
   <div class="d-card" id="import" style="margin-bottom:1.1rem;">
     <div class="d-card-head">
-      <div class="d-card-title">Importer mes produits Pennylane</div>
+      <div class="d-card-title">Importer depuis Pennylane</div>
       <?php if (!$plItems): ?>
       <form method="post" style="margin:0;">
         <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">

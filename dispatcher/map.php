@@ -55,16 +55,14 @@ $technicians    = all_technicians();
 ?>
 
 <div class="d-topbar">
-  <button class="d-menu-toggle" id="d-menu-toggle" aria-label="Menu">
-    <span></span><span></span><span></span>
-  </button>
-  <div class="d-topbar-title">
-    <span class="d-topbar-ico"></span> Carte GPS des interventions
+  <div style="display:flex;align-items:center;gap:.75rem;">
+    <button class="d-menu-toggle" id="d-menu-toggle" aria-label="Menu">☰</button>
+    <div class="d-topbar-title">Carte</div>
   </div>
   <div class="d-topbar-actions" style="display:flex;gap:.5rem;align-items:center;">
-    <span id="marker-count" class="map-counter">Chargement…</span>
+    <span id="marker-count" class="map-counter" hidden></span>
     <span id="tech-count" class="map-counter" title="Techniciens en trajet qui partagent leur position" hidden></span>
-    <a href="<?= e(url_for('dispatcher/intervention_new.php')) ?>" class="d-btn d-btn-primary d-btn-sm">+ Nouvelle</a>
+    <a href="<?= e(url_for('dispatcher/intervention_new.php')) ?>" class="d-btn d-btn--primary d-btn--sm">Nouvelle</a>
   </div>
 </div>
 
@@ -104,13 +102,12 @@ $technicians    = all_technicians();
     <div class="map-panel">
       <div id="tk-list"></div>
       <div class="map-panel-head">
-        <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--d-t2);">Interventions géolocalisées</div>
+        <div style="font-size:.8rem;font-weight:600;color:var(--d-t2);">Interventions sur la carte</div>
         <div style="font-size:.85rem;font-weight:700;color:var(--d-t1);margin-top:.2rem;" id="panel-count">—</div>
       </div>
       <div class="map-panel-list" id="panel-list">
         <div style="padding:2rem 1rem;text-align:center;color:var(--d-t2);font-size:.82rem;">
-          <div style="font-size:1.8rem;margin-bottom:.5rem;"></div>
-          Chargement…
+          Chargement des interventions…
         </div>
       </div>
     </div>
@@ -182,7 +179,8 @@ function renderMarkers(markers) {
   markerObjects = {};
   document.getElementById('panel-list').innerHTML = '';
   document.getElementById('panel-count').textContent = markers.length + ' intervention' + (markers.length > 1 ? 's' : '');
-  document.getElementById('marker-count').textContent = markers.length + ' marqueur' + (markers.length > 1 ? 's' : '');
+  var mc = document.getElementById('marker-count'); mc.hidden = false;
+  mc.textContent = markers.length + ' intervention' + (markers.length > 1 ? 's' : '');
 
   if (markers.length === 0) {
     document.getElementById('panel-list').innerHTML = '<div style="padding:2rem 1rem;text-align:center;color:var(--d-t2);font-size:.82rem;"><div style="font-size:1.8rem;margin-bottom:.5rem;"></div>Aucune intervention géolocalisée</div>';
@@ -268,13 +266,15 @@ function loadTechs() {
       list = Array.isArray(list) ? list : [];
       var c = document.getElementById('tech-count');
       c.hidden = list.length === 0;
-      c.textContent = '🚐 ' + list.length + ' en trajet';
+      c.textContent = list.length + ' en trajet';
       var seen = {};
       list.forEach(function(t) {
         seen[t.tech_id] = true;
         if (techMarkers[t.tech_id]) { techMarkers[t.tech_id].setLatLng([t.lat, t.lng]).setPopupContent(techPopup(t)); return; }
-        var icon = L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -14],
-          html: '<div style="width:30px;height:30px;border-radius:50%;background:#16243f;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-size:15px;">🚐</div>' });
+        // Pastille aux initiales du technicien (lettres seules : rien d'autre n'entre dans le HTML).
+        var ini = String(t.name || '').split(/\s+/).map(function (w) { return w.charAt(0); }).join('').replace(/[^A-Za-zÀ-ÖØ-öø-ÿ]/g, '').slice(0, 2).toUpperCase() || '?';
+        var icon = L.divIcon({ className: '', iconSize: [32, 32], iconAnchor: [16, 16], popupAnchor: [0, -14],
+          html: '<div style="width:32px;height:32px;border-radius:50%;background:#0071e3;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font:600 12px -apple-system,system-ui,sans-serif;color:#fff;">' + ini + '</div>' });
         techMarkers[t.tech_id] = L.marker([t.lat, t.lng], { icon: icon, zIndexOffset: 1000 }).bindPopup(techPopup(t), { maxWidth: 280 }).addTo(techLayer);
       });
       Object.keys(techMarkers).forEach(function(id) { if (!seen[id]) { techLayer.removeLayer(techMarkers[id]); delete techMarkers[id]; } });

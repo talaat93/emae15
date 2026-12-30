@@ -52,17 +52,13 @@ $statusConfig   = intervention_status_config();
 ?>
 
 <div class="d-topbar">
-  <button class="d-menu-toggle" id="d-menu-toggle" aria-label="Menu">
-    <span></span><span></span><span></span>
-  </button>
-  <div class="d-topbar-title">
-    <span class="d-topbar-ico"></span> <span class="cal-title-long">Calendrier des interventions</span><span class="cal-title-short">Planning</span>
+  <div style="display:flex;align-items:center;gap:.75rem;">
+    <button class="d-menu-toggle" id="d-menu-toggle" aria-label="Menu">☰</button>
+    <div class="d-topbar-title">Planning</div>
   </div>
   <div class="d-topbar-actions">
-    <a href="<?= e(url_for('dispatcher/jour.php')) ?>" class="d-btn d-btn--secondary d-btn-sm">Par technicien</a>
-    <a href="<?= e(url_for('dispatcher/intervention_new.php')) ?>" class="d-btn d-btn-primary d-btn-sm">
-      + <span class="cal-btn-long">Nouvelle intervention</span><span class="cal-btn-short">Nouvelle</span>
-    </a>
+    <a href="<?= e(url_for('dispatcher/jour.php')) ?>" class="d-btn d-btn--sm">Par technicien</a>
+    <a href="<?= e(url_for('dispatcher/intervention_new.php')) ?>" class="d-btn d-btn--primary d-btn--sm"><span class="cal-btn-long">Nouvelle intervention</span><span class="cal-btn-short">Nouvelle</span></a>
   </div>
 </div>
 
