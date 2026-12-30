@@ -79,6 +79,7 @@ $mIc = static fn(string $d): string => '<svg viewBox="0 0 24 24" fill="none" str
 <section class="m-home" aria-label="Accueil">
   <header class="m-hero">
     <div><div class="m-hero-t">EMAE · Dispatch</div><div class="m-hero-d"><?= e(fr_long_date($today)) ?></div></div>
+    <button type="button" class="m-hero-b" data-recherche-ouvrir aria-label="Rechercher"><?= $mIc('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>') ?></button>
     <a class="m-hero-b" href="<?= e(url_for('dispatcher/notifications.php')) ?>" aria-label="Notifications<?= $notifCount ? ' : '.(int)$notifCount.' non lues' : '' ?>">
       <?= $mIc('<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>') ?><?php if ($notifCount): ?><b><?= (int)$notifCount ?></b><?php endif; ?>
     </a>
@@ -145,6 +146,7 @@ $mIc = static fn(string $d): string => '<svg viewBox="0 0 24 24" fill="none" str
   body.d-body:has(.m-home), body.d-body:has(.m-home) .d-main { background: var(--m-bg, #f2f2f7); }
   .m-hero { display: flex; align-items: center; justify-content: space-between; background: #16243f; color: #fff; border-radius: 18px; padding: 16px 18px; }
   .m-hero-t { font-size: 1.45rem; font-weight: 700; letter-spacing: -.02em; } .m-hero-d { font-size: .85rem; color: rgba(255,255,255,.72); margin-top: 2px; }
+  .m-hero > div:first-child { flex: 1; } button.m-hero-b { border: none; background: none; cursor: pointer; }
   .m-hero-b { position: relative; color: #fff; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
   .m-hero-b svg { width: 25px; height: 25px; }
   .m-hero-b b { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; border-radius: 9px; background: #ff3b30; font-size: .66rem; line-height: 18px; text-align: center; padding: 0 4px; }

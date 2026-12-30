@@ -13,4 +13,5 @@ if(toggle && sidebar){
 <script src="<?= e(asset_url('assets/js/cp.js')) ?>"></script>
 <script src="<?= e(asset_url('assets/js/email.js')) ?>"></script>
 <script src="<?= e(asset_url('assets/js/saisie.js')) ?>"></script>
+<script src="<?= e(asset_url('assets/js/recherche.js')) ?>"></script>
 </body></html>

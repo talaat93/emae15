@@ -111,7 +111,7 @@ function disp_photo_request_value(): ?string
 $lf = $listFilter ?? false;
 $lfAttr = $lf ? ' data-filtre'.(is_array($lf) && !empty($lf['items']) ? ' data-filtre-items="'.e($lf['items']).'"' : '').(is_array($lf) && !empty($lf['groups']) ? ' data-filtre-groupes="'.e($lf['groups']).'"' : '') : '';
 ?>
-<body class="d-body"<?= $lfAttr ?>>
+<body class="d-body"<?= $lfAttr ?> data-recherche-api="<?= e(url_for('dispatcher/api.php')) ?>">
 <div class="da-install" id="da-install" hidden role="dialog" aria-label="Application EMAE Dispatch">
   <div data-kind="push" hidden>
     <b>Soyez prévenu en direct</b>
@@ -149,6 +149,10 @@ $lfAttr = $lf ? ' data-filtre'.(is_array($lf) && !empty($lf['items']) ? ' data-f
   <div class="d-sidebar-cta">
     <a class="d-btn d-btn--primary" href="<?= e(url_for('dispatcher/qualify.php')) ?>">Qualifier un appel</a>
     <a class="d-btn d-btn--secondary d-btn--sm" style="margin-top:.4rem;" href="<?= e(url_for('dispatcher/intervention_new.php')) ?>">+ Saisie manuelle</a>
+    <button type="button" class="d-search-btn" data-recherche-ouvrir aria-label="Rechercher (⌘K ou Ctrl+K)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span>Rechercher…</span><kbd>⌘K</kbd>
+    </button>
   </div>
   <nav class="d-nav">
     <a class="d-nav-item <?= disp_is_active(['index.php'],'dashboard') ?>" href="<?= e(url_for('dispatcher/index.php')) ?>">
@@ -252,6 +256,9 @@ if (dispatcher_can_finance($disp)) array_splice($mMore, 7, 0, [['finances.php', 
     <div class="m-sheet-grab" aria-hidden="true"></div>
     <div class="m-sheet-user"><span class="m-av"><?= e(mb_strtoupper(mb_substr((string)($disp['name'] ?? '?'), 0, 1, 'UTF-8'), 'UTF-8')) ?></span><span><b><?= e((string)($disp['name'] ?? '')) ?></b><small>Dispatcher</small></span>
       <button type="button" class="m-sheet-x" onclick="document.getElementById('m-more').hidden = true;" aria-label="Fermer">✕</button></div>
+    <button type="button" class="m-search" data-recherche-ouvrir onclick="document.getElementById('m-more').hidden = true;">
+      <?= $mIco('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>') ?><span>Client, téléphone, adresse, n° d'intervention…</span>
+    </button>
     <div class="m-group">
       <?php foreach ($mMore as [$mf, $ml, $mi]): ?>
         <a href="<?= e(url_for('dispatcher/'.$mf)) ?>"><span class="m-gi"><?= $mIco($mi) ?></span><span><?= e($ml) ?></span><span class="m-chev" aria-hidden="true">›</span></a>
