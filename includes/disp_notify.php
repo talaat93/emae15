@@ -17,10 +17,13 @@ function disp_notif_kinds(): array
         'refus'          => ['label' => 'Intervention refusée',   'color' => '#dc2626', 'urgent' => true],
         'aide'           => ['label' => 'Demande d\'aide',        'color' => '#dc2626', 'urgent' => true],
         'eta_depassee'   => ['label' => 'Fin estimée dépassée',   'color' => '#b45309', 'urgent' => false],
-        'depart_retard'  => ['label' => 'Technicien pas parti',   'color' => '#dc2626', 'urgent' => true],
+        'depart_retard'  => ['label' => 'Risque de retard',       'color' => '#b45309', 'urgent' => false],
         'rapport_rendu'  => ['label' => 'Rapport à valider',      'color' => '#16a34a', 'urgent' => false],
         'devis_reponse'  => ['label' => 'Devis : réponse client', 'color' => '#2563eb', 'urgent' => false],
         'paiement'       => ['label' => 'Paiement reçu',          'color' => '#0d9488', 'urgent' => false],
+        'rappel'         => ['label' => 'À rappeler',             'color' => '#F07B1D', 'urgent' => true],
+        'message'        => ['label' => 'Message d\'un technicien', 'color' => '#0a84ff', 'urgent' => true],
+        'retard'         => ['label' => 'Retard',                 'color' => '#ff3b30', 'urgent' => true],
     ];
 }
 
@@ -167,16 +170,15 @@ function disp_notif_check_departures(): int
     $n = 0; $now = time();
     foreach ($rows as $r) {
         $sched = strtotime($r['scheduled_date'].' '.substr((string)$r['scheduled_time'], 0, 5));
-        if (!$sched || $now > $sched + 3 * 3600) continue;
+        // Après l'heure prévue, c'est retard_check() (includes/absences.php) qui prévient : pas de doublon.
+        if (!$sched || $now >= $sched) continue;
         $o = geo_valid($r['latitude'], $r['longitude']) ? depart_origin((int)$r['technician_id'], (int)$r['id']) : null;
         $km = $o ? geo_km($o[0], $o[1], (float)$r['latitude'], (float)$r['longitude']) : null;
         $d = depart_leave_by($sched, $km);
         if ($now < $d['leave_by'] + 5 * 60) continue;   // 5 min de tolérance après l'heure limite
-        $late = $now > $sched;
-        $body = ($r['tech_name'] ?: 'Le technicien').' n\'a pas appuyé sur « Je pars » pour '.date('G\hi', $sched)
-              .' (trajet ≈ '.$d['travel'].' min'.($o ? ' depuis '.$o[2] : '').').'
-              .($late ? ' L\'heure prévue est dépassée : prévenez le client.' : ' Il risque d\'arriver en retard.');
-        if (disp_notify('depart_retard', 'Pas encore parti — '.($r['ref'] ?: '#'.$r['id']), $body,
+        $body = ($r['tech_name'] ?: 'Le technicien').' n\'a pas encore appuyé sur « Je pars » pour '.date('G\hi', $sched)
+              .' (trajet ≈ '.$d['travel'].' min'.($o ? ' depuis '.$o[2] : '').') : il risque d\'arriver en retard.';
+        if (disp_notify('depart_retard', 'Risque de retard — '.($r['ref'] ?: '#'.$r['id']), $body,
             'dispatcher/intervention_view.php?id='.(int)$r['id'], (int)$r['id'], 'depart-'.(int)$r['id'].'-'.$sched)) $n++;
     }
     return $n;

@@ -59,6 +59,7 @@ $statusConfig   = intervention_status_config();
     <span class="d-topbar-ico"></span> <span class="cal-title-long">Calendrier des interventions</span><span class="cal-title-short">Planning</span>
   </div>
   <div class="d-topbar-actions">
+    <a href="<?= e(url_for('dispatcher/jour.php')) ?>" class="d-btn d-btn--secondary d-btn-sm">Par technicien</a>
     <a href="<?= e(url_for('dispatcher/intervention_new.php')) ?>" class="d-btn d-btn-primary d-btn-sm">
       + <span class="cal-btn-long">Nouvelle intervention</span><span class="cal-btn-short">Nouvelle</span>
     </a>

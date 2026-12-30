@@ -176,6 +176,35 @@ try {
             echo json_encode(cpost_search(mb_substr((string)($_GET['q'] ?? ''), 0, 60)), JSON_UNESCAPED_UNICODE);
             break;
 
+        // ── Journal d'appels : note, résultat, à rappeler ─
+        case 'journal_add':
+        case 'journal_done':
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !hash_equals((string)($_SESSION['csrf_token'] ?? ''), (string)($_POST['csrf_token'] ?? ''))) { echo json_encode(['ok' => false, 'error' => 'Session expirée : rechargez la page.']); break; }
+            $jActor = ['id' => (int)($_SESSION['disp_id'] ?? 0), 'name' => (string)($_SESSION['disp_name'] ?? 'Dispatcher')];
+            if ($action === 'journal_done') { echo json_encode(['ok' => journal_done((int)($_POST['id'] ?? 0))]); break; }
+            $jRemind = (string)($_POST['remind_at'] ?? '');
+            $jPresets = journal_remind_presets(time());
+            if (isset($jPresets[$jRemind])) $jRemind = $jPresets[$jRemind][1];
+            elseif (preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/', $jRemind)) $jRemind = str_replace('T', ' ', $jRemind);
+            $jC = (int)($_POST['client_id'] ?? 0) ?: null; $jI = (int)($_POST['intervention_id'] ?? 0) ?: null; $jQ = (int)($_POST['quote_id'] ?? 0) ?: null;
+            $jOutcome = (string)($_POST['outcome'] ?? 'note'); $jNote = (string)($_POST['note'] ?? '');
+            // SMS au client en même temps (ex. « nous avons essayé de vous joindre »).
+            $jSms = mb_substr(trim((string)($_POST['sms_text'] ?? '')), 0, 160); $jSmsMsg = '';
+            if ($jSms !== '') {
+                $jTel = journal_phone($jC, $jI, $jQ);
+                $jSent = $jTel !== '' && send_sms_dispatcher($jTel, $jSms);
+                $jSmsMsg = $jSent ? ' SMS envoyé.' : ' SMS non envoyé'.($jTel === '' ? ' (pas de numéro).' : ' (compte SMS non configuré ou numéro refusé).');
+                if ($jSent) $jNote = trim($jNote.($jNote !== '' ? "\n" : '').'SMS : '.$jSms);
+            }
+            $jId = journal_add(['client_id' => $jC, 'intervention_id' => $jI, 'quote_id' => $jQ, 'outcome' => $jOutcome, 'note' => $jNote, 'remind_at' => $jRemind], $jActor);
+            echo json_encode($jId ? ['ok' => true, 'id' => $jId, 'message' => ($jRemind !== '' ? 'Noté. Rappel prévu le '.date('d/m à H\hi', strtotime($jRemind)).'.' : 'Noté.').$jSmsMsg] : ['ok' => false, 'error' => 'Rien à enregistrer.'.$jSmsMsg], JSON_UNESCAPED_UNICODE);
+            break;
+
+        // ── Recherche partout : clients, interventions, demandes ─
+        case 'recherche':
+            echo json_encode(recherche_globale(mb_substr((string)($_GET['q'] ?? ''), 0, 80)), JSON_UNESCAPED_UNICODE);
+            break;
+
         // ── Saisie intelligente : types de voie, rues, prénoms, noms, mots appris ─
         case 'saisie':
             header('Cache-Control: private, max-age=300');
@@ -227,6 +256,40 @@ try {
                 'what' => trim(($cat[$r['category']]['label'] ?? '').' · '.((string)($r['type_label'] ?: $r['fault_reported'])), ' ·'),
                 'status' => (string)($st[$r['status']]['label'] ?? $r['status']),
             ], $rows), JSON_UNESCAPED_UNICODE);
+            break;
+
+        // ── Planning du jour : déplacer une intervention (heure et/ou technicien) ─
+        case 'move_iv':
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !hash_equals((string)($_SESSION['csrf_token'] ?? ''), (string)($_POST['csrf_token'] ?? ''))) { echo json_encode(['ok' => false, 'error' => 'Session expirée : rechargez la page.']); break; }
+            $mid = (int)($_POST['id'] ?? 0); $miv = $mid > 0 ? get_intervention_by_id($mid) : null;
+            $mDate = (string)($_POST['date'] ?? ''); $mTime = (string)($_POST['time'] ?? ''); $mTech = (int)($_POST['tech_id'] ?? -1);
+            if (!$miv || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $mDate) || !preg_match('/^\d{2}:\d{2}$/', $mTime)) { echo json_encode(['ok' => false, 'error' => 'Déplacement invalide.']); break; }
+            if (in_array((string)$miv['status'], array_merge(wf_closed(), ['rapport_rendu', 'a_revoir', 'rapport_verifie', 'facture_brouillon']), true) || in_array((string)$miv['status'], ['en_route', 'sur_place'], true) && $mTech !== (int)($miv['technician_id'] ?? 0)) {
+                echo json_encode(['ok' => false, 'error' => 'Intervention déjà commencée ou terminée : elle ne peut plus changer de technicien ici.']); break;
+            }
+            $upd = ['scheduled_date' => $mDate, 'scheduled_time' => $mTime.':00'];
+            $newTech = null; $techChanged = $mTech >= 0 && $mTech !== (int)($miv['technician_id'] ?? 0);
+            if ($techChanged) {
+                if ($mTech > 0) {
+                    $newTech = get_tech_by_id($mTech);
+                    if (!$newTech || ($newTech['status'] ?? '') !== 'actif') { echo json_encode(['ok' => false, 'error' => 'Technicien inactif.']); break; }
+                    $mAbs = absence_day_status(absence_map([$mDate])[$mTech][$mDate] ?? []);
+                    $mMin = (int)substr($mTime, 0, 2) * 60 + (int)substr($mTime, 3, 2);
+                    $mBusy = array_filter($mAbs['busy'], static fn($b) => $mMin >= $b[0] && $mMin < $b[1]);
+                    if ($mAbs['absent'] || $mBusy) { echo json_encode(['ok' => false, 'error' => $newTech['name'].' est absent'.($mAbs['absent'] ? ' ce jour-là' : ' à cette heure').' ('.$mAbs['label'].').'], JSON_UNESCAPED_UNICODE); break; }
+                    $upd['technician_id'] = $mTech;
+                    if (in_array((string)$miv['status'], ['nouveau', 'a_assigner', 'confirmé'], true)) $upd['status'] = 'assigné';
+                } else {
+                    $upd['technician_id'] = null;
+                    if ((string)$miv['status'] === 'assigné') $upd['status'] = 'a_assigner';
+                }
+            }
+            update_intervention($mid, $upd);
+            $actorId = (int)($_SESSION['disp_id'] ?? $_SESSION['admin_id'] ?? 0); $actorName = (string)($_SESSION['disp_name'] ?? 'Dispatcher');
+            $note = 'Planning du jour : '.date('d/m', strtotime($mDate)).' à '.$mTime.($techChanged ? ($newTech ? ' — '.($miv['tech_name'] ? 'réassignée de '.$miv['tech_name'].' à ' : 'assignée à ').$newTech['name'] : ' — retirée de '.($miv['tech_name'] ?? 'son technicien')) : '');
+            log_intervention_history($mid, (string)$miv['status'], (string)($upd['status'] ?? $miv['status']), 'dispatcher', $actorId, $actorName, $note);
+            if ($newTech) notify_intervention_assigned($mid);
+            echo json_encode(['ok' => true, 'message' => $newTech ? 'Confiée à '.$newTech['name'].' à '.$mTime.' : il doit accepter.' : ($techChanged ? 'Retirée du technicien.' : 'Déplacée à '.$mTime.'.')], JSON_UNESCAPED_UNICODE);
             break;
 
         // ── Mise à jour statut ─────────────────────────────────
@@ -281,7 +344,7 @@ try {
                 $rows = db_fetch_all(
                     "SELECT i.id, i.ref, i.status, i.category, i.urgency, i.latitude, i.longitude,
                             c.lastname, c.firstname, c.address, c.city AS client_city,
-                            t.name AS tech_name
+                            t.name AS tech_name, i.technician_id
                      FROM interventions i
                      LEFT JOIN clients c ON c.id = i.client_id
                      LEFT JOIN technicians t ON t.id = i.technician_id
@@ -304,6 +367,7 @@ try {
                     'status'    => $r['status'] ?? '',
                     'category'  => $r['category'] ?? '',
                     'tech_name' => $r['tech_name'] ?? '',
+                    'tech_id'   => (int)($r['technician_id'] ?? 0),
                     'urgency'   => (bool)$r['urgency'],
                 ];
             }

@@ -16,7 +16,13 @@ function disp_is_active(array $files, string $section = ''): string {
 // Count urgent interventions for badge
 try { $urgentCount = (int)(db_fetch("SELECT COUNT(*) AS c FROM interventions WHERE urgency=1 AND status NOT IN (".wf_sql_list(wf_closed()).")")['c']??0); } catch(Throwable $e) { $urgentCount=0; }
 // Notifications du dispatcher : fins estimées dépassées vérifiées à chaque page, puis compteur.
-try { disp_notif_check_eta(); disp_notif_check_departures(); } catch (Throwable $e) {}
+try { disp_notif_check_eta(); } catch (Throwable $e) {}
+// Risque de retard (avant l'heure, selon le trajet) ; après l'heure, retard_check() prend le relais.
+try { disp_notif_check_departures(); } catch (Throwable $e) {}
+// Clients « à rappeler » arrivés à l'heure : notification (vérifiée aussi par les tâches automatiques).
+try { journal_check_reminders(); } catch (Throwable $e) {}
+// Retards du jour (technicien pas parti ou pas arrivé à l'heure) : notification.
+try { retard_check(); } catch (Throwable $e) {}
 // Travaux confiés au PC du bureau restés sans réponse : relais par l'API après l'affichage de la page.
 try {
     if (db_fetch("SELECT id FROM pc_jobs WHERE status IN ('en_attente', 'en_cours') AND created_at < ? LIMIT 1", [date('Y-m-d H:i:s', time() - PC_JOB_DELAY)])) {
@@ -111,7 +117,7 @@ function disp_photo_request_value(): ?string
 $lf = $listFilter ?? false;
 $lfAttr = $lf ? ' data-filtre'.(is_array($lf) && !empty($lf['items']) ? ' data-filtre-items="'.e($lf['items']).'"' : '').(is_array($lf) && !empty($lf['groups']) ? ' data-filtre-groupes="'.e($lf['groups']).'"' : '') : '';
 ?>
-<body class="d-body"<?= $lfAttr ?>>
+<body class="d-body"<?= $lfAttr ?> data-recherche-api="<?= e(url_for('dispatcher/api.php')) ?>" data-csrf="<?= e(csrf_token()) ?>">
 <div class="da-install" id="da-install" hidden role="dialog" aria-label="Application EMAE Dispatch">
   <div data-kind="push" hidden>
     <b>Soyez prévenu en direct</b>
@@ -143,12 +149,15 @@ $lfAttr = $lf ? ' data-filtre'.(is_array($lf) && !empty($lf['items']) ? ' data-f
 <!-- SIDEBAR -->
 <aside class="d-sidebar" id="d-sidebar">
   <div class="d-sidebar-brand">
-    <a href="<?= e(url_for('dispatcher/index.php')) ?>"><img src="<?= e(asset_url('assets/img/logo-emae-clair.png')) ?>" alt="<?= e(company_name()) ?>" class="d-logo"></a>
-    <div class="d-sidebar-version">Planification</div>
+    <a href="<?= e(url_for('dispatcher/index.php')) ?>"><img src="<?= e(asset_url('assets/img/logo-emae-fonce.png')) ?>" alt="<?= e(company_name()) ?>" class="d-logo"></a>
   </div>
   <div class="d-sidebar-cta">
     <a class="d-btn d-btn--primary" href="<?= e(url_for('dispatcher/qualify.php')) ?>">Qualifier un appel</a>
-    <a class="d-btn d-btn--secondary d-btn--sm" style="margin-top:.4rem;" href="<?= e(url_for('dispatcher/intervention_new.php')) ?>">+ Saisie manuelle</a>
+    <a class="d-btn d-btn--secondary d-btn--sm" style="margin-top:.4rem;" href="<?= e(url_for('dispatcher/intervention_new.php')) ?>">Saisie manuelle</a>
+    <button type="button" class="d-search-btn" data-recherche-ouvrir aria-label="Rechercher (⌘K ou Ctrl+K)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span>Rechercher…</span><kbd>⌘K</kbd>
+    </button>
   </div>
   <nav class="d-nav">
     <a class="d-nav-item <?= disp_is_active(['index.php'],'dashboard') ?>" href="<?= e(url_for('dispatcher/index.php')) ?>">
@@ -173,6 +182,9 @@ $lfAttr = $lf ? ' data-filtre'.(is_array($lf) && !empty($lf['items']) ? ' data-f
       <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="m8 12 3 3 5-6"/></svg></span> Tâches<?php if ($tasksBadge > 0): ?><span class="d-nav-badge"><?= $tasksBadge ?></span><?php endif; ?>
     </a>
     <?php try { $invBadge = (int)(db_fetch("SELECT COUNT(*) AS n FROM invoices WHERE status = 'brouillon'")['n'] ?? 0); } catch (Throwable $e) { $invBadge = 0; } ?>
+    <a class="d-nav-item <?= disp_is_active(['tableau.php'],'tableau') ?>" href="<?= e(url_for('dispatcher/tableau.php')) ?>">
+      <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/></svg></span> Tableau de bord
+    </a>
     <a class="d-nav-item <?= disp_is_active(['factures.php'],'factures') ?>" href="<?= e(url_for('dispatcher/factures.php')) ?>">
       <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14l-2.5-1.5L14 21l-2.5-1.5L9 21l-2.5-1.5L4 21V5a2 2 0 0 1 2-2z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span> Factures<?php if ($invBadge > 0): ?><span class="d-nav-badge" title="À valider"><?= $invBadge ?></span><?php endif; ?>
     </a>
@@ -184,6 +196,9 @@ $lfAttr = $lf ? ' data-filtre'.(is_array($lf) && !empty($lf['items']) ? ' data-f
     <div class="d-nav-group">Réglages</div>
     <a class="d-nav-item <?= disp_is_active(['techniciens.php'],'techniciens') ?>" href="<?= e(url_for('dispatcher/techniciens.php')) ?>">
       <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></span> Techniciens
+    </a>
+    <a class="d-nav-item <?= disp_is_active(['absences.php'],'absences') ?>" href="<?= e(url_for('dispatcher/absences.php')) ?>">
+      <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M9 14l6 5M15 14l-6 5"/></svg></span> Absences et astreintes
     </a>
     <a class="d-nav-item <?= disp_is_active(['tarifs.php'],'tarifs') ?>" href="<?= e(url_for('dispatcher/tarifs.php')) ?>">
       <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span> Tarifs
@@ -219,23 +234,25 @@ $mIco = static fn(string $d): string => '<svg viewBox="0 0 24 24" fill="none" st
 $mTabs = [
     ['index.php', 'dashboard', 'Accueil', '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', 0],
     ['qualify.php', 'qualify', 'Demandes', '<path d="M4 13h4l2 3h4l2-3h4"/><path d="M5.5 5h13L21 13v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5z"/>', $waitingCount],
-    ['calendar.php', 'calendar', 'Planning', '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/>', 0],
+    ['jour.php', 'calendar', 'Planning', '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/>', 0],
     ['techniciens.php', 'techniciens', 'Équipe', '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5.5 6.5-5.5s5.7 2.1 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.6.8 2.7 2.6 3 5.2"/>', 0],
 ];
 $mMore = [
     ['interventions.php', 'Interventions', '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>'],
     ['intervention_new.php', 'Saisie manuelle', '<path d="M12 5v14M5 12h14"/>'],
     ['notifications.php', 'Notifications'.($notifCount ? ' ('.$notifCount.')' : ''), '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>'],
+    ['tableau.php', 'Tableau de bord', '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/>'],
     ['map.php', 'Carte', '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>'],
     ['clients.php', 'Clients', '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.3-6 8-6s7 2 8 6"/>'],
     ['tasks.php', 'Tâches'.($tasksBadge ? ' ('.$tasksBadge.')' : ''), '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/>'],
     ['factures.php', 'Factures', '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>'],
+    ['absences.php', 'Absences et astreintes', '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M9 14l6 5M15 14l-6 5"/>'],
     ['tarifs.php', 'Tarifs', '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>'],
     ['sav.php', 'Fiches SAV', '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>'],
     ['presets.php', 'Listes prédéfinies', '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 4.6V4.5a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'],
     ['settings.php', 'Réglages', '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>'],
 ];
-if (dispatcher_can_finance($disp)) array_splice($mMore, 7, 0, [['finances.php', 'Finances', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>']]);
+if (dispatcher_can_finance($disp)) array_splice($mMore, 8, 0, [['finances.php', 'Finances', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>']]);
 ?>
 <nav class="m-tabbar" aria-label="Navigation principale">
   <?php foreach ($mTabs as [$mf, $ms, $ml, $mi, $mb]): $on = disp_is_active([$mf], $ms) !== ''; ?>
@@ -252,6 +269,9 @@ if (dispatcher_can_finance($disp)) array_splice($mMore, 7, 0, [['finances.php', 
     <div class="m-sheet-grab" aria-hidden="true"></div>
     <div class="m-sheet-user"><span class="m-av"><?= e(mb_strtoupper(mb_substr((string)($disp['name'] ?? '?'), 0, 1, 'UTF-8'), 'UTF-8')) ?></span><span><b><?= e((string)($disp['name'] ?? '')) ?></b><small>Dispatcher</small></span>
       <button type="button" class="m-sheet-x" onclick="document.getElementById('m-more').hidden = true;" aria-label="Fermer">✕</button></div>
+    <button type="button" class="m-search" data-recherche-ouvrir onclick="document.getElementById('m-more').hidden = true;">
+      <?= $mIco('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>') ?><span>Client, téléphone, adresse, n° d'intervention…</span>
+    </button>
     <div class="m-group">
       <?php foreach ($mMore as [$mf, $ml, $mi]): ?>
         <a href="<?= e(url_for('dispatcher/'.$mf)) ?>"><span class="m-gi"><?= $mIco($mi) ?></span><span><?= e($ml) ?></span><span class="m-chev" aria-hidden="true">›</span></a>

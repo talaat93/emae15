@@ -51,7 +51,7 @@ function automations_run(string $origin = 'page', bool $force = false): array
     $out = [];
     foreach ([
         'alertes'   => 'automation_alert_unanswered',
-        'retards'   => 'automation_late_departures',  // technicien pas parti alors qu'il ne reste que le trajet
+        'depart'    => 'automation_late_departures',  // risque de retard : pas parti alors qu'il ne reste que le trajet
         'avis'      => 'automation_review_requests',
         'entretien' => 'automation_contract_reminders',
         'photos'    => 'automation_purge_photos',
@@ -61,6 +61,8 @@ function automations_run(string $origin = 'page', bool $force = false): array
         'images'    => 'automation_images',
         'pc'        => 'automation_pc_jobs',  // travaux et questions que le PC du bureau n'a pas traités à temps
         'agent'     => 'agent_run',          // agent relation client (désactivé tant qu'il n'est pas mis en marche)
+        'rappels'   => 'journal_check_reminders',  // clients « à rappeler » arrivés à l'heure : notification au bureau
+        'retards'   => 'retard_check',             // technicien pas parti / pas arrivé à l'heure du rendez-vous
     ] as $name => $fn) {
         try { $out[$name] = $name === 'google' ? $fn($origin) : $fn(); }
         catch (Throwable $e) { $out[$name] = 'erreur : '.$e->getMessage(); error_log('[EMAE auto] '.$name.' : '.$e->getMessage()); }
