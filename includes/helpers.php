@@ -3223,7 +3223,10 @@ function create_intervention(array $data): int
             !empty($data['longitude']) ? (float)$data['longitude'] : null,
         ]
     );
-    return db_last_id();
+    $newId = db_last_id();
+    // Panne avec un code ou un défaut : explication préparée en arrière-plan (includes/fault_guide.php).
+    if (function_exists('fault_guide_touch')) fault_guide_touch($newId);
+    return $newId;
 }
 
 function update_intervention(int $id, array $data): void
@@ -3247,6 +3250,10 @@ function update_intervention(int $id, array $data): void
     if (empty($sets)) return;
     $params[] = $id;
     db_execute("UPDATE interventions SET " . implode(', ', $sets) . " WHERE id = ?", $params);
+    // Panne ou appareil modifié : l'explication du défaut est refaite si le texte a changé.
+    if (function_exists('fault_guide_touch') && array_intersect_key($data, array_flip(['fault_reported', 'description', 'installation_type', 'type_label', 'category']))) {
+        fault_guide_touch($id);
+    }
 }
 
 /** Liste de matériel lisible : accepte du texte libre ou la liste JSON du formulaire. */

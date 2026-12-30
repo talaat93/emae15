@@ -527,6 +527,7 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
     <?php if ($panneTxt !== ''): ?><div class="ta-panne-d"><?= e($panneTxt) ?></div><?php endif; ?>
     <?php if ($panneDesc !== ''): ?><div class="ta-panne-d"><?= e($panneDesc) ?></div><?php endif; ?>
     <?php if ($panneTxt === '' && $panneDesc === ''): ?><div class="ta-panne-d ta-muted">Pas de description : appelez le client ou le bureau si besoin.</div><?php endif; ?>
+    <?= fault_guide_card($iv, 'tech', url_for('tech/fault_guide.php'), csrf_token()) ?>
     <?php if ($created !== ''): ?><div class="ta-panne-meta"><?= e($created) ?></div><?php endif; ?>
   </section>
 
