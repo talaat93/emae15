@@ -375,6 +375,18 @@ span.d-badge { background: var(--d-danger); color: #fff; font-size: .68rem; font
   body.d-body:has(.m-home) .m-sheet-x { background: #2c2c2e; color: #d1d1d6; }
 }
 
+/* Recherche partout : bouton du menu (ordinateur) et de la feuille « Plus » (téléphone). */
+.d-search-btn { display: flex; align-items: center; gap: .5rem; width: 100%; margin-top: .55rem; padding: .5rem .7rem; border-radius: 9px; border: 1px solid rgba(255,255,255,.14);
+  background: rgba(255,255,255,.07); color: rgba(255,255,255,.75); font: inherit; font-size: .84rem; cursor: pointer; text-align: left; }
+.d-search-btn:hover { background: rgba(255,255,255,.12); color: #fff; }
+.d-search-btn svg { width: 16px; height: 16px; flex-shrink: 0; } .d-search-btn span { flex: 1; }
+.d-search-btn kbd { font: inherit; font-size: .7rem; padding: .05rem .35rem; border-radius: 5px; background: rgba(255,255,255,.12); }
+.m-search { display: none; }
+@media (max-width: 768px) {
+  .m-search { display: flex; align-items: center; gap: .5rem; width: 100%; margin: 0 0 14px; padding: .7rem .85rem; border: none; border-radius: 11px; background: #e3e3e8; color: #8e8e93; font: inherit; font-size: .95rem; text-align: left; cursor: pointer; }
+  .m-search svg { width: 18px; height: 18px; flex-shrink: 0; }
+}
+
 @media print {
   .d-sidebar, .d-topbar, .d-savebar { display: none !important; }
   .d-shell { display: block; }
