@@ -438,7 +438,7 @@ $mIc = static fn(string $d): string => '<svg viewBox="0 0 24 24" fill="none" str
       <?php foreach ($siteQuotes as $q): ?>
         <tr>
           <td><?= quote_type_badge($q) ?> <b><?= e($q['full_name']) ?></b> · <a href="tel:<?= e(preg_replace('/[^0-9+]/', '', (string)$q['phone'])) ?>" data-j-quote="<?= (int)$q['id'] ?>" data-j-name="<?= e((string)$q['full_name']) ?>" data-j-sms="<?= e($mSmsRappel) ?>"><?= e($q['phone']) ?></a>
-            <div style="font-size:.8rem;color:var(--d-t2);"><?= e(trim((string)$q['service_type']) ?: 'Service non précisé') ?><?= $q['city'] ? ' · '.e((string)$q['city']) : '' ?> · reçue le <?= e(date('d/m à H:i', strtotime((string)$q['created_at']))) ?><?= ($nbPh = count(quote_client_photos($q))) ? ' · 📷 '.$nbPh : '' ?></div></td>
+            <div style="font-size:.8rem;color:var(--d-t2);"><?= e(trim((string)$q['service_type']) ?: 'Service non précisé') ?><?= $q['city'] ? ' · '.e((string)$q['city']) : '' ?> · reçue le <?= e(date('d/m à H:i', strtotime((string)$q['created_at']))) ?><?= ($nbPh = count(quote_client_photos($q))) ? ' · '.$nbPh.' photo'.($nbPh > 1 ? 's' : '') : '' ?></div></td>
           <td style="text-align:right;"><a class="d-btn d-btn--sm d-btn--primary" href="<?= e(url_for('dispatcher/qualify.php?quote='.(int)$q['id'])) ?>">Qualifier</a></td>
         </tr>
       <?php endforeach; ?>

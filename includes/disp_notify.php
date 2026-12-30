@@ -121,7 +121,6 @@ function disp_notif_check_eta(int $minutes = 30): int
     return $n;
 }
 
-
 /**
  * Heure limite de départ : heure prévue − trajet − 5 min de marge. Trajet estimé depuis
  * le point de départ du technicien (distance × 1,35 à 50 km/h, 10 min au moins ; 30 min
@@ -182,4 +181,68 @@ function disp_notif_check_departures(): int
             'dispatcher/intervention_view.php?id='.(int)$r['id'], (int)$r['id'], 'depart-'.(int)$r['id'].'-'.$sched)) $n++;
     }
     return $n;
+}
+
+/* ── Affichage (livraison 45) : phrases courtes, minutes en heures, regroupement par jour ── */
+
+/** « 653 » → « 10 h 53 », « 45 » → « 45 min » (espaces insécables). */
+function disp_notif_duree(int $min): string
+{
+    $sp = "\u{00A0}";
+    if ($min < 60) return $min.$sp.'min';
+    $r = $min % 60;
+    return intdiv($min, 60).$sp.'h'.($r ? $sp.sprintf('%02d', $r) : '');
+}
+
+/** Texte enregistré rendu lisible : « (+653 min) » → « , 10 h 53 de retard » ; tiret long → $sep. */
+function disp_notif_texte(string $s, string $sep = ' · '): string
+{
+    $s = (string)preg_replace_callback('/\s*\(\+(\d+) min\)/u', static fn($m) => ', '.disp_notif_duree((int)$m[1]).' de retard', $s);
+    return str_replace(' — ', $sep, $s);
+}
+
+/** En-tête de groupe : « Aujourd'hui », « Hier », « lundi 28 décembre » (année ajoutée si autre année). */
+function disp_notif_jour(string $dt, string $today): string
+{
+    $d = date('Y-m-d', strtotime($dt));
+    if ($d === $today) return "Aujourd'hui";
+    if ($d === date('Y-m-d', strtotime($today.' -1 day'))) return 'Hier';
+    $t = strtotime($d);
+    $j = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+    $m = ['', 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+    return $j[(int)date('w', $t)].' '.(int)date('j', $t).' '.$m[(int)date('n', $t)].(date('Y', $t) !== substr($today, 0, 4) ? ' '.date('Y', $t) : '');
+}
+
+/** Icône de chaque type (tracé SVG 24×24). */
+function disp_notif_icon(string $kind): string
+{
+    return [
+        'devis_a_faire' => '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>',
+        'refus'         => '<circle cx="12" cy="12" r="8.5"/><path d="m9 9 6 6M15 9l-6 6"/>',
+        'aide'          => '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4M12 16.8v.2"/>',
+        'eta_depassee'  => '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+        'depart_retard' => '<path d="M5 17h14M7 17l1.5-5h7L17 17M9.5 12V9a2.5 2.5 0 0 1 5 0v3"/><circle cx="8" cy="19" r="1.3"/><circle cx="16" cy="19" r="1.3"/>',
+        'rapport_rendu' => '<path d="M7 3h7l4 4v14H7z"/><path d="m9.5 13.5 2 2 3.5-4"/>',
+        'devis_reponse' => '<path d="M4 19c3-1 4-5 6-5s1 4 4 4 3-3 6-3"/><path d="M14 4l6 6-7 7H7v-6z"/>',
+        'paiement'      => '<path d="M17 6.5A6.5 6.5 0 1 0 17 17.5M4 10.5h9M4 13.5h9"/>',
+        'rappel'        => '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+        'message'       => '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/>',
+        'retard'        => '<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M9 2.5h6"/>',
+    ][$kind] ?? '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/>';
+}
+
+/** Titre sans le préfixe qui répète le type : « Retard — Talaat · INT-1 » → « Talaat · INT-1 ». */
+function disp_notif_titre(string $title, string $label): string
+{
+    // « À rappeler : Durand » quand le type est « À rappeler » → « Durand ».
+    if (preg_match('/^'.preg_quote($label, '/').'\s*:\s*(.+)$/u', $title, $m)) return disp_notif_texte($m[1]);
+    $p = explode(' — ', $title, 2);
+    if (count($p) === 2) {
+        $pre = mb_strtolower(trim($p[0]), 'UTF-8');
+        if ($pre === mb_strtolower($label, 'UTF-8') || in_array($pre, ['retard', 'risque de retard', 'rapport rendu', 'intervention refusée', 'fin estimée dépassée', 'devis à faire', 'paiement reçu'], true)) {
+            $r = disp_notif_texte($p[1]);
+            return mb_strtoupper(mb_substr($r, 0, 1, 'UTF-8'), 'UTF-8').mb_substr($r, 1, null, 'UTF-8');
+        }
+    }
+    return disp_notif_texte($title);
 }

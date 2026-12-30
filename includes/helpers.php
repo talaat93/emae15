@@ -1522,8 +1522,9 @@ function quote_type_badge(array $q): string
     $t = (string)($q['request_type'] ?? '');
     if (!in_array($t, ['rappel', 'devis', 'rdv', 'entretien'], true)) return '';
     $i = quote_type_info($t);
-    $slot = $t === 'rdv' && !empty($q['preferred_date']) ? '<br><small style="color:#0f5e57;">'.e(booking_day_label((string)$q['preferred_date']).(isset(booking_slots()[(string)($q['preferred_slot'] ?? '')]) ? ' — '.booking_slots()[(string)$q['preferred_slot']] : '')).'</small>' : '';
-    return '<span style="display:inline-block;padding:.15rem .55rem;border-radius:6px;background:'.$i[5].';color:'.$i[6].';font-weight:700;font-size:.78rem;white-space:nowrap;">'.$i[4].'</span>'.$slot;
+    $slot = $t === 'rdv' && !empty($q['preferred_date']) ? '<br><small style="color:#0f5e57;">'.e(booking_day_label((string)$q['preferred_date']).(isset(booking_slots()[(string)($q['preferred_slot'] ?? '')]) ? ' · '.booking_slots()[(string)$q['preferred_slot']] : '')).'</small>' : '';
+    // Libellé seul (sans pictogramme) : plus sobre dans les listes.
+    return '<span style="display:inline-block;padding:.12rem .55rem;border-radius:99px;background:'.$i[5].';color:'.$i[6].';font-weight:600;font-size:.76rem;white-space:nowrap;">'.e($i[0]).'</span>'.$slot;
 }
 
 /**
