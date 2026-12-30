@@ -147,6 +147,10 @@ function ta_pwa_head(): string
         'pushUrl' => url_for('tech/push.php'),
         'csrf'    => csrf_token(),
     ];
+    // Partage de position (livraison 40) : seulement avec l'accord du technicien connecté.
+    $pos = !empty($_SESSION['tech_id']) && function_exists('pos_get') ? pos_get((int)$_SESSION['tech_id']) : null;
+    $posOn = $pos && (int)($pos['consent'] ?? 0) === 1;
+    if ($posOn) { $cfg['posUrl'] = url_for('tech/position.php'); $cfg['posOn'] = true; }
     return '<link rel="manifest" href="'.$h(url_for('tech/manifest.php')).'">'."\n"
         . '<link rel="icon" href="'.$h(asset_url('assets/img/icon-192.png')).'">'."\n"
         . '<link rel="apple-touch-icon" href="'.$h(asset_url('assets/img/apple-touch-icon.png')).'">'."\n"
@@ -155,7 +159,8 @@ function ta_pwa_head(): string
         . '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'."\n"
         . '<meta name="apple-mobile-web-app-title" content="EMAE Tech">'."\n"
         . '<script>window.TA_CFG='.json_encode($cfg, JSON_UNESCAPED_SLASHES).';</script>'."\n"
-        . '<script src="'.$h(asset_url('assets/js/tech-app.js')).'" defer></script>';
+        . '<script src="'.$h(asset_url('assets/js/tech-app.js')).'" defer></script>'
+        . ($posOn ? "\n".'<script src="'.$h(asset_url('assets/js/partage-position.js')).'" defer></script>' : '');
 }
 
 /** Encart proposant d'installer l'application ou d'activer les notifications. */
