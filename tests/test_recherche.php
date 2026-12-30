@@ -13,9 +13,11 @@ function check(string $l, mixed $g, mixed $w): void { global $pass, $fail;
 $lire = static fn(string $f) => (string)@file_get_contents($ROOT.'/'.$f);
 
 echo "\n1. Pages de liste du menu dispatcher\n";
-foreach (['interventions', 'clients', 'factures', 'finances', 'techniciens', 'tasks', 'tarifs', 'presets'] as $p) {
+foreach (['clients', 'factures', 'finances', 'techniciens', 'tasks', 'tarifs', 'presets'] as $p) {
     check("$p active la recherche", (bool)preg_match('/\$listFilter\s*=/', $lire("dispatcher/$p.php")), true);
 }
+// Interventions (livraison 43) : sa propre recherche sur toute la base remplace la recherche « dans la liste ».
+check('interventions : une seule recherche, sur toute la base', !preg_match('/\$listFilter\s*=/', $lire('dispatcher/interventions.php')) && str_contains($lire('dispatcher/interventions.php'), 'name="search"'), true);
 check('l\'en-tête pose data-filtre sur la page', str_contains($lire('dispatcher/partials/header.php'), 'data-filtre'), true);
 check('le pied de page charge le script', str_contains($lire('dispatcher/partials/footer.php'), 'assets/js/filtre.js'), true);
 
