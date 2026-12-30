@@ -338,13 +338,18 @@ try {
             break;
 
         // ── Marqueurs carte ────────────────────────────────────
+        // ── Carte : dernière position des techniciens qui la partagent (livraison 40) ─
+        case 'tech_positions':
+            echo json_encode(pos_for_map(), JSON_UNESCAPED_UNICODE);
+            break;
+
         case 'map_markers':
             geocode_missing_interventions(8);
             try {
                 $rows = db_fetch_all(
                     "SELECT i.id, i.ref, i.status, i.category, i.urgency, i.latitude, i.longitude,
                             c.lastname, c.firstname, c.address, c.city AS client_city,
-                            t.name AS tech_name
+                            t.name AS tech_name, i.technician_id
                      FROM interventions i
                      LEFT JOIN clients c ON c.id = i.client_id
                      LEFT JOIN technicians t ON t.id = i.technician_id
@@ -367,6 +372,7 @@ try {
                     'status'    => $r['status'] ?? '',
                     'category'  => $r['category'] ?? '',
                     'tech_name' => $r['tech_name'] ?? '',
+                    'tech_id'   => (int)($r['technician_id'] ?? 0),
                     'urgency'   => (bool)$r['urgency'],
                 ];
             }
