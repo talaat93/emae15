@@ -6,13 +6,15 @@ declare(strict_types=1);
  *
  * Le technicien envoie la photo ou le PDF depuis son application (tech/depenses.php) ; le bureau
  * vérifie, demande une correction, refuse ou valide (dispatcher/depenses.php). Une fois validée :
- *   - achat carte   → « Rangée » quand la facture est ajoutée sur la dépense dans Qonto ;
+ *   - achat carte   → « Rangée » quand la facture est ajoutée sur la dépense dans Qonto (à la main,
+ *     ou toute seule avec contrôle de la TVA : includes/expenses_qonto.php) ;
  *   - note de frais → « Remboursée » quand le virement est fait.
- * Rien n'est payé ni envoyé à Qonto d'ici : ce sont des repères posés à la main par le bureau.
+ * Rien n'est payé d'ici : « Remboursée » est un repère posé à la main par le bureau.
  *
  * Fichiers : storage/uploads/depenses/, fermé au web (.htaccess), servis par PHP après connexion.
  */
 
+const EXP_BEFORE_QONTO = ['', 'attente', 'choisir', 'deja'];
 const EXP_MAX_FILES = 5;
 const EXP_MAX_BYTES = 10 * 1024 * 1024;
 
@@ -34,14 +36,24 @@ function exp_table(): void
             intervention_id INT NULL,
             note VARCHAR(500) NULL,
             files TEXT NOT NULL,
+            vat_json VARCHAR(120) NOT NULL DEFAULT '{}',
             status VARCHAR(20) NOT NULL DEFAULT 'a_verifier',
             office_note VARCHAR(500) NULL,
             decided_by VARCHAR(120) NULL,
             decided_at DATETIME NULL,
             settled_at DATETIME NULL,
+            qonto_state VARCHAR(12) NOT NULL DEFAULT '',
+            qonto_tx VARCHAR(60) NULL,
+            qonto_label VARCHAR(120) NULL,
+            qonto_vat DECIMAL(10,2) NULL,
+            qonto_msg VARCHAR(500) NULL,
+            qonto_candidates TEXT NULL,
+            qonto_files TEXT NULL,
+            qonto_sent_at DATETIME NULL,
+            qonto_checked_at DATETIME NULL,
             client_token VARCHAR(40) NOT NULL,
             created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            UNIQUE KEY uq_token (technician_id, client_token),
+            UNIQUE KEY uq_token (technician_id, client_token), UNIQUE KEY uq_qonto (qonto_tx), INDEX idx_qonto (qonto_state),
             INDEX idx_status (status, kind), INDEX idx_tech (technician_id, expense_date)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     } catch (Throwable $e) { error_log('[EMAE dépenses] table : '.$e->getMessage()); }
@@ -84,10 +96,16 @@ function exp_next(string $status, string $kind): array
     };
 }
 
-/** Le technicien peut corriger ou retirer tant que le bureau n'a pas validé. */
-function exp_tech_editable(string $status): bool
+/** Le technicien corrige tant que le bureau n'a pas validé et que le ticket n'est pas parti dans Qonto (sauf si on le lui demande). */
+function exp_tech_editable(array $row): bool
 {
-    return in_array($status, ['a_verifier', 'a_corriger'], true);
+    return $row['status'] === 'a_corriger' || ($row['status'] === 'a_verifier' && in_array($row['qonto_state'], EXP_BEFORE_QONTO, true));
+}
+
+/** Il ne retire plus une dépense dont le ticket est déjà dans Qonto. */
+function exp_tech_removable(array $row): bool
+{
+    return exp_tech_editable($row) && (string)$row['qonto_tx'] === '';
 }
 
 /** « 1 234,50 € » → 1234.5 ; null si ce n'est pas un montant. */
@@ -116,8 +134,10 @@ function exp_clean(array $in, string $today): array
     if ($merchant === '') return [[], 'Indiquez le magasin.'];
     $cat = $one('category', 30);
     if (!isset(exp_categories()[$cat])) return [[], 'Choisissez le type de dépense.'];
+    [$vat, $err] = exp_vat_clean($in, $amount);
+    if ($err !== '') return [[], $err];
     return [['kind' => $kind, 'expense_date' => $date, 'amount_ttc' => $amount, 'merchant' => $merchant, 'category' => $cat,
-             'intervention_id' => (int)$one('intervention_id', 12) ?: null, 'note' => $one('note', 500) ?: null], ''];
+             'intervention_id' => (int)$one('intervention_id', 12) ?: null, 'note' => $one('note', 500) ?: null, 'vat_json' => json_encode((object)$vat)], ''];
 }
 
 /** Interventions récentes du technicien (principal ou renfort), pour rattacher un achat. */
@@ -260,8 +280,8 @@ function exp_create(array $tech, array $post, string $today): string
     if ($err !== '') return $err;
     if (!$files) return 'Ajoutez la photo du ticket ou le PDF de la facture.';
     try {
-        db_execute('INSERT INTO tech_expenses (technician_id, technician_name, kind, expense_date, amount_ttc, merchant, category, intervention_id, note, files, client_token) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-            [$techId, (string)$tech['name'], $d['kind'], $d['expense_date'], $d['amount_ttc'], $d['merchant'], $d['category'], $d['intervention_id'], $d['note'], json_encode($files), $token]);
+        db_execute('INSERT INTO tech_expenses (technician_id, technician_name, kind, expense_date, amount_ttc, merchant, category, intervention_id, note, files, client_token, vat_json, qonto_state) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
+            [$techId, (string)$tech['name'], $d['kind'], $d['expense_date'], $d['amount_ttc'], $d['merchant'], $d['category'], $d['intervention_id'], $d['note'], json_encode($files), $token, $d['vat_json'], $d['kind'] === 'cb' ? 'attente' : '']);
     } catch (Throwable $e) {
         exp_delete_files($files);
         // Deux envois identiques arrivés en même temps : le premier a gagné, tout va bien.
@@ -277,19 +297,22 @@ function exp_create(array $tech, array $post, string $today): string
 function exp_update(array $tech, int $id, array $post, string $today): string
 {
     $row = exp_get($id, (int)$tech['id']);
-    if (!$row || !exp_tech_editable((string)$row['status'])) return 'Cette dépense ne peut plus être modifiée.';
+    if (!$row || !exp_tech_editable($row)) return 'Cette dépense ne peut plus être modifiée.';
+    $inQonto = (string)$row['qonto_tx'] !== '';
+    if ($inQonto) $post = ['kind' => 'cb', 'amount' => number_format((float)$row['amount_ttc'], 2, '.', ''), 'date' => $row['expense_date']] + $post;   // relié à un paiement : son montant ne change plus
     [$d, $err] = exp_clean($post, $today);
     if ($err !== '') return $err;
     if ($d['intervention_id'] && !exp_iv_allowed($d['intervention_id'], (int)$tech['id'])) $d['intervention_id'] = null;
     [$new, $err] = exp_store_uploads('files', (int)$tech['id']);
     if ($err !== '') return $err;
     $old = exp_files($row);
-    $n = exp_run("UPDATE tech_expenses SET kind = ?, expense_date = ?, amount_ttc = ?, merchant = ?, category = ?, intervention_id = ?, note = ?, files = ?, status = 'a_verifier', office_note = NULL
-        WHERE id = ? AND technician_id = ? AND status IN ('a_verifier', 'a_corriger')",
-        [$d['kind'], $d['expense_date'], $d['amount_ttc'], $d['merchant'], $d['category'], $d['intervention_id'], $d['note'], json_encode($new ?: $old), $id, (int)$tech['id']]);
+    $n = exp_run("UPDATE tech_expenses SET kind = ?, expense_date = ?, amount_ttc = ?, merchant = ?, category = ?, intervention_id = ?, note = ?, files = ?, vat_json = ?, status = 'a_verifier', office_note = NULL, qonto_state = ?, qonto_msg = NULL, qonto_candidates = NULL, qonto_checked_at = NULL
+        WHERE id = ? AND technician_id = ? AND status = ? AND qonto_state = ?",
+        [$d['kind'], $d['expense_date'], $d['amount_ttc'], $d['merchant'], $d['category'], $d['intervention_id'], $d['note'], json_encode($new ?: $old), $d['vat_json'],
+         $d['kind'] !== 'cb' ? '' : ($inQonto && !$new && $row['qonto_sent_at'] ? 'envoye' : 'attente'), $id, (int)$tech['id'], $row['status'], $row['qonto_state']]);
     // Rien changé : soit la saisie est identique, soit le bureau vient de décider.
     $now = $n ? null : exp_get($id, (int)$tech['id']);
-    if ($now && !exp_tech_editable((string)$now['status'])) { exp_delete_files($new); return 'Le bureau vient de traiter cette dépense : elle ne peut plus être modifiée.'; }
+    if ($now && ($now['status'] !== $row['status'] || $now['qonto_state'] !== $row['qonto_state'])) { exp_delete_files($new); return 'Le bureau vient de traiter cette dépense : elle ne peut plus être modifiée.'; }
     if ($new) exp_delete_files($old);
     if ($row['status'] === 'a_corriger') exp_notify_office($id, (string)$tech['name'], $d, true);
     return '';
@@ -298,7 +321,7 @@ function exp_update(array $tech, int $id, array $post, string $today): string
 function exp_remove(int $techId, int $id): bool
 {
     $row = exp_get($id, $techId);
-    if (!$row || exp_run("DELETE FROM tech_expenses WHERE id = ? AND technician_id = ? AND status IN ('a_verifier', 'a_corriger')", [$id, $techId]) !== 1) return false;
+    if (!$row || !exp_tech_removable($row) || exp_run('DELETE FROM tech_expenses WHERE id = ? AND technician_id = ? AND status = ? AND qonto_tx IS NULL', [$id, $techId, $row['status']]) !== 1) return false;
     exp_delete_files(exp_files($row));
     return true;
 }
@@ -347,13 +370,21 @@ function exp_decide(int $id, string $to, string $note, string $by): string
     return '';
 }
 
+/** À vérifier : ce qui suit son cours tout seul dans Qonto n'y est pas. */
+function exp_verify_sql(): string
+{
+    return "status = 'a_verifier' AND qonto_state NOT IN ('envoi', 'envoye'".(exp_qonto_auto() ? ", 'attente'" : '').')';
+}
+
 /** Vues de la page du bureau : clé => [libellé, condition SQL]. */
 function exp_views(): array
 {
     return [
-        'verifier'   => ['À vérifier', "status = 'a_verifier'"],
+        'verifier'   => ['À vérifier', exp_verify_sql()],
+        'qonto'      => ['Qonto à regarder', "status IN ('a_verifier', 'valide') AND qonto_state IN ('".implode("', '", EXP_QONTO_ATTENTION)."')"],
+        'encours'    => ['En cours', "status IN ('a_verifier', 'valide') AND qonto_state IN ('envoi', 'envoye')".(exp_qonto_auto() ? " OR (status = 'a_verifier' AND qonto_state = 'attente')" : '')],
         'rembourser' => ['À rembourser', "status = 'valide' AND kind = 'frais'"],
-        'ranger'     => ['À mettre dans Qonto', "status = 'valide' AND kind = 'cb'"],
+        'ranger'     => ['À mettre dans Qonto', "status = 'valide' AND kind = 'cb' AND qonto_state IN ('', 'attente')"],
         'corriger'   => ['Chez le technicien', "status = 'a_corriger'"],
         'toutes'     => ['Toutes', '1 = 1'],
     ];
@@ -383,6 +414,6 @@ function exp_csv_cell(string $s): string
 function exp_pending_count(): int
 {
     exp_table();
-    try { return (int)(db_fetch("SELECT COUNT(*) AS n FROM tech_expenses WHERE status = 'a_verifier'")['n'] ?? 0); }
+    try { return (int)(db_fetch("SELECT COUNT(*) AS n FROM tech_expenses WHERE ".exp_verify_sql())['n'] ?? 0); }
     catch (Throwable $e) { return 0; }
 }

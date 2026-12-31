@@ -12,6 +12,7 @@ $tabs = [
     'pennylane'     => 'Pennylane',
     'yousign'       => 'Yousign',
 ];
+if (dispatcher_can_finance($disp)) $tabs['qonto'] = 'Qonto';   // la banque : comptes avec accès aux finances seulement
 $tab = array_key_exists($_GET['tab'] ?? '', $tabs) ? (string)$_GET['tab'] : 'notifications';
 
 $labels = [
@@ -103,6 +104,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             set_integration_setting('adresse_test', $test);
             admin_log_safe('réglages', 'Pennylane mis à jour', (int)$disp['id'], (string)$disp['name']);
             flash('success', 'Réglages Pennylane enregistrés.');
+        }
+    } elseif ($tab === 'qonto') {
+        if ($action === 'test') {
+            $t = qonto_test_connection();
+            flash($t['ok'] ? 'success' : 'error', $t['message']);
+        } else {
+            $k = trim((string)($_POST['qonto_api_key'] ?? ''));
+            if ($k !== '' && !preg_match('/^[^\s:]+:[^\s:]+$/', $k)) {
+                flash('error', 'La clé doit être écrite « identifiant:clé secrète », sans espace. Rien n\'a été enregistré.');
+                redirect_to($back);
+            }
+            settings_save_secret('qonto_api_key');
+            set_integration_setting('qonto_depenses_auto', !empty($_POST['qonto_depenses_auto']) ? '1' : '0');
+            admin_log_safe('réglages', 'Qonto mis à jour', (int)$disp['id'], (string)$disp['name']);
+            flash('success', 'Réglages Qonto enregistrés.');
         }
     } elseif ($tab === 'yousign') {
         if ($action === 'test' && function_exists('yousign_test_connection')) {
@@ -304,6 +320,36 @@ function settings_secret_field(string $name, string $label, string $placeholder,
           <li>il propose les lignes de facture, recalculées ensuite à partir de la grille tarifaire.</li>
         </ul>
         <p>Aucune facture ne part sans votre validation. Sans clé, tout fonctionne en <b>mode simulation</b> (réponses d'exemple) ou avec un questionnaire classique.</p>
+      </div>
+    </div>
+  </div>
+
+<?php elseif ($tab === 'qonto'): ?>
+  <div class="d-grid-2" style="align-items:start;">
+    <form method="post" class="d-card">
+      <?= csrf_field() ?>
+      <div class="d-card-head"><div class="d-card-title">Qonto</div></div>
+      <div class="d-card-body">
+        <?= str_replace(' : mode SIMULATION', '', settings_secret_field('qonto_api_key', 'Clé Qonto', 'identifiant:clé secrète', 'Dans Qonto, partie Intégrations, clé API : copiez l\'identifiant et la clé secrète, séparés par deux-points.')) ?>
+        <label style="display:flex;gap:.5rem;align-items:flex-start;margin-bottom:1rem;cursor:pointer;">
+          <input type="checkbox" name="qonto_depenses_auto" value="1" <?= integration_setting('qonto_depenses_auto', '0') === '1' ? 'checked' : '' ?> style="width:auto;margin-top:.2rem;">
+          <span><b>Envoyer les tickets carte tout seuls</b><br><span style="font-size:.82rem;color:var(--d-t2);">Décoché : le bouton « Envoyer dans Qonto » de chaque dépense fait l'envoi un par un, pour essayer.</span></span>
+        </label>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+          <button type="submit" class="d-btn d-btn--primary">Enregistrer</button>
+          <button type="submit" name="action" value="test" class="d-btn">Tester la connexion</button>
+        </div>
+      </div>
+    </form>
+    <div class="d-card">
+      <div class="d-card-head"><div class="d-card-title">Ce que fait le site dans Qonto</div></div>
+      <div class="d-card-body" style="font-size:.88rem;line-height:1.6;">
+        <ul style="margin:0 0 .5rem 1.1rem;">
+          <li>Il cherche le paiement carte du même montant, à une date proche.</li>
+          <li>S'il n'y en a qu'un sans justificatif, il y ajoute le ticket du technicien.</li>
+          <li>Il compare la TVA lue par Qonto avec celle du technicien.</li>
+        </ul>
+        <p>Au moindre doute, il n'ajoute rien et la dépense attend dans <a href="<?= e(url_for('dispatcher/depenses.php?vue=qonto')) ?>">Qonto à regarder</a>. Il ne fait <b>aucun virement</b> et ne supprime rien.</p>
       </div>
     </div>
   </div>

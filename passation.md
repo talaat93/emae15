@@ -1132,9 +1132,22 @@ rapport est vide. Une facture validée ne change jamais.
   ou son argent (à rembourser), photo ou PDF, montant, date, magasin, type, client facultatif. Il corrige ou supprime
   tant que le bureau n'a pas validé. Sans réseau, l'envoi est gardé puis part tout seul ; `client_token` évite les doublons.
 - **Bureau** : `dispatcher/depenses.php`. Valider, demander une correction ou refuser (message obligatoire), puis
-  « Remboursée » ou « Ajoutée dans Qonto ». Ces deux derniers sont des **repères posés à la main** : rien n'est payé ni
-  envoyé à Qonto. Totaux par technicien, filtre par mois, alerte de doublon, export pour Excel. Ouvert à tout le bureau.
+  « Remboursée » ou « Ajoutée dans Qonto », repères posés à la main (le second se pose seul avec la clé Qonto, voir plus
+  bas). Rien n'est jamais payé d'ici. Totaux par technicien, filtre par mois, alerte de doublon, export pour Excel. Ouvert à tout le bureau.
 - Alertes : `depense` au bureau à chaque envoi ; push au technicien si correction, refus ou remboursement.
 - Règles dans `includes/expenses.php`, table `tech_expenses` créée à la première utilisation. Fichiers dans
   `storage/uploads/depenses/`, fermé au web, servis après connexion ; un technicien ne voit que les siens.
 - Protégé par `tests/test_depenses.php`.
+
+### Tickets carte ajoutés dans Qonto et contrôle de la TVA (`includes/expenses_qonto.php`)
+
+- **Réglages → Qonto** (comptes avec accès aux finances) : clé `qonto_api_key` (« identifiant:clé secrète ») et case
+  `qonto_depenses_auto`, éteinte par défaut. Case éteinte : bouton « Envoyer dans Qonto » dépense par dépense.
+- Tâche `exp_qonto_run` dans `includes/automations.php`. Paiement cherché : débit carte terminé, montant exact, de la veille
+  à 4 jours après, sans justificatif. Un seul → ticket ajouté. Plusieurs → même jour et même magasin, sinon le bureau choisit.
+  Aucun au bout de 10 jours → « Qonto à regarder ».
+- **TVA** : le technicien recopie les montants 20 / 10 / 5,5 % du ticket. Qonto lit le ticket de son côté ; à 2 centimes près
+  la dépense est rangée, sinon alerte (écart après 1 h, TVA absente après 24 h, recontrôle pendant 30 jours).
+  L'API ne permet pas d'écrire la TVA et ne dit pas si elle a été confirmée à la main dans Qonto.
+- Seule écriture dans Qonto : l'ajout du justificatif. Ni virement, ni suppression.
+- Essai local : `qonto_api_url` dans `config.local.php` pour pointer vers un faux serveur.

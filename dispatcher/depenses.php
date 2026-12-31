@@ -3,7 +3,8 @@ declare(strict_types=1);
 /**
  * Dépenses des techniciens (includes/expenses.php) : factures des achats à la carte de la société
  * et notes de frais. Vérifier, demander une correction, puis noter « remboursée » ou « ajoutée
- * dans Qonto ». Cette page ne paie rien et n'envoie rien à la banque.
+ * dans Qonto ». Avec une clé Qonto (Réglages), les tickets carte y sont ajoutés et leur TVA contrôlée
+ * (includes/expenses_qonto.php). Cette page ne paie jamais rien.
  */
 if (isset($_GET['fichier'])) {
     require_once __DIR__.'/../includes/bootstrap.php';
@@ -25,6 +26,12 @@ $link = static fn(array $over = []): string => 'dispatcher/depenses.php?'.http_b
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $id = (int)($_POST['id'] ?? 0);
+    if (isset($_POST['qonto'])) {
+        $err = exp_qonto_action($id, (string)$_POST['qonto'], (string)($_POST['tx'] ?? ''), (string)$disp['name']);
+        $msg = $_POST['qonto'] === 'check' ? 'La TVA est la même dans Qonto.' : 'Ticket ajouté dans Qonto. La TVA sera contrôlée dès que Qonto l\'aura lue.';
+        flash($err === '' ? 'success' : 'error', $err === '' ? $msg : $err);
+        redirect_to($link());
+    }
     $err = exp_decide($id, (string)($_POST['to'] ?? ''), (string)($_POST['office_note'] ?? ''), (string)$disp['name']);
     flash($err === '' ? 'success' : 'error', $err === '' ? 'Dépense mise à jour.' : $err);
     redirect_to($link());
@@ -34,8 +41,8 @@ $filter = ''; $p = [];
 if ($techId) { $filter .= ' AND technician_id = ?'; $p[] = $techId; }
 if ($month !== '') { $filter .= ' AND expense_date BETWEEN ? AND ?'; $p[] = $month.'-01'; $p[] = date('Y-m-t', strtotime($month.'-01')); }
 $counts = [];
-foreach ($views as $k => [, $cond]) $counts[$k] = db_fetch("SELECT COUNT(*) AS n, COALESCE(SUM(amount_ttc), 0) AS s FROM tech_expenses WHERE $cond$filter", $p);
-$sql = "SELECT * FROM tech_expenses WHERE {$views[$view][1]}$filter ORDER BY expense_date DESC, id DESC";
+foreach ($views as $k => [, $cond]) $counts[$k] = db_fetch("SELECT COUNT(*) AS n, COALESCE(SUM(amount_ttc), 0) AS s FROM tech_expenses WHERE ($cond)$filter", $p);
+$sql = "SELECT * FROM tech_expenses WHERE ({$views[$view][1]})$filter ORDER BY expense_date DESC, id DESC";
 
 if (isset($_GET['export'])) {
     while (ob_get_level() > 0) ob_end_clean();
@@ -43,10 +50,11 @@ if (isset($_GET['export'])) {
     header('Content-Disposition: attachment; filename="depenses-techniciens'.($month !== '' ? '-'.$month : '').'.csv"');
     $out = fopen('php://output', 'wb');
     fwrite($out, "\xEF\xBB\xBF");
-    fputcsv($out, ['Date', 'Technicien', 'Payé avec', 'Magasin', 'Type', 'Montant TTC', 'État', 'Note', 'Réglée le'], ';', '"', '');
+    fputcsv($out, ['Date', 'Technicien', 'Payé avec', 'Magasin', 'Type', 'Montant TTC', 'TVA 20 %', 'TVA 10 %', 'TVA 5,5 %', 'TVA lue par Qonto', 'État', 'Note', 'Réglée le'], ';', '"', '');
     foreach (db_fetch_all($sql, $p) as $r) fputcsv($out, array_map('exp_csv_cell', [
         date('d/m/Y', strtotime((string)$r['expense_date'])), $r['technician_name'], exp_kinds()[$r['kind']], $r['merchant'], exp_categories()[$r['category']] ?? '',
-        number_format((float)$r['amount_ttc'], 2, ',', ''), exp_status($r['status'], $r['kind'])[0], (string)$r['note'], $r['settled_at'] ? date('d/m/Y', strtotime((string)$r['settled_at'])) : '']), ';', '"', '');
+        number_format((float)$r['amount_ttc'], 2, ',', ''), ...array_map(static fn($t) => number_format(exp_vat($r)[$t] ?? 0, 2, ',', ''), exp_vat_rates()),
+        $r['qonto_vat'] === null ? '' : number_format((float)$r['qonto_vat'], 2, ',', ''), exp_status($r['status'], $r['kind'])[0], (string)$r['note'], $r['settled_at'] ? date('d/m/Y', strtotime((string)$r['settled_at'])) : '']), ';', '"', '');
     exit;
 }
 
@@ -58,6 +66,7 @@ $ivs = [];
 if ($ivIds = array_values(array_unique(array_filter(array_map(static fn($r) => (int)$r['intervention_id'], $rows))))) {
     foreach (db_fetch_all('SELECT i.id, i.scheduled_date, c.lastname, c.city FROM interventions i LEFT JOIN clients c ON c.id = i.client_id WHERE i.id IN ('.implode(',', $ivIds).')') as $iv) $ivs[(int)$iv['id']] = $iv;
 }
+$qontoOn = qonto_configured();
 $byTech = [];
 if ($view === 'rembourser') foreach ($rows as $r) $byTech[$r['technician_name']] = ($byTech[$r['technician_name']] ?? 0) + (float)$r['amount_ttc'];
 $euro = static fn(mixed $n): string => number_format((float)$n, 2, ',', ' ').' €';
@@ -98,9 +107,19 @@ $moisNoms = ['', 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet
         <div class="dx-l1"><b><?= e($r['merchant']) ?></b><b><?= e($euro($r['amount_ttc'])) ?></b></div>
         <div class="dx-l2"><?= e($r['technician_name'].' · '.date('d/m/Y', strtotime((string)$r['expense_date'])).' · '.(exp_categories()[$r['category']] ?? '')) ?></div>
         <div class="dx-tags"><span class="dx-k <?= e($r['kind']) ?>"><?= e(exp_kinds()[$r['kind']]) ?></span><span class="dx-s" style="--c:<?= e($sc) ?>"><?= e($sl) ?></span><?php if (isset($doubles[$id])): ?><span class="dx-dbl">Doublon possible</span><?php endif; ?></div>
+        <div class="dx-vat"><?= e(exp_vat_label(exp_vat($r))) ?></div>
+        <?php if ($q = exp_qonto_label($r)): ?><div class="dx-q" style="--c:<?= e($q[1]) ?>"><?= e($q[0]) ?><?php if ($r['qonto_label']): ?> <span>(<?= e($r['qonto_label']) ?>)</span><?php endif; ?></div><?php endif; ?>
         <?php if ($iv = $ivs[(int)$r['intervention_id']] ?? null): ?><a class="dx-iv" href="<?= e(url_for('dispatcher/intervention_view.php?id='.(int)$iv['id'])) ?>">Pour : <?= e(exp_iv_label($iv)) ?></a><?php endif; ?>
         <?php if ($r['note']): ?><p><?= e((string)$r['note']) ?></p><?php endif; ?>
         <?php if ($r['office_note']): ?><p class="dx-on">Votre message : <?= e((string)$r['office_note']) ?></p><?php endif; ?>
+        <?php if ($r['kind'] === 'cb' && $qontoOn && in_array($r['status'], ['a_verifier', 'valide'], true)):
+          $sendable = in_array($r['qonto_state'], ['', 'attente', 'choisir', 'deja', 'erreur'], true); $cands = json_decode((string)$r['qonto_candidates'], true) ?: []; ?>
+        <form method="post" action="<?= e(url_for($link())) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>">
+          <?php if ($cands): ?><select class="d-select" name="tx" aria-label="Paiement Qonto"><?php foreach ($cands as $c): ?><option value="<?= e($c['id']) ?>"><?= e(date('d/m', strtotime($c['date'])).' · '.$c['label']) ?></option><?php endforeach; ?></select><?php endif; ?>
+          <div class="dx-act"><?php if ($cands): ?><button class="d-btn d-btn--sm d-btn--primary" name="qonto" value="pick">Ajouter à ce paiement</button><?php endif; ?>
+          <?php if ($sendable): ?><button class="d-btn d-btn--sm" name="qonto" value="send"><?= $r['qonto_state'] === 'choisir' || $r['qonto_state'] === 'erreur' ? 'Chercher à nouveau' : 'Envoyer dans Qonto' ?></button><?php elseif ($r['qonto_sent_at']): ?><button class="d-btn d-btn--sm" name="qonto" value="check">Recontrôler la TVA</button><?php endif; ?></div>
+        </form>
+        <?php endif; ?>
         <?php if ($next): ?>
         <form method="post" action="<?= e(url_for($link())) ?>">
           <?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>">
@@ -133,6 +152,7 @@ $moisNoms = ['', 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet
 .dx-tags { display:flex; flex-wrap:wrap; gap:.35rem; margin-bottom:.5rem; } .dx-tags span { font-size:.76rem; font-weight:600; padding:.18rem .55rem; border-radius:99px; background:var(--d-card-2); color:var(--d-t1); }
 .dx-tags .frais { background:#ede9fe; color:#5b21b6; } .dx-tags .cb { background:#e0f2fe; color:#075985; } .dx-tags .dx-dbl { background:#fee2e2; color:#991b1b; }
 .dx-s::before { content:''; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--c); margin-right:.35rem; }
+.dx-vat { font-size:.86rem; color:var(--d-t1); margin-bottom:.35rem; } .dx-q { font-size:.86rem; font-weight:600; color:var(--d-t1); margin-bottom:.35rem; } .dx-q::before { content:''; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--c); margin-right:.4rem; } .dx-q span { font-weight:400; color:var(--d-t2); }
 .dx-iv { font-size:.85rem; color:#0066cc; } .dx-b p { margin:.35rem 0; font-size:.88rem; color:var(--d-t1); overflow-wrap:anywhere; } .dx-b p.dx-on { color:var(--d-t2); }
 .dx-b form { margin-top:.6rem; display:flex; flex-direction:column; gap:.5rem; } .dx-act { display:flex; flex-wrap:wrap; gap:.4rem; }
 @media (max-width:640px) { .dx-act .d-btn { display:inline-flex; align-items:center; min-height:40px; } .dx-total { margin-left:0; width:100%; } .dx-filter select { flex:1 1 40%; } }
