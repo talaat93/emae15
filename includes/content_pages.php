@@ -223,10 +223,10 @@ function estimation_trades(): array
 function booking_page_defaults(): array
 {
     return [
-        'rdv_h1'   => 'Prendre rendez-vous en ligne',
-        'rdv_lead' => 'Choisissez le jour et la demi-journée qui vous conviennent. Nous vous rappelons pour confirmer l\'heure exacte.',
+        'rdv_h1'   => 'Réservez au moment qui vous convient.',
+        'rdv_lead' => 'Prenez rendez-vous pour un entretien, un devis ou de petits travaux. Nous vous rappelons pour confirmer l\'heure.',
         'rdv_reasons' => "Entretien de chaudière\nEntretien de pompe à chaleur ou de climatisation\nVisite pour un devis\nPetits travaux\nAutre",
-        'rdv_urgent'  => 'Pour une panne urgente, n\'attendez pas un rendez-vous : appelez-nous directement.',
+        'rdv_urgent'  => 'Une panne urgente ? N\'attendez pas un rendez-vous, appelez-nous.',
         'rdv_meta_title' => 'Prendre rendez-vous en ligne | '.company_name(),
         'rdv_meta_desc'  => 'Réservez en ligne un créneau pour un entretien, une visite de devis ou des petits travaux. Confirmation rapide par téléphone.',
     ];

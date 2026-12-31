@@ -88,6 +88,20 @@ check('aucun dimanche proposé', count(array_filter($days, fn($d) => date('N', s
 check('jour en toutes lettres', booking_day_label('2026-11-12'), 'jeudi 12 novembre');
 check('créneau inventé refusé', booking_validate($days[0], 'minuit'), null);
 check('date hors liste refusée', booking_validate('2020-01-01', 'matin-8h-12h'), null);
+check('heures lues dans le libellé', [booking_slot_range('Matin (8h – 12h)'), booking_slot_range('13h30 - 17h'), booking_slot_range('Matin'), booking_slot_range('Sur demande')], [[480, 720], [810, 1020], [0, 780], null]);
+check('par défaut, tous les créneaux du jour', count(booking_day_slots('2026-11-09')), 2);
+set('booking_per_day', '1');
+check('un seul créneau ouvert par jour', count(booking_day_slots('2026-11-09')), 1);
+check('le créneau ouvert change le lendemain', array_keys(booking_day_slots('2026-11-09')) !== array_keys(booking_day_slots('2026-11-10')), true);
+$demain = booking_days()[0]; $ouvert = array_key_first(booking_day_slots($demain)); $ferme = array_values(array_diff(array_keys(booking_slots()), [$ouvert]))[0];
+check('créneau ouvert accepté', booking_validate($demain, $ouvert) !== null, true);
+check('créneau non ouvert refusé à l\'envoi', booking_validate($demain, $ferme), null);
+set('booking_per_day', '0');
+$iv = fn(?string $h, int $min) => ['scheduled_date' => '2026-11-09', 'scheduled_time' => $h, 'duration_estimate' => $min];
+check('planning : une vraie intervention occupe sa demi-journée', booking_add_planning([], [$iv('09:00:00', 60)]), ['2026-11-09|matin-8h-12h' => 1]);
+check('planning : une longue intervention occupe la journée', count(booking_add_planning([], [$iv('09:00:00', 420)])), 2);
+check('planning : s\'ajoute aux demandes en ligne', booking_add_planning(['2026-11-09|matin-8h-12h' => 1], [$iv('10:00:00', 60)]), ['2026-11-09|matin-8h-12h' => 2]);
+check('planning : rien de prévu, ou sans heure = rien d\'occupé', booking_add_planning([], [$iv(null, 60)]), []);
 
 echo "\n7. Pages panne\n";
 foreach (array_keys(panne_defaults()) as $slug) {

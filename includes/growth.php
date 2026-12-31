@@ -88,6 +88,8 @@ function growth_defaults(): array
         'booking_capacity'   => '2',
         'booking_days_ahead' => '14',
         'booking_weekdays'   => '1,2,3,4,5,6',
+        'booking_per_day'    => '0',   // créneaux ouverts par jour (0 = tous)
+        'booking_planning'   => '1',   // les interventions du planning occupent aussi les créneaux
     ];
 }
 
@@ -509,25 +511,89 @@ function booking_days(?DateTimeImmutable $today = null): array
 
 function booking_capacity(): int { return max(1, (int)growth_get('booking_capacity')); }
 
-/** Demandes déjà reçues par créneau : ['2026-11-12|matin' => 2, …]. */
+/** Heures d'un créneau en minutes, lues dans son libellé : « Matin (8h – 12h) » => [480, 720]. Null si illisible. */
+function booking_slot_range(string $label): ?array
+{
+    if (preg_match_all('/(\d{1,2})\s*(?:h|:)\s*(\d{2})?/iu', $label, $m, PREG_SET_ORDER) >= 2) {
+        $min = static fn(array $x): int => (int)$x[1] * 60 + (int)($x[2] ?? 0);
+        [$a, $b] = [$min($m[0]), $min($m[1])];
+        if ($a < $b && $b <= 1440) return [$a, $b];
+    }
+    $l = text_ascii_lower($label);
+    if (str_contains($l, 'matin')) return [0, 780];
+    if (str_contains($l, 'apres')) return [780, 1440];
+    return null;
+}
+
+/**
+ * Créneaux ouverts à la réservation pour un jour (réglage « Créneaux ouverts par jour »).
+ * Les créneaux retenus tournent d'un jour à l'autre. Un créneau non retenu n'est pas
+ * montré : on n'écrit « complet » que pour un créneau réellement rempli.
+ */
+function booking_day_slots(string $ymd): array
+{
+    $all = booking_slots();
+    $n   = (int)growth_get('booking_per_day');
+    if ($n <= 0 || $n >= count($all)) return $all;
+    $keys  = array_keys($all);
+    $start = (int)(new DateTimeImmutable('1970-01-01', new DateTimeZone('UTC')))->diff(new DateTimeImmutable($ymd, new DateTimeZone('UTC')))->days;
+    $keep  = [];
+    for ($i = 0; $i < $n; $i++) $keep[] = $keys[($start + $i) % count($keys)];
+    return array_filter($all, static fn(string $k): bool => in_array($k, $keep, true), ARRAY_FILTER_USE_KEY);
+}
+
+/** Ajoute à $out les interventions du planning (lignes scheduled_date, scheduled_time, duration_estimate). */
+function booking_add_planning(array $out, array $rows): array
+{
+    foreach ($rows as $r) {
+        if (empty($r['scheduled_time'])) continue;
+        $from = (int)substr((string)$r['scheduled_time'], 0, 2) * 60 + (int)substr((string)$r['scheduled_time'], 3, 2);
+        $to   = $from + max(15, (int)($r['duration_estimate'] ?? 60));
+        foreach (booking_slots() as $k => $label) {
+            $s = booking_slot_range($label);
+            if ($s === null || $from >= $s[1] || $to <= $s[0]) continue;
+            $id = (string)$r['scheduled_date'].'|'.$k;
+            $out[$id] = ($out[$id] ?? 0) + 1;
+        }
+    }
+    return $out;
+}
+
+/**
+ * Rendez-vous réels par créneau : ['2026-11-12|matin' => 2, …]. Demandes reçues en ligne
+ * (hors annulées et robots) et, si le réglage est actif, interventions du planning. Une
+ * demande déjà transformée en intervention datée n'est comptée qu'une fois, au planning.
+ */
 function booking_taken(array $days): array
 {
     if ($days === []) return [];
-    try {
-        $rows = db_fetch_all("SELECT preferred_date, preferred_slot, COUNT(*) AS n FROM quotes
-                              WHERE request_type = 'rdv' AND status <> 'annulé' AND preferred_date BETWEEN ? AND ?
-                              GROUP BY preferred_date, preferred_slot", [min($days), max($days)]);
-    } catch (Throwable $e) { return []; }
+    $span = [min($days), max($days)];
+    $web  = "SELECT preferred_date, preferred_slot, COUNT(*) AS n FROM quotes
+             WHERE request_type = 'rdv' AND status NOT IN ('annulé', 'spam') AND preferred_date BETWEEN ? AND ?";
+    $tail = ' GROUP BY preferred_date, preferred_slot';
+    $rows = null; $plan = [];
+    if (growth_on('booking_planning')) {
+        try {
+            $plan = db_fetch_all("SELECT scheduled_date, scheduled_time, duration_estimate FROM interventions
+                                  WHERE scheduled_date BETWEEN ? AND ? AND scheduled_time IS NOT NULL AND status <> 'annulé'", $span);
+            $rows = db_fetch_all($web.' AND NOT EXISTS (SELECT 1 FROM interventions i WHERE i.quote_id = quotes.id
+                                  AND i.scheduled_date IS NOT NULL AND i.scheduled_time IS NOT NULL)'.$tail, $span);
+        } catch (Throwable $e) { $rows = null; $plan = []; }
+    }
+    if ($rows === null) {
+        try { $rows = db_fetch_all($web.$tail, $span); } catch (Throwable $e) { return []; }
+    }
     $out = [];
     foreach ($rows as $r) $out[(string)$r['preferred_date'].'|'.(string)$r['preferred_slot']] = (int)$r['n'];
-    return $out;
+    return booking_add_planning($out, $plan);
 }
 
 /** Vérifie un créneau envoyé par le formulaire. Retour : libellé lisible, ou null s'il n'est pas valable. */
 function booking_validate(string $date, string $slot): ?string
 {
-    $slots = booking_slots();
-    if (!isset($slots[$slot]) || !in_array($date, booking_days(), true)) return null;
+    if (!in_array($date, booking_days(), true)) return null;
+    $slots = booking_day_slots($date);
+    if (!isset($slots[$slot])) return null;
     if ((booking_taken([$date])[$date.'|'.$slot] ?? 0) >= booking_capacity()) return null;
     return booking_day_label($date).' — '.$slots[$slot];
 }
