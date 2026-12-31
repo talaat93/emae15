@@ -204,51 +204,80 @@ function render_page_rdv(): void
     render_head(['title' => cp_text('rdv_meta_title', $d['rdv_meta_title']), 'description' => cp_text('rdv_meta_desc', $d['rdv_meta_desc']), 'canonical' => route_url('rendez-vous')]);
     render_header(route_url('rendez-vous'));
     if (!booking_enabled()) echo '<div class="tarif-draft"><div class="wrap">👁️ Aperçu réservé à l\'administrateur : la prise de rendez-vous est désactivée. <a href="'.e(url_for('admin/growth.php#rdv')).'">L\'activer</a></div></div>';
-    px_hero('Rendez-vous', cp_text('rdv_h1', $d['rdv_h1']), cp_text('rdv_lead', $d['rdv_lead']), false);
     $days  = booking_days();
-    $slots = booking_slots();
     $taken = booking_taken($days);
     $cap   = booking_capacity();
+    $jours = ['', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
+    // Arrivée par un bouton « Prendre RDV entretien » : le motif correspondant est déjà choisi.
+    $motif = (string)(rdv_prestations()[(string)($_GET['prestation'] ?? '')]['motif'] ?? '');
+    $pris  = false;
+    $jsV   = @filemtime(__DIR__.'/../assets/js/rdv.js') ?: time();
     ?>
-<section class="sec sec-navy"><div class="wrap px-narrow">
-  <div class="px-note">🚨 <?= e(cp_text('rdv_urgent', $d['rdv_urgent'])) ?> <a href="<?= e(company_phone_link()) ?>" style="color:var(--p);font-weight:700;"><?= e(company_phone()) ?></a></div>
-  <form class="qs-card" action="<?= e(route_url('rendez-vous')) ?>" method="post">
+<section class="rv"><div class="rv-wrap">
+  <header class="rv-hero">
+    <h1><?= e(cp_text('rdv_h1', $d['rdv_h1'])) ?></h1>
+    <p><?= e(cp_text('rdv_lead', $d['rdv_lead'])) ?></p>
+  </header>
+  <form class="rv-form" action="<?= e(route_url('rendez-vous')) ?>" method="post" data-rdv>
     <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
     <input type="hidden" name="form_type" value="quote">
     <input type="hidden" name="request_type" value="rdv">
     <input type="hidden" name="source" value="rendez-vous">
     <?= quote_time_field() ?><input type="text" name="website" value="" class="hp" tabindex="-1" autocomplete="off">
-    <h2 class="px-form-title">1. Choisissez un créneau</h2>
-    <div class="px-slots">
-      <?php foreach ($days as $day): ?>
-      <div class="px-day"><div class="px-day-h"><?= e(ucfirst(booking_day_label($day))) ?></div>
-        <?php foreach ($slots as $sk => $sl): $full = ($taken[$day.'|'.$sk] ?? 0) >= $cap; ?>
-        <label class="px-slot<?= $full ? ' is-full' : '' ?>"><input type="radio" name="booking" value="<?= e($day.'|'.$sk) ?>" required<?= $full ? ' disabled' : '' ?>><span><?= e($sl) ?><?= $full ? ' — complet' : '' ?></span></label>
+
+    <fieldset class="rv-step">
+      <legend>De quoi avez-vous besoin ?</legend>
+      <div class="rv-reasons">
+        <?php foreach (cp_lines('rdv_reasons', $d['rdv_reasons']) as $r):
+            $sel = !$pris && $motif !== '' && str_contains(text_ascii_lower($r), $motif); $pris = $pris || $sel;
+            // Prix de la page Tarifs, seulement si le motif correspond à une prestation connue.
+            $prix = '';
+            foreach (rdv_prestations() as $rp) if ($prix === '' && str_contains(text_ascii_lower($r), $rp['motif'])) $prix = tarif_price($rp['trade'], $rp['label']); ?>
+        <label class="rv-opt"><input type="radio" name="booking_reason" value="<?= e($r) ?>" required<?= $sel ? ' checked' : '' ?>><span class="rv-opt-in"><b><?= e($r) ?></b><?php if ($prix !== ''): ?><small><?= e($prix) ?>, déplacement en plus</small><?php endif; ?></span></label>
         <?php endforeach; ?>
       </div>
-      <?php endforeach; ?>
+    </fieldset>
+
+    <fieldset class="rv-step">
+      <legend>Quel jour vous arrange ?</legend>
+      <div class="rv-strip" data-rdv-strip hidden></div>
+      <div class="rv-days">
+        <?php foreach ($days as $day): $t = strtotime($day); ?>
+        <div class="rv-day" data-rdv-day data-w="<?= e($jours[(int)date('N', $t)]) ?>" data-d="<?= (int)date('j', $t) ?>">
+          <h3><?= e(ucfirst(booking_day_label($day))) ?></h3>
+          <div class="rv-slots">
+          <?php foreach (booking_day_slots($day) as $sk => $sl): $full = ($taken[$day.'|'.$sk] ?? 0) >= $cap;
+              [$nom, $heures] = preg_match('/^(.+?)\s*\((.+)\)$/u', $sl, $m) ? [$m[1], $m[2]] : [$sl, '']; ?>
+            <label class="rv-opt<?= $full ? ' is-full' : '' ?>"><input type="radio" name="booking" value="<?= e($day.'|'.$sk) ?>" data-l="<?= e(ucfirst(booking_day_label($day)).', '.$sl) ?>" required<?= $full ? ' disabled' : '' ?>><span class="rv-opt-in"><b><?= e($nom) ?></b><small><?= $full ? 'Complet' : e($heures !== '' ? $heures : 'Disponible') ?></small></span></label>
+          <?php endforeach; ?>
+          </div>
+        </div>
+        <?php endforeach; ?>
+      </div>
+      <p class="rv-err" data-rdv-err role="alert" hidden>Choisissez un créneau pour continuer.</p>
+    </fieldset>
+
+    <fieldset class="rv-step">
+      <legend>Où pouvons-nous vous joindre ?</legend>
+      <div class="rv-fields">
+        <label><span>Nom complet</span><input type="text" name="full_name" autocomplete="name" required></label>
+        <label><span>Téléphone</span><input type="tel" name="phone" autocomplete="tel" required></label>
+        <label class="rv-full"><span>Adresse</span><input type="text" name="address" autocomplete="street-address" required></label>
+        <label><span>Code postal</span><input type="text" name="postal_code" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}" maxlength="5" required></label>
+        <label><span>E-mail <i>facultatif</i></span><input type="email" name="email" autocomplete="email"></label>
+        <label class="rv-full"><span>Précisions <i>facultatif</i></span><textarea name="message" rows="2" placeholder="Marque de l'appareil, accès, étage…"></textarea></label>
+      </div>
+    </fieldset>
+
+    <div class="rv-end">
+      <p class="rv-recap" data-rdv-recap aria-live="polite" hidden></p>
+      <button class="btn btn-p btn-lg rv-send" type="submit">Demander ce rendez-vous</button>
+      <p class="rv-note">Nous vous rappelons pour confirmer l'heure exacte.</p>
     </div>
-    <h2 class="px-form-title" style="margin-top:1.5rem;">2. Votre demande</h2>
-    <div class="f-field"><span class="f-label">Motif *</span><select class="f-input" name="booking_reason" required>
-      <?php // Arrivée par un bouton « Prendre RDV entretien » : le motif correspondant est déjà choisi.
-      $_motif = (string)(rdv_prestations()[(string)($_GET['prestation'] ?? '')]['motif'] ?? ''); $_pris = false;
-      foreach (cp_lines('rdv_reasons', $d['rdv_reasons']) as $r):
-          $_sel = !$_pris && $_motif !== '' && str_contains(text_ascii_lower($r), $_motif); $_pris = $_pris || $_sel; ?><option<?= $_sel ? ' selected' : '' ?>><?= e($r) ?></option><?php endforeach; unset($_motif, $_pris, $_sel); ?>
-    </select></div>
-    <div class="f-row">
-      <div class="f-field"><span class="f-label">Nom complet *</span><input class="f-input" type="text" name="full_name" required></div>
-      <div class="f-field"><span class="f-label">Téléphone *</span><input class="f-input" type="tel" name="phone" required></div>
-    </div>
-    <div class="f-row">
-      <div class="f-field"><span class="f-label">Email</span><input class="f-input" type="email" name="email"></div>
-      <div class="f-field"><span class="f-label">Code postal *</span><input class="f-input" type="text" name="postal_code" pattern="[0-9]{5}" maxlength="5" required></div>
-    </div>
-    <div class="f-field"><span class="f-label">Adresse *</span><input class="f-input" type="text" name="address" required></div>
-    <div class="f-field"><span class="f-label">Précisions (facultatif)</span><textarea class="f-input f-textarea" name="message" placeholder="Marque de l'appareil, accès, étage…"></textarea></div>
-    <button class="btn btn-p btn-lg btn-block" type="submit">Demander ce rendez-vous</button>
-    <p class="f-meta">Nous vous rappelons pour confirmer l'heure exacte.</p>
   </form>
+  <p class="rv-urgent"><?= e(cp_text('rdv_urgent', $d['rdv_urgent'])) ?> <a href="<?= e(company_phone_link()) ?>"><?= e(company_phone()) ?></a></p>
 </div></section>
+<script defer src="<?= e(asset_url('assets/js/rdv.js')) ?>?v=<?= $jsV ?>"></script>
 <?php
     render_footer();
 }

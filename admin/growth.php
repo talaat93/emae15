@@ -9,7 +9,7 @@ require __DIR__ . '/partials/header.php';
 
 $d = growth_defaults();
 $fields = array_keys($d);
-$toggles = ['avail_enabled', 'auto_sms_client_enabled', 'review_request_enabled', 'alert_unanswered_enabled', 'track_enabled', 'booking_enabled'];
+$toggles = ['avail_enabled', 'auto_sms_client_enabled', 'review_request_enabled', 'alert_unanswered_enabled', 'track_enabled', 'booking_enabled', 'booking_planning'];
 $fields = array_values(array_diff($fields, ['partial_enabled']));   // collecte sans clic retirée (voir partial_enabled())
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $v = trim((string)$_POST[$k]);
         if ($k === 'avail_days') $v = implode(',', array_map('intval', (array)($_POST['avail_days_list'] ?? [])));
         if (in_array($k, ['avail_start', 'avail_end'], true) && !preg_match('/^\d{2}:\d{2}$/', $v)) $v = $d[$k];
-        if (in_array($k, ['auto_sms_daily_cap', 'review_request_delay_h', 'alert_unanswered_minutes', 'quote_photos_keep_months', 'booking_capacity', 'booking_days_ahead'], true)) $v = (string)max(0, (int)$v);
+        if (in_array($k, ['auto_sms_daily_cap', 'review_request_delay_h', 'alert_unanswered_minutes', 'quote_photos_keep_months', 'booking_capacity', 'booking_days_ahead', 'booking_per_day'], true)) $v = (string)max(0, (int)$v);
         if ($k === 'reviews_min_display') $v = (string)max(1, min(100, (int)$v));
         if ($k === 'google_rating') $v = str_replace(',', '.', $v);
         if ($k === 'google_reviews_url' && $v !== '' && !preg_match('#^https://#i', $v)) { flash('error', 'Le lien Google doit commencer par https://'); $v = ''; }
@@ -164,7 +164,10 @@ $smsOk = sms_configured();
     <div class="admin-form-grid admin-form-grid--2">
       <label class="admin-field"><span>Rendez-vous maximum par créneau</span><input type="number" name="booking_capacity" value="<?= e($g('booking_capacity')) ?>" min="1" max="20"></label>
       <label class="admin-field"><span>Jours proposés à l'avance</span><input type="number" name="booking_days_ahead" value="<?= e($g('booking_days_ahead')) ?>" min="3" max="60"></label>
+      <label class="admin-field"><span>Créneaux ouverts par jour (0 = tous)</span><input type="number" name="booking_per_day" value="<?= e($g('booking_per_day')) ?>" min="0" max="20"></label>
     </div>
+    <label class="admin-field admin-field--check"><div class="check-row"><input type="checkbox" name="booking_planning" value="1" <?= $chk('booking_planning') ?>> Compter aussi les interventions du planning</div>
+      <small style="color:#888;">Un créneau s'affiche « Complet » quand les demandes en ligne et les interventions déjà planifiées à cette heure atteignent le maximum ci-dessus. Avec un nombre limité de créneaux par jour, les créneaux ouverts changent d'un jour à l'autre et les autres ne sont pas affichés.</small></label>
     <input type="hidden" name="booking_weekdays_sent" value="1">
     <div class="admin-field"><span>Jours des interventions planifiées</span><div class="check-row" style="flex-wrap:wrap;gap:.9rem;">
       <?php $bwd = booking_weekdays(); foreach ([1 => 'Lun', 2 => 'Mar', 3 => 'Mer', 4 => 'Jeu', 5 => 'Ven', 6 => 'Sam', 7 => 'Dim'] as $n => $lab): ?>

@@ -1151,3 +1151,14 @@ rapport est vide. Une facture validée ne change jamais.
   L'API ne permet pas d'écrire la TVA et ne dit pas si elle a été confirmée à la main dans Qonto.
 - Seule écriture dans Qonto : l'ajout du justificatif. Ni virement, ni suppression.
 - Essai local : `qonto_api_url` dans `config.local.php` pour pointer vers un faux serveur.
+
+## Page Rendez-vous claire et créneaux réels (01/01/2027)
+
+- **Page** `/rendez-vous` (`render_page_rdv()`, styles `.rv-…`, `assets/js/rdv.js`) : fond clair, motif, bande de jours,
+  créneaux du jour choisi, coordonnées, récapitulatif. Sans JavaScript, tous les jours s'affichent à la suite.
+- **« Complet » ne s'affiche que pour un créneau réellement rempli** : demandes en ligne (hors annulées et robots) et,
+  si la case est cochée, interventions du planning ayant une heure (`booking_taken()`, `booking_add_planning()`). Une
+  demande transformée en intervention n'est comptée qu'une fois. Jamais de créneau faussement occupé.
+- **Réglages** (Croissance → Rendez-vous en ligne) : `booking_per_day` (créneaux ouverts par jour, 1 par défaut, 0 = tous ; ils changent
+  d'un jour à l'autre et les autres ne sont pas montrés) et `booking_planning` (cochée par défaut).
+- Protégé par `tests/test_croissance.php`.
