@@ -88,7 +88,7 @@ function growth_defaults(): array
         'booking_capacity'   => '2',
         'booking_days_ahead' => '14',
         'booking_weekdays'   => '1,2,3,4,5,6',
-        'booking_per_day'    => '0',   // créneaux ouverts par jour (0 = tous)
+        'booking_per_day'    => '1',   // créneaux ouverts par jour (0 = tous) ; choix du gérant
         'booking_planning'   => '1',   // les interventions du planning occupent aussi les créneaux
     ];
 }
