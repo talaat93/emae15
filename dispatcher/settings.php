@@ -347,7 +347,7 @@ function settings_secret_field(string $name, string $label, string $placeholder,
         <ul style="margin:0 0 .5rem 1.1rem;">
           <li>Il cherche le paiement carte du même montant, à une date proche.</li>
           <li>S'il n'y en a qu'un sans justificatif, il y ajoute le ticket du technicien.</li>
-          <li>Il compare la TVA lue par Qonto avec celle du technicien.</li>
+          <li>Il vérifie que Qonto a bien lu la TVA, et vous prévient sinon.</li>
         </ul>
         <p>Au moindre doute, il n'ajoute rien et la dépense attend dans <a href="<?= e(url_for('dispatcher/depenses.php?vue=qonto')) ?>">Qonto à regarder</a>. Il ne fait <b>aucun virement</b> et ne supprime rien.</p>
       </div>

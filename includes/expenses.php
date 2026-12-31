@@ -36,7 +36,6 @@ function exp_table(): void
             intervention_id INT NULL,
             note VARCHAR(500) NULL,
             files TEXT NOT NULL,
-            vat_json VARCHAR(120) NOT NULL DEFAULT '{}',
             status VARCHAR(20) NOT NULL DEFAULT 'a_verifier',
             office_note VARCHAR(500) NULL,
             decided_by VARCHAR(120) NULL,
@@ -117,7 +116,13 @@ function exp_amount(string $s): ?float
     return $v > 0 ? $v : null;
 }
 
-/** Contrôle le formulaire. Retour : [données propres, message d'erreur ou '']. */
+/** Nom affiché : le magasin s'il est connu (écrit par le technicien ou repris du paiement Qonto). */
+function exp_title(array $row): string
+{
+    return (string)$row['merchant'] !== '' ? (string)$row['merchant'] : ($row['kind'] === 'cb' ? 'Ticket carte' : 'Note de frais');
+}
+
+/** Contrôle le formulaire : seuls « payé avec » et le prix sont obligatoires. Retour : [données propres, message d'erreur ou '']. */
 function exp_clean(array $in, string $today): array
 {
     $one = static fn(string $k, int $max): string => is_string($in[$k] ?? null) ? mb_substr(trim((string)preg_replace('/\s+/u', ' ', $in[$k])), 0, $max) : '';
@@ -125,19 +130,16 @@ function exp_clean(array $in, string $today): array
     if (!isset(exp_kinds()[$kind])) return [[], 'Choisissez : carte de la société ou votre argent.'];
     $amount = exp_amount($one('amount', 20));
     if ($amount === null) return [[], 'Le montant n\'est pas valable (exemple : 24,90).'];
-    $date = $one('date', 10);
+    $date = $one('date', 10) ?: $today;
     $d = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
     if (!$d || $d->format('Y-m-d') !== $date) return [[], 'La date n\'est pas valable.'];
     if ($date > $today) return [[], 'La date est dans le futur.'];
     if ($date < date('Y-m-d', strtotime($today.' -1 year'))) return [[], 'Cette dépense a plus d\'un an : voyez avec le bureau.'];
     $merchant = $one('merchant', 120);
-    if ($merchant === '') return [[], 'Indiquez le magasin.'];
     $cat = $one('category', 30);
-    if (!isset(exp_categories()[$cat])) return [[], 'Choisissez le type de dépense.'];
-    [$vat, $err] = exp_vat_clean($in, $amount);
-    if ($err !== '') return [[], $err];
+    if (!isset(exp_categories()[$cat])) $cat = '';
     return [['kind' => $kind, 'expense_date' => $date, 'amount_ttc' => $amount, 'merchant' => $merchant, 'category' => $cat,
-             'intervention_id' => (int)$one('intervention_id', 12) ?: null, 'note' => $one('note', 500) ?: null, 'vat_json' => json_encode((object)$vat)], ''];
+             'intervention_id' => (int)$one('intervention_id', 12) ?: null, 'note' => $one('note', 500) ?: null], ''];
 }
 
 /** Interventions récentes du technicien (principal ou renfort), pour rattacher un achat. */
@@ -280,8 +282,8 @@ function exp_create(array $tech, array $post, string $today): string
     if ($err !== '') return $err;
     if (!$files) return 'Ajoutez la photo du ticket ou le PDF de la facture.';
     try {
-        db_execute('INSERT INTO tech_expenses (technician_id, technician_name, kind, expense_date, amount_ttc, merchant, category, intervention_id, note, files, client_token, vat_json, qonto_state) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
-            [$techId, (string)$tech['name'], $d['kind'], $d['expense_date'], $d['amount_ttc'], $d['merchant'], $d['category'], $d['intervention_id'], $d['note'], json_encode($files), $token, $d['vat_json'], $d['kind'] === 'cb' ? 'attente' : '']);
+        db_execute('INSERT INTO tech_expenses (technician_id, technician_name, kind, expense_date, amount_ttc, merchant, category, intervention_id, note, files, client_token, qonto_state) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+            [$techId, (string)$tech['name'], $d['kind'], $d['expense_date'], $d['amount_ttc'], $d['merchant'], $d['category'], $d['intervention_id'], $d['note'], json_encode($files), $token, $d['kind'] === 'cb' ? 'attente' : '']);
     } catch (Throwable $e) {
         exp_delete_files($files);
         // Deux envois identiques arrivés en même temps : le premier a gagné, tout va bien.
@@ -306,9 +308,9 @@ function exp_update(array $tech, int $id, array $post, string $today): string
     [$new, $err] = exp_store_uploads('files', (int)$tech['id']);
     if ($err !== '') return $err;
     $old = exp_files($row);
-    $n = exp_run("UPDATE tech_expenses SET kind = ?, expense_date = ?, amount_ttc = ?, merchant = ?, category = ?, intervention_id = ?, note = ?, files = ?, vat_json = ?, status = 'a_verifier', office_note = NULL, qonto_state = ?, qonto_msg = NULL, qonto_candidates = NULL, qonto_checked_at = NULL
+    $n = exp_run("UPDATE tech_expenses SET kind = ?, expense_date = ?, amount_ttc = ?, merchant = ?, category = ?, intervention_id = ?, note = ?, files = ?, status = 'a_verifier', office_note = NULL, qonto_state = ?, qonto_msg = NULL, qonto_candidates = NULL, qonto_checked_at = NULL
         WHERE id = ? AND technician_id = ? AND status = ? AND qonto_state = ?",
-        [$d['kind'], $d['expense_date'], $d['amount_ttc'], $d['merchant'], $d['category'], $d['intervention_id'], $d['note'], json_encode($new ?: $old), $d['vat_json'],
+        [$d['kind'], $d['expense_date'], $d['amount_ttc'], $d['merchant'], $d['category'], $d['intervention_id'], $d['note'], json_encode($new ?: $old),
          $d['kind'] !== 'cb' ? '' : ($inQonto && !$new && $row['qonto_sent_at'] ? 'envoye' : 'attente'), $id, (int)$tech['id'], $row['status'], $row['qonto_state']]);
     // Rien changé : soit la saisie est identique, soit le bureau vient de décider.
     $now = $n ? null : exp_get($id, (int)$tech['id']);
@@ -345,7 +347,7 @@ function exp_notify_office(int $id, string $techName, array $d, bool $fixed): vo
 {
     if (!function_exists('disp_notify')) return;
     disp_notify('depense', ($fixed ? 'Dépense corrigée' : 'Dépense').' — '.$techName,
-        exp_kinds()[$d['kind']].' · '.$d['merchant'].' · '.number_format($d['amount_ttc'], 2, ',', ' ').' €', 'dispatcher/depenses.php#d'.$id);
+        exp_kinds()[$d['kind']].' · '.($d['merchant'] !== '' ? $d['merchant'].' · ' : '').number_format($d['amount_ttc'], 2, ',', ' ').' €', 'dispatcher/depenses.php#d'.$id);
 }
 
 /* ── Bureau ───────────────────────────────────────────────── */
@@ -364,7 +366,7 @@ function exp_decide(int $id, string $to, string $note, string $by): string
     integration_log('audit', 'dépense technicien #'.$id.' : '.$row['status'].' → '.$to, ['par' => $by]);
     $msg = ['a_corriger' => 'À corriger : '.$note, 'refuse' => 'Refusée : '.$note, 'regle' => $row['kind'] === 'frais' ? 'Remboursée' : ''][$to] ?? '';
     if ($msg !== '' && function_exists('push_send_to') && notif_enabled('notif_tech_push')) {
-        try { push_send_to('tech', (int)$row['technician_id'], $row['merchant'].' · '.number_format((float)$row['amount_ttc'], 2, ',', ' ').' €', $msg, notif_abs_url('tech/depenses.php'), 'depense-'.$id); }
+        try { push_send_to('tech', (int)$row['technician_id'], exp_title($row).' · '.number_format((float)$row['amount_ttc'], 2, ',', ' ').' €', $msg, notif_abs_url('tech/depenses.php'), 'depense-'.$id); }
         catch (Throwable $e) { error_log('[EMAE dépenses] push : '.$e->getMessage()); }
     }
     return '';

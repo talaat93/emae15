@@ -3,6 +3,7 @@ declare(strict_types=1);
 /**
  * Application technicien — Mes dépenses (includes/expenses.php) : photo du ticket ou PDF de la
  * facture d'un achat payé avec la carte de la société, ou note de frais à se faire rembourser.
+ * La photo et le prix suffisent ; le reste est facultatif.
  */
 require_once __DIR__.'/../includes/bootstrap.php';
 require_once __DIR__.'/_ui.php';
@@ -21,8 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($action === 'save') {
         $err = $id > 0 ? exp_update($tech, $id, $_POST, $today) : exp_create($tech, $_POST, $today);
         flash($err === '' ? 'success' : 'error', $err === '' ? ($id > 0 ? 'Correction envoyée au bureau.' : 'Envoyé au bureau.') : $err);
-        if ($err !== '') $_SESSION['exp_old'] = array_intersect_key(array_filter($_POST, 'is_string'), array_flip(['kind', 'amount', 'date', 'merchant', 'category', 'intervention_id', 'note', 'no_vat']))
-            + ['vat' => array_filter((array)($_POST['vat'] ?? []), 'is_string'), 'no_vat' => ''];
+        if ($err !== '') $_SESSION['exp_old'] = array_intersect_key(array_filter($_POST, 'is_string'), array_flip(['kind', 'amount', 'date', 'merchant', 'category', 'intervention_id', 'note']));
         if ($err !== '' && $id > 0) { header('Location: '.url_for('tech/depenses.php?edit='.$id)); exit; }
     }
     header('Location: '.url_for('tech/depenses.php')); exit;
@@ -31,10 +31,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $edit = isset($_GET['edit']) ? exp_get((int)$_GET['edit'], $techId) : null;
 if ($edit && !exp_tech_editable($edit)) $edit = null;
 $linked = $edit && (string)$edit['qonto_tx'] !== '';   // déjà relié à un paiement : montant, date et carte fixes
-$v = ['kind' => '', 'amount' => '', 'date' => $today, 'merchant' => '', 'category' => '', 'intervention_id' => (string)(int)($_GET['iv'] ?? 0), 'note' => '', 'vat' => [], 'no_vat' => ''];
+$v = ['kind' => '', 'amount' => '', 'date' => $today, 'merchant' => '', 'category' => '', 'intervention_id' => (string)(int)($_GET['iv'] ?? 0), 'note' => ''];
 if ($edit) $v = ['kind' => $edit['kind'], 'amount' => number_format((float)$edit['amount_ttc'], 2, ',', ''), 'date' => $edit['expense_date'], 'merchant' => $edit['merchant'],
-    'category' => $edit['category'], 'intervention_id' => (string)$edit['intervention_id'], 'note' => (string)$edit['note'],
-    'vat' => array_map(static fn($n) => number_format((float)$n, 2, ',', ''), exp_vat($edit)), 'no_vat' => exp_vat($edit) ? '' : '1'];
+    'category' => $edit['category'], 'intervention_id' => (string)$edit['intervention_id'], 'note' => (string)$edit['note']];
 $old = $_SESSION['exp_old'] ?? null; unset($_SESSION['exp_old']);
 if (is_array($old)) $v = array_merge($v, $old);
 
@@ -47,11 +46,11 @@ ta_head('Mes dépenses — '.company_name());
 ?>
 <style>
 .dp-f { padding:1rem; display:flex; flex-direction:column; gap:.95rem; }
-.dp-f > label, .dp-f fieldset, .dp-2 label { display:flex; flex-direction:column; gap:.35rem; border:0; min-width:0; font-size:.86rem; font-weight:600; color:var(--t2); }
+.dp-f > label, .dp-f fieldset { display:flex; flex-direction:column; gap:.35rem; border:0; min-width:0; font-size:.86rem; font-weight:600; color:var(--t2); }
 .dp-f legend { margin-bottom:.35rem; }
-.dp-2 { display:grid; grid-template-columns:1fr 1fr; gap:.7rem; }
-.dp-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:.6rem; } .dp-3 label { display:flex; flex-direction:column; gap:.25rem; font-weight:500; }
-.dp-no { display:flex; align-items:center; gap:.5rem; min-height:44px; font-weight:500; color:var(--t1); } .dp-no input { width:20px; height:20px; accent-color:var(--p); }
+.dp-prix { font-size:1.4rem !important; font-weight:700; }
+.dp-plus summary { cursor:pointer; padding:.6rem 0; min-height:44px; font-size:.9rem; font-weight:600; color:var(--blue); }
+.dp-plus label { display:flex; flex-direction:column; gap:.35rem; margin-bottom:.9rem; font-size:.86rem; font-weight:600; color:var(--t2); }
 .dp-kind { display:grid; grid-template-columns:1fr 1fr; gap:.6rem; }
 .dp-kind label { position:relative; cursor:pointer; }
 .dp-kind input { position:absolute; opacity:0; }
@@ -93,28 +92,23 @@ ta_head('Mes dépenses — '.company_name());
     <?php else: ?><fieldset>
       <legend>Payé avec</legend>
       <div class="dp-kind">
-        <label><input type="radio" name="kind" value="cb" required <?= $v['kind'] === 'cb' ? 'checked' : '' ?>><span>Carte société<small>J'envoie juste la facture</small></span></label>
+        <label><input type="radio" name="kind" value="cb" required <?= $v['kind'] === 'cb' ? 'checked' : '' ?>><span>Carte société<small>Rangé dans Qonto</small></span></label>
         <label><input type="radio" name="kind" value="frais" required <?= $v['kind'] === 'frais' ? 'checked' : '' ?>><span>Mon argent<small>Note de frais à me rembourser</small></span></label>
       </div>
     </fieldset><?php endif; ?>
     <div class="dp-photo"><?= ta_icon('camera') ?><div><?= $edit ? 'Remplacer la photo' : 'Photo du ticket ou facture PDF' ?></div><small><?= $edit ? 'Facultatif : sans nouvelle photo, l\'ancienne reste' : 'Ticket entier, bien lisible. '.EXP_MAX_FILES.' fichiers au plus' ?></small>
       <input type="file" id="dp-files" name="files[]" accept="image/*,application/pdf" multiple aria-label="Photo du ticket ou facture PDF" <?= $edit ? '' : 'required' ?>></div>
     <div class="dp-prev" id="dp-prev" aria-live="polite"></div>
-    <div class="dp-2">
-      <label>Montant TTC (€)<input class="ta-input" name="amount" inputmode="decimal" autocomplete="off" placeholder="24,90" required pattern="[0-9  ]{1,8}([.,][0-9]{1,2})?" title="Exemple : 24,90" value="<?= e($v['amount']) ?>"<?= $linked ? ' readonly' : '' ?>></label>
-      <label>Date<input class="ta-input" type="date" name="date" required max="<?= e($today) ?>" value="<?= e($v['date']) ?>"<?= $linked ? ' readonly' : '' ?>></label>
-    </div>
-    <fieldset>
-      <legend>TVA écrite sur le ticket (€)</legend>
-      <div class="dp-3"><?php foreach (exp_vat_rates() as $rate): ?><label><?= e(str_replace('.', ',', $rate)) ?> %<input class="ta-input dp-vat" name="vat[<?= e($rate) ?>]" inputmode="decimal" autocomplete="off" placeholder="0,00" value="<?= e((string)($v['vat'][$rate] ?? '')) ?>"></label><?php endforeach; ?></div>
-      <label class="dp-no"><input type="checkbox" name="no_vat" id="dp-novat" value="1" <?= $v['no_vat'] ? 'checked' : '' ?>> Pas de TVA sur le ticket</label>
-    </fieldset>
-    <label>Magasin<input class="ta-input" name="merchant" required maxlength="120" placeholder="Leroy Merlin, Total…" value="<?= e($v['merchant']) ?>"></label>
-    <label>Type<select class="ta-select" name="category" required><option value="">Choisir…</option><?php foreach (exp_categories() as $k => $l): ?><option value="<?= e($k) ?>" <?= $v['category'] === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></label>
+    <label>Prix payé (€)<input class="ta-input dp-prix" name="amount" inputmode="decimal" autocomplete="off" placeholder="24,90" required pattern="[0-9  ]{1,8}([.,][0-9]{1,2})?" title="Exemple : 24,90" value="<?= e($v['amount']) ?>"<?= $linked ? ' readonly' : '' ?>></label>
+    <details class="dp-plus"<?= $edit || is_array($old) ? ' open' : '' ?>><summary>Ajouter des détails (facultatif)</summary>
+      <label>Date du ticket<input class="ta-input" type="date" name="date" max="<?= e($today) ?>" value="<?= e($v['date']) ?>"<?= $linked ? ' readonly' : '' ?>></label>
+    <label>Magasin<input class="ta-input" name="merchant" maxlength="120" placeholder="Leroy Merlin, Total…" value="<?= e($v['merchant']) ?>"></label>
+    <label>Type<select class="ta-select" name="category"><option value="">Choisir…</option><?php foreach (exp_categories() as $k => $l): ?><option value="<?= e($k) ?>" <?= $v['category'] === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></label>
     <?php if ($ivs): ?>
     <label>Pour quel client ? (facultatif)<select class="ta-select" name="intervention_id"><option value="">Aucun</option><?php foreach ($ivs as $iv): ?><option value="<?= (int)$iv['id'] ?>" <?= (int)$v['intervention_id'] === (int)$iv['id'] ? 'selected' : '' ?>><?= e(exp_iv_label($iv)) ?></option><?php endforeach; ?></select></label>
     <?php endif; ?>
     <label>Note (facultatif)<input class="ta-input" name="note" maxlength="500" placeholder="À quoi ça a servi" value="<?= e($v['note']) ?>"></label>
+    </details>
     <button class="ta-btn primary" id="dp-send"><?= $edit ? 'Envoyer la correction' : 'Envoyer au bureau' ?></button>
   </form>
 
@@ -124,8 +118,8 @@ ta_head('Mes dépenses — '.company_name());
   <?php else: ?><div class="ta-card">
     <?php foreach ($rows as $r): [$sl, $sc] = exp_status((string)$r['status'], (string)$r['kind']); ?>
     <div class="dp-row">
-      <div class="dp-l1"><span><?= e($r['merchant']) ?></span><span><?= e($euro($r['amount_ttc'])) ?></span></div>
-      <div class="dp-l2"><?= e(date('d/m/Y', strtotime((string)$r['expense_date'])).' · '.exp_kinds()[$r['kind']].' · '.(exp_categories()[$r['category']] ?? '')) ?></div>
+      <div class="dp-l1"><span><?= e(exp_title($r)) ?></span><span><?= e($euro($r['amount_ttc'])) ?></span></div>
+      <div class="dp-l2"><?= e(date('d/m/Y', strtotime((string)$r['expense_date'])).' · '.exp_kinds()[$r['kind']].($r['category'] !== '' ? ' · '.(exp_categories()[$r['category']] ?? '') : '')) ?></div>
       <span class="ta-pill" style="--dot:<?= e($sc) ?>"><?= e($sl) ?></span>
       <?php if ($r['office_note']): ?><div class="dp-msg"><?= e((string)$r['office_note']) ?></div><?php endif; ?>
       <div class="dp-act">
@@ -180,11 +174,6 @@ ta_head('Mes dépenses — '.company_name());
     }).then(function () { busy = false; btn.disabled = false; btn.textContent = label; show(); });
   });
 
-  // Cocher « Pas de TVA » vide les montants ; en écrire un décoche la case.
-  var no = document.getElementById('dp-novat'), vats = f.querySelectorAll('.dp-vat');
-  no.addEventListener('change', function () { if (no.checked) vats.forEach(function (x) { x.value = ''; }); });
-  vats.forEach(function (x) { x.addEventListener('input', function () { if (x.value.trim()) no.checked = false; }); });
-
   // Chaque envoi a son numéro : rejoué après une coupure, il n'est enregistré qu'une fois.
   function token() {
     var a = new Uint8Array(16); crypto.getRandomValues(a);
@@ -194,9 +183,6 @@ ta_head('Mes dépenses — '.company_name());
   document.addEventListener('submit', function (e) {
     if (e.target !== f) return;
     if (busy || sent) { e.preventDefault(); e.stopImmediatePropagation(); return; }
-    if (!no.checked && !Array.prototype.some.call(vats, function (x) { return x.value.trim(); })) {
-      e.preventDefault(); e.stopImmediatePropagation(); alert('Recopiez la TVA écrite sur le ticket, ou cochez « Pas de TVA sur le ticket ».'); vats[0].focus(); return;
-    }
     if (navigator.onLine === false) { setTimeout(function () { f.reset(); show(); token(); }, 0); return; }   // gardé par tech-offline.js
     sent = true; btn.textContent = 'Envoi…'; setTimeout(function () { btn.disabled = true; }, 0);
   }, true);

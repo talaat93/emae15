@@ -3,7 +3,7 @@ declare(strict_types=1);
 /**
  * Dépenses des techniciens (includes/expenses.php) : factures des achats à la carte de la société
  * et notes de frais. Vérifier, demander une correction, puis noter « remboursée » ou « ajoutée
- * dans Qonto ». Avec une clé Qonto (Réglages), les tickets carte y sont ajoutés et leur TVA contrôlée
+ * dans Qonto ». Avec une clé Qonto (Réglages), les tickets carte y sont ajoutés et leur TVA vérifiée
  * (includes/expenses_qonto.php). Cette page ne paie jamais rien.
  */
 if (isset($_GET['fichier'])) {
@@ -28,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id = (int)($_POST['id'] ?? 0);
     if (isset($_POST['qonto'])) {
         $err = exp_qonto_action($id, (string)$_POST['qonto'], (string)($_POST['tx'] ?? ''), (string)$disp['name']);
-        $msg = $_POST['qonto'] === 'check' ? 'La TVA est la même dans Qonto.' : 'Ticket ajouté dans Qonto. La TVA sera contrôlée dès que Qonto l\'aura lue.';
+        $msg = $_POST['qonto'] === 'check' ? 'Qonto a bien lu la TVA.' : 'Ticket ajouté dans Qonto. Le site vérifiera que la TVA a bien été lue.';
         flash($err === '' ? 'success' : 'error', $err === '' ? $msg : $err);
         redirect_to($link());
     }
@@ -50,10 +50,10 @@ if (isset($_GET['export'])) {
     header('Content-Disposition: attachment; filename="depenses-techniciens'.($month !== '' ? '-'.$month : '').'.csv"');
     $out = fopen('php://output', 'wb');
     fwrite($out, "\xEF\xBB\xBF");
-    fputcsv($out, ['Date', 'Technicien', 'Payé avec', 'Magasin', 'Type', 'Montant TTC', 'TVA 20 %', 'TVA 10 %', 'TVA 5,5 %', 'TVA lue par Qonto', 'État', 'Note', 'Réglée le'], ';', '"', '');
+    fputcsv($out, ['Date', 'Technicien', 'Payé avec', 'Magasin', 'Type', 'Montant TTC', 'TVA lue par Qonto', 'État', 'Note', 'Réglée le'], ';', '"', '');
     foreach (db_fetch_all($sql, $p) as $r) fputcsv($out, array_map('exp_csv_cell', [
         date('d/m/Y', strtotime((string)$r['expense_date'])), $r['technician_name'], exp_kinds()[$r['kind']], $r['merchant'], exp_categories()[$r['category']] ?? '',
-        number_format((float)$r['amount_ttc'], 2, ',', ''), ...array_map(static fn($t) => number_format(exp_vat($r)[$t] ?? 0, 2, ',', ''), exp_vat_rates()),
+        number_format((float)$r['amount_ttc'], 2, ',', ''),
         $r['qonto_vat'] === null ? '' : number_format((float)$r['qonto_vat'], 2, ',', ''), exp_status($r['status'], $r['kind'])[0], (string)$r['note'], $r['settled_at'] ? date('d/m/Y', strtotime((string)$r['settled_at'])) : '']), ';', '"', '');
     exit;
 }
@@ -100,14 +100,13 @@ $moisNoms = ['', 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet
     <article class="d-card dx-card" id="d<?= $id ?>">
       <div class="dx-files">
         <?php foreach (exp_files($r) as $n => $f): $u = url_for('dispatcher/depenses.php?fichier='.$id.'&n='.$n); ?>
-          <a href="<?= e($u) ?>" target="_blank" rel="noopener" aria-label="Ouvrir le justificatif <?= $n + 1 ?> de <?= e($r['merchant']) ?>"><?php if (str_ends_with($f, '.pdf')): ?><span>PDF</span><?php else: ?><img src="<?= e($u) ?>" alt="" loading="lazy"><?php endif; ?></a>
+          <a href="<?= e($u) ?>" target="_blank" rel="noopener" aria-label="Ouvrir le justificatif <?= $n + 1 ?> de <?= e(exp_title($r)) ?>"><?php if (str_ends_with($f, '.pdf')): ?><span>PDF</span><?php else: ?><img src="<?= e($u) ?>" alt="" loading="lazy"><?php endif; ?></a>
         <?php endforeach; ?>
       </div>
       <div class="dx-b">
-        <div class="dx-l1"><b><?= e($r['merchant']) ?></b><b><?= e($euro($r['amount_ttc'])) ?></b></div>
-        <div class="dx-l2"><?= e($r['technician_name'].' · '.date('d/m/Y', strtotime((string)$r['expense_date'])).' · '.(exp_categories()[$r['category']] ?? '')) ?></div>
+        <div class="dx-l1"><b><?= e(exp_title($r)) ?></b><b><?= e($euro($r['amount_ttc'])) ?></b></div>
+        <div class="dx-l2"><?= e($r['technician_name'].' · '.date('d/m/Y', strtotime((string)$r['expense_date'])).($r['category'] !== '' ? ' · '.(exp_categories()[$r['category']] ?? '') : '')) ?></div>
         <div class="dx-tags"><span class="dx-k <?= e($r['kind']) ?>"><?= e(exp_kinds()[$r['kind']]) ?></span><span class="dx-s" style="--c:<?= e($sc) ?>"><?= e($sl) ?></span><?php if (isset($doubles[$id])): ?><span class="dx-dbl">Doublon possible</span><?php endif; ?></div>
-        <div class="dx-vat"><?= e(exp_vat_label(exp_vat($r))) ?></div>
         <?php if ($q = exp_qonto_label($r)): ?><div class="dx-q" style="--c:<?= e($q[1]) ?>"><?= e($q[0]) ?><?php if ($r['qonto_label']): ?> <span>(<?= e($r['qonto_label']) ?>)</span><?php endif; ?></div><?php endif; ?>
         <?php if ($iv = $ivs[(int)$r['intervention_id']] ?? null): ?><a class="dx-iv" href="<?= e(url_for('dispatcher/intervention_view.php?id='.(int)$iv['id'])) ?>">Pour : <?= e(exp_iv_label($iv)) ?></a><?php endif; ?>
         <?php if ($r['note']): ?><p><?= e((string)$r['note']) ?></p><?php endif; ?>
@@ -117,7 +116,7 @@ $moisNoms = ['', 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet
         <form method="post" action="<?= e(url_for($link())) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>">
           <?php if ($cands): ?><select class="d-select" name="tx" aria-label="Paiement Qonto"><?php foreach ($cands as $c): ?><option value="<?= e($c['id']) ?>"><?= e(date('d/m', strtotime($c['date'])).' · '.$c['label']) ?></option><?php endforeach; ?></select><?php endif; ?>
           <div class="dx-act"><?php if ($cands): ?><button class="d-btn d-btn--sm d-btn--primary" name="qonto" value="pick">Ajouter à ce paiement</button><?php endif; ?>
-          <?php if ($sendable): ?><button class="d-btn d-btn--sm" name="qonto" value="send"><?= $r['qonto_state'] === 'choisir' || $r['qonto_state'] === 'erreur' ? 'Chercher à nouveau' : 'Envoyer dans Qonto' ?></button><?php elseif ($r['qonto_sent_at']): ?><button class="d-btn d-btn--sm" name="qonto" value="check">Recontrôler la TVA</button><?php endif; ?></div>
+          <?php if ($sendable): ?><button class="d-btn d-btn--sm" name="qonto" value="send"><?= $r['qonto_state'] === 'choisir' || $r['qonto_state'] === 'erreur' ? 'Chercher à nouveau' : 'Envoyer dans Qonto' ?></button><?php elseif ($r['qonto_sent_at']): ?><button class="d-btn d-btn--sm" name="qonto" value="check">Revérifier la TVA</button><?php endif; ?></div>
         </form>
         <?php endif; ?>
         <?php if ($next): ?>
@@ -152,7 +151,7 @@ $moisNoms = ['', 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet
 .dx-tags { display:flex; flex-wrap:wrap; gap:.35rem; margin-bottom:.5rem; } .dx-tags span { font-size:.76rem; font-weight:600; padding:.18rem .55rem; border-radius:99px; background:var(--d-card-2); color:var(--d-t1); }
 .dx-tags .frais { background:#ede9fe; color:#5b21b6; } .dx-tags .cb { background:#e0f2fe; color:#075985; } .dx-tags .dx-dbl { background:#fee2e2; color:#991b1b; }
 .dx-s::before { content:''; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--c); margin-right:.35rem; }
-.dx-vat { font-size:.86rem; color:var(--d-t1); margin-bottom:.35rem; } .dx-q { font-size:.86rem; font-weight:600; color:var(--d-t1); margin-bottom:.35rem; } .dx-q::before { content:''; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--c); margin-right:.4rem; } .dx-q span { font-weight:400; color:var(--d-t2); }
+.dx-q { font-size:.86rem; font-weight:600; color:var(--d-t1); margin-bottom:.35rem; } .dx-q::before { content:''; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--c); margin-right:.4rem; } .dx-q span { font-weight:400; color:var(--d-t2); }
 .dx-iv { font-size:.85rem; color:#0066cc; } .dx-b p { margin:.35rem 0; font-size:.88rem; color:var(--d-t1); overflow-wrap:anywhere; } .dx-b p.dx-on { color:var(--d-t2); }
 .dx-b form { margin-top:.6rem; display:flex; flex-direction:column; gap:.5rem; } .dx-act { display:flex; flex-wrap:wrap; gap:.4rem; }
 @media (max-width:640px) { .dx-act .d-btn { display:inline-flex; align-items:center; min-height:40px; } .dx-total { margin-left:0; width:100%; } .dx-filter select { flex:1 1 40%; } }

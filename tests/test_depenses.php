@@ -22,12 +22,14 @@ check('espaces et euro', exp_amount("1 234,5\u{202F}€"), 1234.5);
 foreach (['', '0', '-5', '12,345', 'abc', '1.234,50'] as $bad) check('refusé : « '.$bad.' »', exp_amount($bad), null);
 
 echo "Formulaire\n";
-$ok = ['kind' => 'cb', 'amount' => '33', 'date' => '2026-12-30', 'merchant' => '  Leroy   Merlin ', 'category' => 'materiel', 'intervention_id' => '', 'note' => '', 'vat' => ['20' => '5,50']];
+$ok = ['kind' => 'cb', 'amount' => '33', 'date' => '2026-12-30', 'merchant' => '  Leroy   Merlin ', 'category' => 'materiel', 'intervention_id' => '', 'note' => ''];
 [$d, $err] = exp_clean($ok, '2026-12-31');
 check('accepté', $err, '');
 check('magasin nettoyé', $d['merchant'], 'Leroy Merlin');
+check('photo et prix suffisent', exp_clean(['kind' => 'cb', 'amount' => '33'], '2026-12-31')[1], '');
+check('sans date : aujourd\'hui', exp_clean(['kind' => 'cb', 'amount' => '33'], '2026-12-31')[0]['expense_date'], '2026-12-31');
 check('sans intervention', $d['intervention_id'], null);
-foreach ([['kind' => 'x'], ['amount' => ''], ['date' => '2027-01-01'], ['date' => '2026-02-31'], ['date' => '2025-12-30'], ['merchant' => ' '], ['category' => ''], ['merchant' => ['a']]] as $over)
+foreach ([['kind' => 'x'], ['amount' => ''], ['date' => '2027-01-01'], ['date' => '2026-02-31'], ['date' => '2025-12-30'], ['kind' => ''], ['amount' => ['a']]] as $over)
     check('refusé : '.json_encode($over), exp_clean($over + [] + array_diff_key($ok, $over), '2026-12-31')[1] !== '', true);
 
 echo "Circuit\n";
@@ -36,15 +38,10 @@ check('achat carte validé → Qonto', exp_next('valide', 'cb')['regle'], 'Ajout
 check('pas de remboursement sans validation', isset(exp_next('a_verifier', 'frais')['regle']), false);
 $st = static fn(string $s, string $q = 'attente', ?string $tx = null) => ['status' => $s, 'qonto_state' => $q, 'qonto_tx' => $tx];
 check('validée : le technicien ne modifie plus', [exp_tech_editable($st('a_corriger')), exp_tech_editable($st('valide')), exp_tech_editable($st('regle'))], [true, false, false]);
-check('partie dans Qonto : ni modifiée ni supprimée', [exp_tech_editable($st('a_verifier', 'envoye', 't')), exp_tech_removable($st('a_corriger', 'tva_ecart', 't'))], [false, false]);
+check('partie dans Qonto : ni modifiée ni supprimée', [exp_tech_editable($st('a_verifier', 'envoye', 't')), exp_tech_removable($st('a_corriger', 'tva_absente', 't'))], [false, false]);
 
 echo "TVA\n";
-check('plusieurs taux', exp_vat_clean(['vat' => ['20' => '0,61', '5.5' => '0,19']], 7.29), [['20' => 0.61, '5.5' => 0.19], '']);
-check('oubliée : refusée', exp_vat_clean([], 10.0)[1] !== '', true);
-check('« pas de TVA » cochée', exp_vat_clean(['no_vat' => '1'], 10.0), [[], '']);
-check('trop élevée pour le ticket', exp_vat_clean(['vat' => ['20' => '20']], 33.0)[1] !== '', true);
-check('arrondis acceptés', [exp_vat_clean(['vat' => ['20' => '14,51']], 87.13)[1], exp_vat_clean(['vat' => ['20' => '29,60']], 177.61)[1], exp_vat_clean(['vat' => ['5.5' => '1,19']], 22.90)[1]], ['', '', '']);
-check('comparaison', [exp_vat_compare(14.51, 14.52), exp_vat_compare(14.51, 7.0), exp_vat_compare(14.51, null), exp_vat_compare(0.0, null)], ['ok', 'ecart', 'absente', 'ok']);
+check('lue par Qonto', [exp_qonto_vat(['vat_amount' => 0.8]), exp_qonto_vat(['vat_amount' => null, 'vat_details' => ['items' => []]]), exp_qonto_vat(['vat_details' => ['items' => [['amount' => 0.61], ['amount' => 0.19]]]])], [0.8, null, 0.8]);
 
 echo "Retrouver le paiement\n";
 $t = static fn(string $id, float $a, string $at, array $o = []) => $o + ['id' => $id, 'amount' => $a, 'emitted_at' => $at, 'side' => 'debit', 'operation_type' => 'card', 'status' => 'completed', 'label' => 'ADEO*LEROY MERLIN', 'attachment_ids' => []];
@@ -52,7 +49,9 @@ $row = ['expense_date' => '2026-12-21', 'amount_ttc' => '87.13', 'merchant' => '
 $m = static fn(array $txs, array $taken = []) => exp_match($row, $txs, $taken);
 check('un seul', $m([$t('a', 87.13, '2026-12-21T17:37:28Z'), $t('b', 87.14, '2026-12-21T17:00:00Z')])['found']['id'], 'a');
 check('minuit passé à Paris', exp_paris_date('2026-12-20T23:30:00Z'), '2026-12-21');
-check('trop loin', $m([$t('a', 87.13, '2026-12-27T17:00:00Z')])['found'], null);
+check('trop loin', [$m([$t('a', 87.13, '2026-12-27T17:00:00Z')])['found'], $m([$t('a', 87.13, '2026-12-09T17:00:00Z')])['found']], [null, null]);
+check('acheté quelques jours avant l\'envoi', $m([$t('a', 87.13, '2026-12-16T17:00:00Z')])['found']['id'], 'a');
+check('paiement en cours compté : pas de mauvais choix', count($m([$t('a', 87.13, '2026-12-16T17:00:00Z'), $t('b', 87.13, '2026-12-21T17:00:00Z', ['status' => 'pending', 'label' => 'X'])])['candidates']), 2);
 check('virement ignoré', $m([$t('a', 87.13, '2026-12-21T17:00:00Z', ['operation_type' => 'transfer'])])['found'], null);
 check('deux paiements : le bon magasin, le même jour', $m([$t('a', 87.13, '2026-12-21T17:00:00Z', ['label' => 'TOTAL']), $t('b', 87.13, '2026-12-21T18:00:00Z')])['found']['id'], 'b');
 $two = $m([$t('a', 87.13, '2026-12-21T17:00:00Z'), $t('b', 87.13, '2026-12-21T18:00:00Z')]);

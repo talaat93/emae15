@@ -1129,7 +1129,7 @@ rapport est vide. Une facture validée ne change jamais.
 ## Dépenses des techniciens : factures d'achat et notes de frais (31/12/2026)
 
 - **Technicien** : `tech/depenses.php`, bouton « Achats et notes de frais » sur la journée. Carte société (facture seule)
-  ou son argent (à rembourser), photo ou PDF, montant, date, magasin, type, client facultatif. Il corrige ou supprime
+  ou son argent (à rembourser), photo ou PDF, prix ; date, magasin, type, client et note facultatifs. Il corrige ou supprime
   tant que le bureau n'a pas validé. Sans réseau, l'envoi est gardé puis part tout seul ; `client_token` évite les doublons.
 - **Bureau** : `dispatcher/depenses.php`. Valider, demander une correction ou refuser (message obligatoire), puis
   « Remboursée » ou « Ajoutée dans Qonto », repères posés à la main (le second se pose seul avec la clé Qonto, voir plus
@@ -1139,15 +1139,15 @@ rapport est vide. Une facture validée ne change jamais.
   `storage/uploads/depenses/`, fermé au web, servis après connexion ; un technicien ne voit que les siens.
 - Protégé par `tests/test_depenses.php`.
 
-### Tickets carte ajoutés dans Qonto et contrôle de la TVA (`includes/expenses_qonto.php`)
+### Tickets carte ajoutés dans Qonto, TVA lue par Qonto (`includes/expenses_qonto.php`)
 
 - **Réglages → Qonto** (comptes avec accès aux finances) : clé `qonto_api_key` (« identifiant:clé secrète ») et case
   `qonto_depenses_auto`, éteinte par défaut. Case éteinte : bouton « Envoyer dans Qonto » dépense par dépense.
-- Tâche `exp_qonto_run` dans `includes/automations.php`. Paiement cherché : débit carte terminé, montant exact, de la veille
-  à 4 jours après, sans justificatif. Un seul → ticket ajouté. Plusieurs → même jour et même magasin, sinon le bureau choisit.
-  Aucun au bout de 10 jours → « Qonto à regarder ».
-- **TVA** : le technicien recopie les montants 20 / 10 / 5,5 % du ticket. Qonto lit le ticket de son côté ; à 2 centimes près
-  la dépense est rangée, sinon alerte (écart après 1 h, TVA absente après 24 h, recontrôle pendant 30 jours).
+- Le technicien donne **la photo et le prix**, rien d'autre d'obligatoire. La date et le magasin viennent du paiement trouvé.
+- Tâche `exp_qonto_run` dans `includes/automations.php`. Paiement cherché : débit carte, montant exact, de 10 jours avant
+  à 4 jours après, sans justificatif. Un seul → ticket ajouté dès que la banque l'a confirmé. Plusieurs → même jour et même
+  magasin, sinon le bureau choisit. Aucun au bout de 3 jours → « Qonto à regarder ».
+- **TVA** : lue par Qonto sur le ticket. Lue → dépense rangée. Toujours absente après 24 h → alerte, revérifiée 30 jours.
   L'API ne permet pas d'écrire la TVA et ne dit pas si elle a été confirmée à la main dans Qonto.
 - Seule écriture dans Qonto : l'ajout du justificatif. Ni virement, ni suppression.
 - Essai local : `qonto_api_url` dans `config.local.php` pour pointer vers un faux serveur.

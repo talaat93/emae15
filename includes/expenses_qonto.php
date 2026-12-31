@@ -3,22 +3,23 @@ declare(strict_types=1);
 /**
  * Dépenses carte des techniciens → Qonto (suite de includes/expenses.php).
  *
- *  1. Retrouver le paiement : même montant exact, débit carte, date proche, sans justificatif.
- *     Un seul paiement possible → le ticket y est ajouté. Plusieurs ou aucun → le bureau choisit.
- *  2. Contrôler la TVA lue par Qonto sur le ticket avec celle saisie par le technicien.
- *     Identique → dépense « Rangée ». Différente ou absente → alerte au bureau.
+ *  1. Le technicien donne la photo et le prix. Paiement cherché : même montant exact, débit carte,
+ *     date proche, sans justificatif. Un seul possible → le ticket y est ajouté, et la date et le
+ *     magasin viennent du paiement. Plusieurs ou aucun → le bureau choisit.
+ *  2. Qonto lit la TVA sur le ticket. Lue → dépense « Rangée ». Pas lue → alerte au bureau.
  *
  * Seuls appels faits à Qonto : lecture du compte et des paiements, ajout d'un justificatif.
  * Aucun virement, aucune suppression, aucune modification. L'API ne permet pas d'écrire la TVA et
- * ne dit pas si quelqu'un l'a confirmée dans Qonto : on compare seulement les montants.
+ * ne dit pas si quelqu'un l'a confirmée dans Qonto : on vérifie seulement qu'elle a été lue.
  *
- * États (qonto_state) : '' pas concerné · attente · envoi · envoye (TVA pas encore contrôlée)
- *   · tva_ok · tva_ecart · tva_absente · choisir · deja (justificatif déjà présent) · erreur
+ * États (qonto_state) : '' pas concerné · attente · envoi · envoye (TVA pas encore lue)
+ *   · tva_ok · tva_absente · choisir · deja (justificatif déjà présent) · erreur
  */
 
 const QONTO_API_URL = 'https://thirdparty.qonto.com/v2';
-const EXP_QONTO_WAIT_DAYS = 10;       // un paiement carte peut mettre plusieurs jours à apparaître
-const EXP_QONTO_ATTENTION = ['choisir', 'deja', 'erreur', 'tva_ecart', 'tva_absente'];
+const EXP_QONTO_BACK_DAYS = 10;       // ticket envoyé quelques jours après l'achat, sans date indiquée
+const EXP_QONTO_WAIT_DAYS = 3;        // passé ce délai sans paiement visible, le prix est sans doute faux
+const EXP_QONTO_ATTENTION = ['choisir', 'deja', 'erreur', 'tva_absente'];
 
 function qonto_key(): string { return integration_secret('qonto_api_key'); }
 function qonto_configured(): bool { return qonto_key() !== ''; }
@@ -59,56 +60,12 @@ function qonto_test_connection(): array
 
 /* ── TVA ──────────────────────────────────────────────────── */
 
-function exp_vat_rates(): array { return ['20', '10', '5.5']; }
-
-/** TVA saisie : ['20' => 5.5, …]. Retour : [taux => montant, message d'erreur ou '']. */
-function exp_vat_clean(array $in, float $ttc): array
-{
-    $vat = is_array($in['vat'] ?? null) ? $in['vat'] : [];
-    $out = []; $covered = 0.0; $slack = 0.02;
-    foreach (exp_vat_rates() as $rate) {
-        $raw = is_string($vat[$rate] ?? null) ? trim($vat[$rate]) : '';
-        if ($raw === '' || preg_match('/^0+([.,]0+)?$/', $raw)) continue;
-        $v = exp_amount($raw);
-        if ($v === null) return [[], 'La TVA à '.str_replace('.', ',', $rate).' % n\'est pas valable (exemple : 4,15).'];
-        $out[$rate] = $v;
-        // Part du ticket que cette TVA représente : elle ne peut pas dépasser le total payé.
-        $k = (100 + (float)$rate) / (float)$rate;
-        $covered += $v * $k; $slack += 0.01 * $k;
-    }
-    if (!$out && empty($in['no_vat'])) return [[], 'Recopiez la TVA écrite sur le ticket, ou cochez « Pas de TVA sur le ticket ».'];
-    if ($out && !empty($in['no_vat'])) return [[], 'Il y a une TVA saisie et « Pas de TVA » coché : gardez l\'un des deux.'];
-    if ($covered > $ttc + $slack) return [[], 'Cette TVA est trop élevée pour '.number_format($ttc, 2, ',', ' ').' € : vérifiez le ticket.'];
-    return [$out, ''];
-}
-
-function exp_vat(array $row): array
-{
-    $v = json_decode((string)($row['vat_json'] ?? ''), true);
-    return is_array($v) ? array_map('floatval', $v) : [];
-}
-
-function exp_vat_label(array $vat): string
-{
-    if (!$vat) return 'Pas de TVA';
-    $p = [];
-    foreach ($vat as $rate => $v) $p[] = number_format((float)$v, 2, ',', ' ').' € ('.str_replace('.', ',', (string)$rate).' %)';
-    return 'TVA '.implode(' + ', $p);
-}
-
 /** Total de TVA vu par Qonto ; null si Qonto n'a rien lu. */
 function exp_qonto_vat(array $tx): ?float
 {
     if (isset($tx['vat_amount']) && is_numeric($tx['vat_amount'])) return round((float)$tx['vat_amount'], 2);
     $items = (array)($tx['vat_details']['items'] ?? []);
     return $items ? round(array_sum(array_map(static fn($i) => (float)($i['amount'] ?? 0), $items)), 2) : null;
-}
-
-/** Compare : ok | ecart | absente. Deux centimes d'écart d'arrondi sont acceptés. */
-function exp_vat_compare(float $tech, ?float $qonto): string
-{
-    if ($qonto === null) return $tech <= 0.0 ? 'ok' : 'absente';
-    return abs($tech - $qonto) < 0.025 ? 'ok' : 'ecart';
 }
 
 /* ── Rapprochement ────────────────────────────────────────── */
@@ -135,12 +92,12 @@ function exp_match(array $row, array $txs, array $taken): array
     $cents = (int)round((float)$row['amount_ttc'] * 100);
     $all = []; $already = false;
     foreach ($txs as $t) {
-        if (($t['side'] ?? '') !== 'debit' || ($t['operation_type'] ?? '') !== 'card' || ($t['status'] ?? '') !== 'completed') continue;
+        if (($t['side'] ?? '') !== 'debit' || ($t['operation_type'] ?? '') !== 'card' || !in_array($t['status'] ?? '', ['completed', 'pending'], true)) continue;
         if ((int)round((float)$t['amount'] * 100) !== $cents) continue;
         $d = exp_paris_date((string)($t['emitted_at'] ?? ''));
         if ($d === '') continue;
         $gap = (int)round((strtotime($d.' 12:00') - $day) / 86400);
-        if ($gap < -1 || $gap > 4) continue;
+        if ($gap < -EXP_QONTO_BACK_DAYS || $gap > 4) continue;
         if (isset($taken[(string)$t['id']])) continue;
         if (!empty($t['attachment_ids'])) { $already = true; continue; }
         $all[] = $t + ['_gap' => $gap];
@@ -164,7 +121,7 @@ function exp_qonto_payments(string $since, ?string &$error = null): ?array
         if (!empty($acc['is_external_account']) || empty($acc['id'])) continue;
         $page = 1;
         for ($i = 0; $i < 15 && $page; $i++) {
-            $r = qonto_request('GET', '/transactions', [['bank_account_id', (string)$acc['id']], ['side', 'debit'], ['operation_type[]', 'card'], ['status[]', 'completed'],
+            $r = qonto_request('GET', '/transactions', [['bank_account_id', (string)$acc['id']], ['side', 'debit'], ['operation_type[]', 'card'], ['status[]', 'completed'], ['status[]', 'pending'],
                 ['emitted_at_from', $since.'T00:00:00.000Z'], ['per_page', '100'], ['page', (string)$page]]);
             if (!$r['ok']) { $error = qonto_error_text($r); return null; }
             foreach ((array)($r['json']['transactions'] ?? []) as $t) $out[] = $t;
@@ -188,7 +145,7 @@ function exp_qonto_set(int $id, array $v): void
 function exp_qonto_attention(array $row, string $state, string $msg, array $more = []): void
 {
     exp_qonto_set((int)$row['id'], ['qonto_state' => $state, 'qonto_msg' => mb_substr($msg, 0, 500), 'qonto_checked_at' => date('Y-m-d H:i:s')] + $more);
-    if ($row['qonto_state'] !== $state) disp_notify('depense', 'Qonto à regarder — '.$row['merchant'].' '.number_format((float)$row['amount_ttc'], 2, ',', ' ').' €',
+    if ($row['qonto_state'] !== $state) disp_notify('depense', 'Qonto à regarder — '.exp_title($row).' '.number_format((float)$row['amount_ttc'], 2, ',', ' ').' €',
         $msg, 'dispatcher/depenses.php?vue=qonto#d'.(int)$row['id'], null, 'qonto-'.(int)$row['id'].'-'.$state.'-'.date('Ymd'));
 }
 
@@ -196,10 +153,13 @@ function exp_qonto_attention(array $row, string $state, string $msg, array $more
 function exp_qonto_attach(array $row, array $tx, string $by): string
 {
     $id = (int)$row['id'];
+    // La date et le magasin du paiement font foi ; le magasin écrit par le technicien est gardé.
+    $row['expense_date'] = $tx['date'] ?? exp_paris_date((string)($tx['emitted_at'] ?? '')) ?: $row['expense_date'];
+    if ((string)$row['merchant'] === '') $row['merchant'] = mb_substr((string)(($tx['clean_counterparty_name'] ?? '') ?: ($tx['label'] ?? '')), 0, 120);
     try {   // un paiement ne sert qu'à une dépense, et une dépense n'est envoyée que par un traitement à la fois
-        $n = exp_run("UPDATE tech_expenses SET qonto_state = 'envoi', qonto_tx = ?, qonto_label = ?, qonto_msg = NULL, qonto_candidates = NULL, qonto_checked_at = ?
+        $n = exp_run("UPDATE tech_expenses SET qonto_state = 'envoi', expense_date = ?, merchant = ?, qonto_tx = ?, qonto_label = ?, qonto_msg = NULL, qonto_candidates = NULL, qonto_checked_at = ?
             WHERE id = ? AND qonto_state = ? AND status IN ('a_verifier', 'valide')",
-            [(string)$tx['id'], mb_substr((string)($tx['label'] ?? ''), 0, 120), date('Y-m-d H:i:s'), $id, $row['qonto_state']]);
+            [$row['expense_date'], $row['merchant'], (string)$tx['id'], mb_substr((string)($tx['label'] ?? ''), 0, 120), date('Y-m-d H:i:s'), $id, $row['qonto_state']]);
     } catch (Throwable $e) { return 'Ce paiement est déjà relié à une autre dépense.'; }
     if ($n !== 1) return 'Cette dépense a changé entre-temps : rechargez la page.';
     $sent = json_decode((string)($row['qonto_files'] ?? ''), true) ?: [];
@@ -232,11 +192,15 @@ function exp_qonto_attach(array $row, array $tx, string $by): string
 function exp_qonto_place(array $row, array $txs, string $by): string
 {
     if ((string)$row['qonto_tx'] !== '') {   // ticket corrigé : même paiement qu'avant
-        return exp_qonto_attach($row, ['id' => $row['qonto_tx'], 'label' => $row['qonto_label']], $by);
+        return exp_qonto_attach($row, ['id' => $row['qonto_tx'], 'label' => $row['qonto_label'], 'date' => $row['expense_date']], $by);
     }
     $taken = [];
     foreach (db_fetch_all('SELECT qonto_tx FROM tech_expenses WHERE qonto_tx IS NOT NULL') as $t) $taken[(string)$t['qonto_tx']] = true;
     $m = exp_match($row, $txs, $taken);
+    if ($m['found'] && $m['found']['status'] === 'pending') {
+        exp_qonto_set((int)$row['id'], ['qonto_state' => 'attente', 'qonto_msg' => 'Paiement trouvé : le ticket sera ajouté dès que la banque l\'aura confirmé.', 'qonto_checked_at' => date('Y-m-d H:i:s')]);
+        return 'Paiement trouvé, mais pas encore confirmé par la banque : le ticket sera ajouté ensuite.';
+    }
     if ($m['found']) return exp_qonto_attach($row, $m['found'], $by);
     if ($m['candidates']) {
         $c = array_map(static fn($t) => ['id' => (string)$t['id'], 'label' => (string)($t['label'] ?? ''), 'date' => exp_paris_date((string)$t['emitted_at'])], array_slice($m['candidates'], 0, 8));
@@ -244,13 +208,13 @@ function exp_qonto_place(array $row, array $txs, string $by): string
         return 'Plusieurs paiements de ce montant : choisissez le bon.';
     }
     if ($m['already']) { exp_qonto_attention($row, 'deja', 'Ce paiement a déjà un justificatif dans Qonto : rien n\'a été ajouté.'); return 'Ce paiement a déjà un justificatif dans Qonto.'; }
-    $late = max(strtotime((string)$row['expense_date']), strtotime((string)$row['created_at']) - 5 * 86400) < time() - EXP_QONTO_WAIT_DAYS * 86400;
-    if ($late) exp_qonto_attention($row, 'choisir', 'Aucun paiement carte de ce montant à cette date : vérifiez le montant, la date, ou si c\'était vraiment la carte.');
+    $late = strtotime((string)$row['created_at']) < time() - EXP_QONTO_WAIT_DAYS * 86400;
+    if ($late) exp_qonto_attention($row, 'choisir', 'Aucun paiement carte de ce prix dans Qonto : vérifiez le prix, la date, ou si c\'était vraiment la carte.');
     else exp_qonto_set((int)$row['id'], ['qonto_state' => 'attente', 'qonto_msg' => 'Paiement pas encore visible dans Qonto.', 'qonto_checked_at' => date('Y-m-d H:i:s')]);
     return 'Aucun paiement carte de ce montant n\'est visible dans Qonto pour l\'instant.';
 }
 
-/** Compare la TVA lue par Qonto. Qonto lit le ticket en arrière-plan : on lui laisse le temps. */
+/** Qonto a-t-il lu la TVA ? Il lit le ticket en arrière-plan : on lui laisse le temps. */
 function exp_qonto_check_vat(array $row): string
 {
     $r = exp_qonto_transaction((string)$row['qonto_tx']);
@@ -262,19 +226,14 @@ function exp_qonto_check_vat(array $row): string
         return 'Le ticket n\'est pas encore visible dans Qonto.';
     }
     $seen = exp_qonto_vat($tx);
-    $mine = round(array_sum(exp_vat($row)), 2);
-    $res = exp_vat_compare($mine, $seen);
-    $age = time() - strtotime((string)$row['qonto_sent_at']);
-    $eur = static fn(float $n): string => number_format($n, 2, ',', ' ').' €';
-    if ($res === 'ok') {
+    if ($seen !== null) {
         exp_qonto_set($id, ['qonto_state' => 'tva_ok', 'qonto_vat' => $seen, 'qonto_msg' => null, 'qonto_checked_at' => date('Y-m-d H:i:s')]);
         exp_run("UPDATE tech_expenses SET status = 'regle', settled_at = NOW(), decided_at = NOW(), decided_by = COALESCE(decided_by, 'automatique') WHERE id = ? AND status IN ('a_verifier', 'valide')", [$id]);
         return '';
     }
-    $msg = $res === 'ecart' ? 'TVA différente : '.$eur($mine).' sur le ticket d\'après le technicien, '.$eur((float)$seen).' lue par Qonto.'
-        : 'Qonto n\'a pas trouvé la TVA ('.$eur($mine).' d\'après le technicien) : ajoutez-la dans Qonto.';
-    if ($age < ($res === 'ecart' ? 3600 : 86400)) { exp_qonto_set($id, ['qonto_checked_at' => date('Y-m-d H:i:s')]); return 'Qonto n\'a pas fini de lire le ticket.'; }
-    exp_qonto_attention($row, $res === 'ecart' ? 'tva_ecart' : 'tva_absente', $msg, ['qonto_vat' => $seen]);
+    if (strtotime((string)$row['qonto_sent_at']) > time() - 86400) { exp_qonto_set($id, ['qonto_checked_at' => date('Y-m-d H:i:s')]); return 'Qonto n\'a pas fini de lire le ticket.'; }
+    $msg = 'Ticket ajouté, mais Qonto n\'y a pas trouvé de TVA : ajoutez-la dans Qonto, ou validez s\'il n\'y en a pas.';
+    exp_qonto_attention($row, 'tva_absente', $msg);
     return $msg;
 }
 
@@ -296,22 +255,22 @@ function exp_qonto_run(): string
         $rows = db_fetch_all("SELECT * FROM tech_expenses WHERE kind = 'cb' AND qonto_state = 'attente' AND status IN ('a_verifier', 'valide')
             AND (qonto_checked_at IS NULL OR qonto_checked_at < ?) ORDER BY id LIMIT 20", [date('Y-m-d H:i:s', time() - 3600)]);
         if ($rows) {
-            $txs = exp_qonto_payments(date('Y-m-d', strtotime(min(array_column($rows, 'expense_date')).' -2 days')), $err);
+            $txs = exp_qonto_payments(date('Y-m-d', strtotime(min(array_column($rows, 'expense_date')).' -12 days')), $err);
             if ($txs !== null) foreach ($rows as $row) { if (time() > $end) break; if (exp_qonto_place($row, $txs, 'automatique') === '') $sent++; }
             elseif (str_contains($err, 'clé')) disp_notify('depense', 'Qonto : envoi des tickets arrêté', $err, 'dispatcher/settings.php?tab=qonto', null, 'qonto-cle-'.date('Ymd'));
         }
     }
-    // Écart ou TVA absente : revérifié pendant 30 jours, au cas où elle est corrigée dans Qonto.
+    // TVA absente : revérifiée pendant 30 jours, au cas où elle est ajoutée dans Qonto.
     foreach (db_fetch_all("SELECT * FROM tech_expenses WHERE (qonto_state = 'envoye' AND qonto_sent_at < ? AND (qonto_checked_at IS NULL OR qonto_checked_at < ?))
-            OR (qonto_state IN ('tva_ecart', 'tva_absente') AND qonto_checked_at < ? AND qonto_sent_at > ?) ORDER BY qonto_checked_at LIMIT 20",
+            OR (qonto_state = 'tva_absente' AND qonto_checked_at < ? AND qonto_sent_at > ?) ORDER BY qonto_checked_at LIMIT 20",
             [date('Y-m-d H:i:s', time() - 300), date('Y-m-d H:i:s', time() - 1200), date('Y-m-d H:i:s', time() - 21600), date('Y-m-d H:i:s', time() - 30 * 86400)]) as $row) {
         if (time() > $end) break;
         exp_qonto_check_vat($row); $checked++;
     }
-    return $err !== '' ? $err : $sent.' ticket(s) envoyé(s), '.$checked.' TVA contrôlée(s)';
+    return $err !== '' ? $err : $sent.' ticket(s) envoyé(s), '.$checked.' TVA vérifiée(s)';
 }
 
-/** Boutons du bureau : envoyer / rechercher, choisir le paiement, recontrôler la TVA. */
+/** Boutons du bureau : envoyer / rechercher, choisir le paiement, revérifier la TVA. */
 function exp_qonto_action(int $id, string $do, string $txId, string $by): string
 {
     $row = exp_get($id);
@@ -328,7 +287,7 @@ function exp_qonto_action(int $id, string $do, string $txId, string $by): string
     }
     if ($do !== 'send') return 'Action inconnue.';
     $err = '';
-    $txs = exp_qonto_payments(date('Y-m-d', strtotime((string)$row['expense_date'].' -2 days')), $err);
+    $txs = exp_qonto_payments(date('Y-m-d', strtotime((string)$row['expense_date'].' -12 days')), $err);
     return $txs === null ? (string)$err : exp_qonto_place($row, $txs, $by);
 }
 
@@ -338,8 +297,8 @@ function exp_qonto_label(array $row): ?array
     return match ((string)$row['qonto_state']) {
         'attente'     => [(string)$row['qonto_msg'] ?: (exp_qonto_auto() ? 'Envoi dans Qonto en attente' : 'Pas encore dans Qonto'), '#b45309'],
         'envoi'       => ['Envoi dans Qonto en cours', '#b45309'],
-        'envoye'      => ['Dans Qonto, contrôle de la TVA en cours', '#2563eb'],
-        'tva_ok'      => ['Dans Qonto, TVA identique', '#16a34a'],
+        'envoye'      => ['Dans Qonto, lecture de la TVA en cours', '#2563eb'],
+        'tva_ok'      => ['Dans Qonto, TVA lue : '.number_format((float)$row['qonto_vat'], 2, ',', ' ').' €', '#16a34a'],
         '', 'vide'    => null,
         default       => [(string)$row['qonto_msg'], '#dc2626'],
     };
