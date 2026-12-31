@@ -1,0 +1,323 @@
+{
+ "pages": [
+  {
+   "id": "cover",
+   "titre": "24 pannes de la chaudière à condensation",
+   "partie": "La méthode avant de chercher"
+  },
+  {
+   "id": "methode",
+   "titre": "Avant de chercher : cinq questions"
+  },
+  {
+   "id": "trier",
+   "titre": "Le bon réflexe : que fait la chaudière ?"
+  },
+  {
+   "id": "p01",
+   "titre": "Le siphon est bouché",
+   "partie": "Condensats"
+  },
+  {
+   "id": "p01b",
+   "titre": "Le siphon est bouché"
+  },
+  {
+   "id": "p01c",
+   "titre": "Le siphon est bouché"
+  },
+  {
+   "id": "p02",
+   "titre": "L’évacuation des condensats est gelée"
+  },
+  {
+   "id": "p02b",
+   "titre": "L’évacuation des condensats est gelée"
+  },
+  {
+   "id": "p02c",
+   "titre": "L’évacuation des condensats est gelée"
+  },
+  {
+   "id": "p03",
+   "titre": "Le siphon est vide"
+  },
+  {
+   "id": "p03b",
+   "titre": "Le siphon est vide"
+  },
+  {
+   "id": "p03c",
+   "titre": "Le siphon est vide"
+  },
+  {
+   "id": "p04",
+   "titre": "La pente est mauvaise"
+  },
+  {
+   "id": "p04b",
+   "titre": "La pente est mauvaise"
+  },
+  {
+   "id": "p04c",
+   "titre": "La pente est mauvaise"
+  },
+  {
+   "id": "p05",
+   "titre": "La pompe de relevage est en panne"
+  },
+  {
+   "id": "p05b",
+   "titre": "La pompe de relevage est en panne"
+  },
+  {
+   "id": "p05c",
+   "titre": "La pompe de relevage est en panne"
+  },
+  {
+   "id": "p06",
+   "titre": "Le gaz n’arrive pas assez",
+   "partie": "Allumage et flamme"
+  },
+  {
+   "id": "p06b",
+   "titre": "Le gaz n’arrive pas assez"
+  },
+  {
+   "id": "p06c",
+   "titre": "Le gaz n’arrive pas assez"
+  },
+  {
+   "id": "p07",
+   "titre": "L’électrode n’allume plus"
+  },
+  {
+   "id": "p07b",
+   "titre": "L’électrode n’allume plus"
+  },
+  {
+   "id": "p07c",
+   "titre": "L’électrode n’allume plus"
+  },
+  {
+   "id": "p08",
+   "titre": "La flamme n’est pas reconnue"
+  },
+  {
+   "id": "p08b",
+   "titre": "La flamme n’est pas reconnue"
+  },
+  {
+   "id": "p08c",
+   "titre": "La flamme n’est pas reconnue"
+  },
+  {
+   "id": "p09",
+   "titre": "La vanne gaz ne s’ouvre pas"
+  },
+  {
+   "id": "p09b",
+   "titre": "La vanne gaz ne s’ouvre pas"
+  },
+  {
+   "id": "p09c",
+   "titre": "La vanne gaz ne s’ouvre pas"
+  },
+  {
+   "id": "p10",
+   "titre": "Le mélange air et gaz est déréglé"
+  },
+  {
+   "id": "p10b",
+   "titre": "Le mélange air et gaz est déréglé"
+  },
+  {
+   "id": "p10c",
+   "titre": "Le mélange air et gaz est déréglé"
+  },
+  {
+   "id": "p11",
+   "titre": "Le ventilateur est en panne",
+   "partie": "Air, fumées et étanchéité"
+  },
+  {
+   "id": "p11b",
+   "titre": "Le ventilateur est en panne"
+  },
+  {
+   "id": "p11c",
+   "titre": "Le ventilateur est en panne"
+  },
+  {
+   "id": "p12",
+   "titre": "Le corps de chauffe est encrassé"
+  },
+  {
+   "id": "p12b",
+   "titre": "Le corps de chauffe est encrassé"
+  },
+  {
+   "id": "p12c",
+   "titre": "Le corps de chauffe est encrassé"
+  },
+  {
+   "id": "p13",
+   "titre": "La ventouse aspire ses fumées"
+  },
+  {
+   "id": "p13b",
+   "titre": "La ventouse aspire ses fumées"
+  },
+  {
+   "id": "p13c",
+   "titre": "La ventouse aspire ses fumées"
+  },
+  {
+   "id": "p14",
+   "titre": "Un joint de ventouse fuit"
+  },
+  {
+   "id": "p14b",
+   "titre": "Un joint de ventouse fuit"
+  },
+  {
+   "id": "p14c",
+   "titre": "Un joint de ventouse fuit"
+  },
+  {
+   "id": "p15",
+   "titre": "Le joint du brûleur ne tient plus"
+  },
+  {
+   "id": "p15b",
+   "titre": "Le joint du brûleur ne tient plus"
+  },
+  {
+   "id": "p15c",
+   "titre": "Le joint du brûleur ne tient plus"
+  },
+  {
+   "id": "p16",
+   "titre": "La sécurité des fumées a coupé"
+  },
+  {
+   "id": "p16b",
+   "titre": "La sécurité des fumées a coupé"
+  },
+  {
+   "id": "p16c",
+   "titre": "La sécurité des fumées a coupé"
+  },
+  {
+   "id": "p17",
+   "titre": "L’eau ne circule pas assez",
+   "partie": "Eau et circulation"
+  },
+  {
+   "id": "p17b",
+   "titre": "L’eau ne circule pas assez"
+  },
+  {
+   "id": "p17c",
+   "titre": "L’eau ne circule pas assez"
+  },
+  {
+   "id": "p18",
+   "titre": "Le corps de chauffe est emboué"
+  },
+  {
+   "id": "p18b",
+   "titre": "Le corps de chauffe est emboué"
+  },
+  {
+   "id": "p18c",
+   "titre": "Le corps de chauffe est emboué"
+  },
+  {
+   "id": "p19",
+   "titre": "Une sonde se trompe"
+  },
+  {
+   "id": "p19b",
+   "titre": "Une sonde se trompe"
+  },
+  {
+   "id": "p19c",
+   "titre": "Une sonde se trompe"
+  },
+  {
+   "id": "p20",
+   "titre": "La pression d’eau est trop basse"
+  },
+  {
+   "id": "p20b",
+   "titre": "La pression d’eau est trop basse"
+  },
+  {
+   "id": "p20c",
+   "titre": "La pression d’eau est trop basse"
+  },
+  {
+   "id": "p21",
+   "titre": "Elle ne condense pas",
+   "partie": "Réglage et commande"
+  },
+  {
+   "id": "p21b",
+   "titre": "Elle ne condense pas"
+  },
+  {
+   "id": "p21c",
+   "titre": "Elle ne condense pas"
+  },
+  {
+   "id": "p22",
+   "titre": "La sonde extérieure se trompe"
+  },
+  {
+   "id": "p22b",
+   "titre": "La sonde extérieure se trompe"
+  },
+  {
+   "id": "p22c",
+   "titre": "La sonde extérieure se trompe"
+  },
+  {
+   "id": "p23",
+   "titre": "Elle démarre et s’arrête sans cesse"
+  },
+  {
+   "id": "p23b",
+   "titre": "Elle démarre et s’arrête sans cesse"
+  },
+  {
+   "id": "p23c",
+   "titre": "Elle démarre et s’arrête sans cesse"
+  },
+  {
+   "id": "p24",
+   "titre": "La carte électronique est en défaut"
+  },
+  {
+   "id": "p24b",
+   "titre": "La carte électronique est en défaut"
+  },
+  {
+   "id": "p24c",
+   "titre": "La carte électronique est en défaut"
+  },
+  {
+   "id": "recap1",
+   "titre": "Récapitulatif : pannes 1 à 8",
+   "partie": "Pour réviser"
+  },
+  {
+   "id": "recap2",
+   "titre": "Récapitulatif : pannes 9 à 16"
+  },
+  {
+   "id": "recap3",
+   "titre": "Récapitulatif : pannes 17 à 24"
+  }
+ ]
+}

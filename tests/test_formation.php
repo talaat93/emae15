@@ -67,7 +67,7 @@ check('parents et cours existent', $pbr, []);
 check('aucun cours oublié', array_values(array_diff(array_keys(formation_catalogue()), $ranges)), []);
 check('les quatre métiers', formation_enfants(''), ['electricite', 'chauffage', 'plomberie', 'autres']);
 check('chauffe-eau rangé en plomberie', count(formation_cours_de('plomberie')), 6);
-check('chauffage compte les cours sans doublon', count(formation_cours_de('chauffage')), 12);
+check('chauffage compte les cours sans doublon', count(formation_cours_de('chauffage')), 18);
 
 echo "\n5. Pièces\n";
 $idsDe = []; foreach (formation_appareils() as $a => $_) $idsDe[$a] = array_column(formation_pages(formation_cours_pannes((string)$a)), 'id'); $pb = [];
@@ -87,11 +87,12 @@ check('dossier des envois fermé au web', str_contains((string)file_get_contents
 
 check('chaque appareil garde ses pièces', [formation_etiquettes('')[formation_etiquette('Disjoncteur')] ?? '', formation_etiquettes('ce')['thermostat'] ?? '', isset(formation_etiquettes('ce')['disjoncteur'])], ['alimentation', 'ce-thermostat', false]);
 check('mesures fioul complètes', array_unique(array_values(array_map('count', formation_fi_mesures()))), [8]);
-check('clés rangées par appareil', array_map('formation_appareil', ['lecon1', 'ce-cuve', 'fi-cuve', 'co-ambiant']), ['', 'ce', 'fi', '']);
+check('mesures condensation complètes', array_unique(array_values(array_map('count', formation_cd_mesures()))), [8]);
+check('clés rangées par appareil', array_map('formation_appareil', ['lecon1', 'ce-cuve', 'fi-cuve', 'cd-siphon', 'co-ambiant']), ['', 'ce', 'fi', 'cd', '']);
 check('mesures du chauffe-eau complètes', array_unique(array_map('count', formation_ce_mesures())), ['ce-tension' => 8]);
 
 echo "\n5 bis. Pannes : réparties dans les leçons et accessibles en dépannage\n";
-foreach (['' => 30, 'ce' => 22, 'fi' => 24] as $app => $nb) {
+foreach (['' => 30, 'ce' => 22, 'fi' => 24, 'cd' => 24] as $app => $nb) {
     $toutes = array_keys(formation_pannes_liste($app)); $placees = []; $nom = formation_appareils()[$app][1];
     foreach (formation_pannes_lecons() as $l => $plan) if (formation_appareil($l) === $app) {
         foreach ($plan as $page => $ids) $placees = array_merge($placees, $ids);
@@ -113,6 +114,8 @@ check('panne inconnue', formation_panne('', '../p01'), null);
 check('appareil reconnu : ballon', formation_appareil_du_texte('Fuite sur ballon d\'eau chaude'), 'ce');
 check('appareil reconnu : chaudière', formation_appareil_du_texte('Chaudière Saunier Duval en panne'), '');
 check('appareil reconnu : fioul', formation_appareil_du_texte('Chaudière fioul'), 'fi');
+check('appareil reconnu : condensation', formation_appareil_du_texte('Chaudière gaz à condensation'), 'cd');
+check('fioul à condensation : reste du fioul', formation_appareil_du_texte('Chaudière fioul à condensation'), 'fi');
 check('appareil non traité : granulés', formation_appareil_du_texte('Chaudière à granulés'), null);
 check('intervention sans appareil', formation_appareil_du_texte('Évier bouché'), null);
 

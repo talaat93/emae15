@@ -1,0 +1,67 @@
+{
+ "pages": [
+  {
+   "id": "cover",
+   "titre": "L’entretien annuel de la chaudière à condensation",
+   "partie": "Avant de commencer"
+  },
+  {
+   "id": "pourquoi",
+   "titre": "Pourquoi chaque année ?"
+  },
+  {
+   "id": "materiel",
+   "titre": "Ce qu’il faut dans le camion"
+  },
+  {
+   "id": "ordre",
+   "titre": "Les neuf étapes, toujours dans le même ordre"
+  },
+  {
+   "id": "e1",
+   "titre": "Étape 1 : Écouter et mesurer",
+   "partie": "Les neuf étapes"
+  },
+  {
+   "id": "e2",
+   "titre": "Étape 2 : Couper gaz et courant"
+  },
+  {
+   "id": "e3",
+   "titre": "Étape 3 : Ouvrir le brûleur"
+  },
+  {
+   "id": "e4",
+   "titre": "Étape 4 : Corps de chauffe : lire la notice d’abord"
+  },
+  {
+   "id": "e5",
+   "titre": "Étape 5 : Électrode et brûleur"
+  },
+  {
+   "id": "e6",
+   "titre": "Étape 6 : Siphon et condensats"
+  },
+  {
+   "id": "e7",
+   "titre": "Étape 7 : Remonter et contrôler l’étanchéité"
+  },
+  {
+   "id": "e8",
+   "titre": "Étape 8 : Mesurer et régler"
+  },
+  {
+   "id": "e9",
+   "titre": "Étape 9 : Essayer et attester"
+  },
+  {
+   "id": "erreurs",
+   "titre": "Les erreurs qui coûtent cher",
+   "partie": "À retenir"
+  },
+  {
+   "id": "retenir",
+   "titre": "À retenir"
+  }
+ ]
+}

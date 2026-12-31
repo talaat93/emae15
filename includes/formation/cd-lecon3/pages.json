@@ -1,0 +1,64 @@
+{
+ "pages": [
+  {
+   "id": "cover",
+   "titre": "L’eau, la régulation et le réglage",
+   "partie": "L’eau doit circuler"
+  },
+  {
+   "id": "circulation",
+   "titre": "Un corps de chauffe qui n’aime pas la boue"
+  },
+  {
+   "id": "protection",
+   "titre": "Protéger l’eau du chauffage"
+  },
+  {
+   "id": "sondes",
+   "titre": "Les sondes : les yeux de la carte"
+  },
+  {
+   "id": "loi",
+   "titre": "La courbe de chauffe : juste assez chaud",
+   "partie": "Chauffer moins chaud"
+  },
+  {
+   "id": "emetteurs",
+   "titre": "Ce que la chaudière aime"
+  },
+  {
+   "id": "modulation",
+   "titre": "Elle module : longue marche, petite flamme"
+  },
+  {
+   "id": "carte",
+   "titre": "La carte décide de tout"
+  },
+  {
+   "id": "mesures",
+   "titre": "Les mesures qui jugent la chaudière",
+   "partie": "Mesurer et régler"
+  },
+  {
+   "id": "reglage",
+   "titre": "Régler dans le bon ordre"
+  },
+  {
+   "id": "co",
+   "titre": "Le CO : trois seuils à connaître"
+  },
+  {
+   "id": "quiz",
+   "titre": "Vérifiez vos acquis",
+   "partie": "À vous de jouer"
+  },
+  {
+   "id": "reponses",
+   "titre": "Les réponses"
+  },
+  {
+   "id": "retenir",
+   "titre": "Ce qu’il faut retenir"
+  }
+ ]
+}

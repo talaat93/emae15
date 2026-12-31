@@ -1,0 +1,62 @@
+{
+ "pages": [
+  {
+   "id": "cover",
+   "titre": "Récupérer la chaleur des fumées",
+   "partie": "Comprendre la condensation"
+  },
+  {
+   "id": "idee",
+   "titre": "Une chaleur cachée dans la vapeur"
+  },
+  {
+   "id": "retour",
+   "titre": "La clé : une eau de retour assez froide"
+  },
+  {
+   "id": "corps",
+   "titre": "Le corps de chauffe : deux métiers"
+  },
+  {
+   "id": "siphon",
+   "titre": "Le siphon : un bouchon d’eau",
+   "partie": "L’eau des condensats"
+  },
+  {
+   "id": "evacuation",
+   "titre": "L’évacuation : en plastique et en pente"
+  },
+  {
+   "id": "ventouse",
+   "titre": "La ventouse ramène aussi ses condensats",
+   "partie": "Les fumées"
+  },
+  {
+   "id": "compare",
+   "titre": "Classique ou condensation ?",
+   "partie": "Vue d’ensemble"
+  },
+  {
+   "id": "trajet",
+   "titre": "Le trajet de la chaleur en cinq étapes"
+  },
+  {
+   "id": "danger",
+   "titre": "Sécurité : quatre règles à respecter",
+   "partie": "À vous de jouer"
+  },
+  {
+   "id": "quiz",
+   "titre": "Vérifiez vos acquis",
+   "partie": "À vous de jouer"
+  },
+  {
+   "id": "reponses",
+   "titre": "Les réponses"
+  },
+  {
+   "id": "retenir",
+   "titre": "Ce qu’il faut retenir"
+  }
+ ]
+}

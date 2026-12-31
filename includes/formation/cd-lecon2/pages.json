@@ -1,0 +1,65 @@
+{
+ "pages": [
+  {
+   "id": "cover",
+   "titre": "Le brûleur et la flamme",
+   "partie": "Le mélange"
+  },
+  {
+   "id": "premelange",
+   "titre": "Un mélange préparé à l’avance"
+  },
+  {
+   "id": "ventilateur",
+   "titre": "Le ventilateur donne la puissance"
+  },
+  {
+   "id": "vannegaz",
+   "titre": "La vanne gaz : deux clapets et un réglage fin"
+  },
+  {
+   "id": "bruleur",
+   "titre": "Le brûleur et son joint"
+  },
+  {
+   "id": "electrode",
+   "titre": "L’électrode allume, puis surveille",
+   "partie": "Allumer et surveiller"
+  },
+  {
+   "id": "sequence",
+   "titre": "Le démarrage, toujours dans cet ordre"
+  },
+  {
+   "id": "codes",
+   "titre": "L’écran donne la piste"
+  },
+  {
+   "id": "melange",
+   "titre": "Trop de gaz, trop d’air, juste bien",
+   "partie": "Le bon mélange"
+  },
+  {
+   "id": "conduit",
+   "titre": "L’air et les fumées dans le même conduit",
+   "partie": "Les fumées"
+  },
+  {
+   "id": "sfumees",
+   "titre": "Une sonde protège le conduit"
+  },
+  {
+   "id": "quiz",
+   "titre": "Vérifiez vos acquis",
+   "partie": "À vous de jouer"
+  },
+  {
+   "id": "reponses",
+   "titre": "Les réponses"
+  },
+  {
+   "id": "retenir",
+   "titre": "Ce qu’il faut retenir"
+  }
+ ]
+}

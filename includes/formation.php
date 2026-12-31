@@ -11,8 +11,8 @@ declare(strict_types=1);
  * Le dossier includes/ est interdit d'accès par le .htaccess : une page ne sort que par
  * tech/formation.php, après vérification de la connexion.
  *
- * Trois appareils (formation_appareils()) : la chaudière gaz, sans préfixe, le chauffe-eau électrique
- * (« ce- ») et la chaudière fioul (« fi- »). Le préfixe est celui de toutes les clés de l'appareil :
+ * Quatre appareils (formation_appareils()) : la chaudière gaz, sans préfixe, la chaudière à condensation
+ * (« cd- »), la chaudière fioul (« fi- ») et le chauffe-eau électrique (« ce- »). Le préfixe est celui de toutes les clés de l'appareil :
  * cours, pièces, exercices, mesures. Un appareil de plus = une ligne là-bas, ses cours et ses données.
  *
  * Autour des cours : quiz (formation_quiz.php), pièces cliquables (formation_pieces.php), mesures,
@@ -21,6 +21,7 @@ declare(strict_types=1);
  */
 require_once __DIR__.'/formation_chauffe_eau.php';
 require_once __DIR__.'/formation_fioul.php';
+require_once __DIR__.'/formation_condensation.php';
 require_once __DIR__.'/formation_quiz.php';
 require_once __DIR__.'/formation_pieces.php';
 require_once __DIR__.'/formation_terrain.php';
@@ -37,6 +38,12 @@ function formation_catalogue(): array
         'entretien' => ['L\'entretien annuel, étape par étape', 'Les dix étapes communes à toutes les chaudières, puis ce qui change selon le combustible.'],
         'pannes' => ['30 pannes classiques', 'Pour chaque panne : la comprendre, puis la chercher pas à pas.'],
         'cours'  => ['Cours complet — La chaudière gaz à ventouse', 'La synthèse, avec le schéma de principe complet.'],
+        'cd-lecon1' => ['Leçon 1 — Récupérer la chaleur des fumées', 'La condensation, le corps de chauffe, le siphon, l\'évacuation et la ventouse.'],
+        'cd-lecon2' => ['Leçon 2 — Le brûleur et la flamme', 'Le ventilateur, la vanne gaz, l\'électrode, le démarrage et les codes.'],
+        'cd-lecon3' => ['Leçon 3 — L\'eau, la régulation et le réglage', 'Le débit, les sondes, la courbe de chauffe, la modulation et la combustion.'],
+        'cd-cours' => ['Cours complet — La chaudière à condensation', 'La synthèse : schéma complet, installation, mesures et règles 2027.'],
+        'cd-entretien' => ['L\'entretien annuel de la chaudière à condensation', 'Neuf étapes : mesurer, nettoyer selon la notice, joints, siphon, réglage.'],
+        'cd-pannes' => ['24 pannes de la chaudière à condensation', 'Pour chaque panne : la comprendre, puis la chercher pas à pas.'],
         'fi-lecon1' => ['Leçon 1 — De la cuve à la flamme', 'La cuve, le filtre, la pompe, l\'électrovanne, le gicleur et l\'étincelle.'],
         'fi-lecon2' => ['Leçon 2 — L\'allumage et les sécurités', 'Le cycle de démarrage, la cellule, le coffret et la surchauffe.'],
         'fi-lecon3' => ['Leçon 3 — L\'air, les fumées et le réglage', 'La suie, les mesures de combustion, le tirage et le CO.'],
@@ -66,7 +73,7 @@ function formation_rubriques(): array
         'chaudiere'    => ['Chaudière', 'Gaz, fioul, bois, granulés', 'chauffage', [], false],
         'pac'          => ['Pompe à chaleur', 'Air/eau, air/air, géothermie', 'chauffage', [], false],
         'chaudiere-gaz' => ['Chaudière à gaz', 'Le modèle classique à ventouse', 'chaudiere', ['lecon1', 'lecon2', 'lecon3', 'cours', 'entretien', 'pannes'], true],
-        'chaudiere-condensation' => ['Chaudière à gaz à condensation', 'Condensats, siphon, basse température', 'chaudiere', ['entretien'], false],
+        'chaudiere-condensation' => ['Chaudière à gaz à condensation', 'Condensats, siphon, basse température', 'chaudiere', ['cd-lecon1', 'cd-lecon2', 'cd-lecon3', 'cd-cours', 'cd-entretien', 'cd-pannes'], true],
         'chaudiere-fioul'    => ['Chaudière à fioul', 'Brûleur, gicleur, cuve', 'chaudiere', ['fi-lecon1', 'fi-lecon2', 'fi-lecon3', 'fi-cours', 'fi-entretien', 'fi-pannes'], true],
         'chaudiere-bois'     => ['Chaudière à bois', 'Bûches et bois déchiqueté', 'chaudiere', ['entretien'], false],
         'chaudiere-granules' => ['Chaudière à granulés', 'Silo, vis d\'alimentation, creuset', 'chaudiere', ['entretien'], false],
@@ -78,7 +85,7 @@ function formation_rubriques(): array
 /** Appareils de la formation : code (préfixe des clés) => [case, nom court]. '' = chaudière gaz. */
 function formation_appareils(): array
 {
-    return ['' => ['chaudiere-gaz', 'Chaudière gaz'], 'fi' => ['chaudiere-fioul', 'Chaudière fioul'], 'ce' => ['chauffe-eau', 'Chauffe-eau électrique']];
+    return ['' => ['chaudiere-gaz', 'Chaudière gaz'], 'cd' => ['chaudiere-condensation', 'Chaudière à condensation'], 'fi' => ['chaudiere-fioul', 'Chaudière fioul'], 'ce' => ['chauffe-eau', 'Chauffe-eau électrique']];
 }
 
 /** Appareil d'un cours, d'une pièce, d'une mesure ou d'un exercice, d'après sa clé. */

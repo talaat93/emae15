@@ -132,7 +132,7 @@ function fv_rubrique(array $tech, string $r): void
         echo '<div class="ta-h2">Sur le terrain</div>'
             .fv_lien(fv_outil('v=pieces', $app), 'Reconnaître les pièces', count(formation_de(formation_pieces(), $app)).' pièces : le dessin, la vraie pièce, les signes de panne')
             .fv_lien(fv_outil('v=exercices', $app), 'Exercices de dépannage', count(formation_de(formation_exercices(), $app)).' cas chez un client : à vous de décider')
-            .fv_lien(fv_outil('v=mesures', $app), 'Les mesures', ['ce' => 'Tension, ohms, isolement, température, pression', 'fi' => 'Pression, dépression, noircissement, combustion, monoxyde de carbone'][$app] ?? 'Tension, vase d\'expansion, gaz, combustion, monoxyde de carbone')
+            .fv_lien(fv_outil('v=mesures', $app), 'Les mesures', ['cd' => 'Gaz, combustion, air aspiré, flamme, départ et retour, monoxyde de carbone', 'ce' => 'Tension, ohms, isolement, température, pression', 'fi' => 'Pression, dépression, noircissement, combustion, monoxyde de carbone'][$app] ?? 'Tension, vase d\'expansion, gaz, combustion, monoxyde de carbone')
             .fv_lien(fv_outil('v=entretien', $app), 'Liste d\'entretien', 'À cocher chez le client')
             .($app !== '' ? '' : fv_lien(fv_url('v=codes'), 'Pannes et codes défaut', 'Passer d\'une panne du cours aux codes de chaque marque'));
     }
@@ -215,19 +215,19 @@ function fv_mesures(string $x): void
 
 function fv_entretien(): void
 {
-    $app = fv_app(); $ce = $app === 'ce'; $fi = $app === 'fi';
+    $app = fv_app(); $ce = $app === 'ce'; $fi = $app === 'fi'; $cours = ($app !== '' ? $app.'-' : '').'entretien';
     fv_entete('Liste d\'entretien', $app !== '' ? formation_appareils()[$app][1] : 'Chaudières de 4 à 400 kW');
     if ($ce) echo '<div class="fo-prudence">Le travail sur la partie électrique est réservé à une personne habilitée. La notice de l\'appareil fixe le détail des opérations. Cette liste reste sur ce téléphone. <a href="'.e(fv_url('c=ce-entretien')).'">Revoir le cours</a></div>';
-    else echo '<div class="fo-prudence">Réservé à un professionnel qualifié. La notice de l\'appareil fixe le détail des opérations, '.($fi ? 'avec la norme NF X50-011 pour le fioul' : 'avec la norme NF X50-010 pour le gaz').'. Cette liste ne remplace pas l\'attestation d\'entretien. Elle reste sur ce téléphone. <a href="'.e(fv_url($fi ? 'c=fi-entretien' : 'c=entretien')).'">Revoir le cours</a></div>';
+    else echo '<div class="fo-prudence">Réservé à un professionnel qualifié. La notice de l\'appareil fixe le détail des opérations, '.($fi ? 'avec la norme NF X50-011 pour le fioul' : 'avec la norme NF X50-010 pour le gaz').'. Cette liste ne remplace pas l\'attestation d\'entretien. Elle reste sur ce téléphone. <a href="'.e(fv_url('c='.$cours)).'">Revoir le cours</a></div>';
     echo '<div id="fo-entretien" data-cle="'.($app !== '' ? 'emae_entretien_'.$app : 'emae_entretien2').'">';
     $n = 0;
-    foreach (($ce ? formation_ce_entretien() : ($fi ? formation_fi_entretien() : formation_entretien())) as $partie => $ops) {
+    foreach ((['ce' => 'formation_ce_entretien', 'fi' => 'formation_fi_entretien', 'cd' => 'formation_cd_entretien'][$app] ?? 'formation_entretien')() as $partie => $ops) {
         echo '<div class="ta-h2">'.e($partie).'</div>';
         foreach ($ops as [$o, $d]) echo '<label class="fo-coche"><input type="checkbox" data-n="'.$n++.'"><span>'.e($o).($d !== '' ? '<small>'.e($d).'</small>' : '').'</span></label>';
         if ($partie === 'Mesures') echo '<label class="fo-co">CO dans la pièce (ppm)<input type="number" id="fo-co" min="0" max="2000" step="1" inputmode="numeric"></label><p id="fo-co-avis" class="fo-co-avis" aria-live="polite" hidden></p>';
     }
     echo '</div><p class="fo-legende" id="fo-avance"></p><button type="button" class="ta-btn fo-large" id="fo-vider">Commencer une nouvelle liste</button>'
-        .'<p class="fo-legende">'.($ce ? 'Source : notice d\'un chauffe-eau mural vertical à résistance stéatite (Tecnomat, Olympic).' : ($fi ? 'Sources : arrêté du 15 septembre 2009 modifié ; notices de brûleurs Stella 3050 et Deville HL 60 ; coffret Siemens LMO.' : 'Sources : arrêté du 15 septembre 2009 modifié ; guide PROFEEL « L\'entretien des installations de chauffage de 4 à 400 kW », octobre 2025.')).'</p>'.fv_script('formation-terrain.js');
+        .'<p class="fo-legende">'.($ce ? 'Source : notice d\'un chauffe-eau mural vertical à résistance stéatite (Tecnomat, Olympic).' : ($fi ? 'Sources : arrêté du 15 septembre 2009 modifié ; notices de brûleurs Stella 3050 et Deville HL 60 ; coffret Siemens LMO.' : ($app === 'cd' ? 'Sources : arrêté du 15 septembre 2009 modifié ; notices elm leblanc 6721826519, Wolf CGB et De Dietrich Naneo.' : 'Sources : arrêté du 15 septembre 2009 modifié ; guide PROFEEL « L\'entretien des installations de chauffage de 4 à 400 kW », octobre 2025.'))).'</p>'.fv_script('formation-terrain.js');
     fv_pied();
 }
 
@@ -320,7 +320,7 @@ function fv_pannes(string $x): void
         echo '<div id="fo-symptomes" class="fo-symptomes" role="group" aria-label="Que se passe-t-il ?"><p>Que se passe-t-il ?</p>';
         foreach (formation_symptomes($choisi) as $s => $ids) echo '<button type="button" data-ids="'.e(implode(' ', $ids)).'" aria-pressed="false">'.e($s).'</button>';
         echo '</div>';
-        echo $choisi === '' ? '<div class="fo-danger"><b>Odeur de gaz, ou plusieurs personnes avec mal de tête ou nausées&nbsp;?</b> Aérez, faites sortir tout le monde sans toucher à un interrupteur, puis appelez de dehors : urgence gaz <a href="tel:0800473333">0 800 47 33 33</a>, secours <a href="tel:112">112</a>.</div>'
+        echo $choisi === '' || $choisi === 'cd' ? '<div class="fo-danger"><b>Odeur de gaz, ou plusieurs personnes avec mal de tête ou nausées&nbsp;?</b> Aérez, faites sortir tout le monde sans toucher à un interrupteur, puis appelez de dehors : urgence gaz <a href="tel:0800473333">0 800 47 33 33</a>, secours <a href="tel:112">112</a>.</div>'
             : ($choisi === 'fi' ? '<div class="fo-danger"><b>Odeur de fumée, ou plusieurs personnes avec mal de tête ou nausées&nbsp;?</b> Aérez, faites sortir tout le monde, puis appelez les secours&nbsp;: <a href="tel:18">18</a> ou <a href="tel:112">112</a>. Bouton rouge déjà réarmé plus de deux fois&nbsp;: contrôlez d\'abord que le foyer ne contient pas de fioul.</div>'
             : '<div class="fo-danger"><b>Eau brûlante, odeur de brûlé ou eau sur les fils&nbsp;?</b> Coupez le disjoncteur 20 A avant toute recherche.</div>');
     }
@@ -334,12 +334,12 @@ function fv_pannes(string $x): void
         }
     }
     echo '</div><div class="ta-empty" id="fo-rien" hidden><b>Aucune panne trouvée</b>Essayez un autre mot, plus court.</div>';
-    if ($choisi === 'fi') {
+    if ($choisi === 'fi' || $choisi === 'cd') {
         // Après le corps de chauffe, l'installation est la même qu'au gaz : on renvoie à ces fiches.
-        echo '<div class="ta-h2">Le brûleur marche, mais la maison reste froide ?</div><p class="fo-legende">Côté eau, c\'est comme sur une chaudière gaz.</p>';
-        foreach (['p12', 'p13', 'p14', 'p15', 'p10', 'p11', 'p24', 'p18'] as $id) if ($p = formation_panne('', $id)) echo fv_lien(fv_url('v=pannes&x='.$id.($iv > 0 ? '&iv='.$iv : '')), $p['titre'], 'Premier suspect : '.$p['suspect']);
+        echo '<div class="ta-h2">'.($choisi === 'cd' ? 'Un problème de radiateur ou d\'eau chaude ?' : 'Le brûleur marche, mais la maison reste froide ?').'</div><p class="fo-legende">Côté eau, c\'est comme sur une chaudière gaz.</p>';
+        foreach ($choisi === 'cd' ? ['p13', 'p14', 'p15', 'p11', 'p24', 'p18', 'p17', 'p19', 'p22', 'p30'] : ['p12', 'p13', 'p14', 'p15', 'p10', 'p11', 'p24', 'p18'] as $id) if ($p = formation_panne('', $id)) echo fv_lien(fv_url('v=pannes&x='.$id.($iv > 0 ? '&iv='.$iv : '')), $p['titre'], 'Premier suspect : '.$p['suspect']);
     }
-    if ($choisi === '') echo '<div class="ta-h2">Vous avez un code défaut ?</div>'.fv_lien(url_for('tech/sav.php'), 'Fiches SAV par marque', 'Le sens du code, puis la panne correspondante');
+    if ($choisi === '' || $choisi === 'cd') echo '<div class="ta-h2">Vous avez un code défaut ?</div>'.fv_lien(url_for('tech/sav.php'), 'Fiches SAV par marque', 'Le sens du code, puis la panne correspondante');
     echo fv_script('formation-pannes.js');
     fv_pied();
 }

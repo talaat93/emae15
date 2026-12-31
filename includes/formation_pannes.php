@@ -3,8 +3,9 @@ declare(strict_types=1);
 /**
  * Pannes classiques : leur place dans les leçons, et l'accès rapide en dépannage (?v=pannes).
  * Une seule source : les pages p01, p01b, p01c… des cours « pannes » (chaudière gaz),
- * « ce-pannes » (chauffe-eau) et « fi-pannes » (chaudière fioul). Les leçons les reprennent, l'accès rapide en lit le texte.
- * Identifiant d'une panne hors de son cours : « p05 » (gaz), « ce-p05 », « fi-p05 ».
+ * « ce-pannes » (chauffe-eau), « fi-pannes » (chaudière fioul)
+ * et « cd-pannes » (chaudière à condensation). Les leçons les reprennent, l'accès rapide en lit le texte.
+ * Identifiant d'une panne hors de son cours : « p05 » (gaz), « ce-p05 », « fi-p05 », « cd-p05 ».
  */
 
 /** Leçon => [page de la leçon => pannes placées juste après, une fois la notion vue]. */
@@ -20,6 +21,18 @@ function formation_pannes_lecons(): array
         'lecon3' => [
             'capteurs' => ['p20'], 'fumees' => ['p07', 'p08', 'p09'], 'allumage' => ['p04', 'p06', 'p26'],
             'ionisation' => ['p05'], 'gardiens' => ['p11', 'p16'], 'arret' => ['p29', 'p28', 'p27'],
+        ],
+        'cd-lecon1' => [
+            'retour' => ['p21'], 'corps' => ['p12'], 'siphon' => ['p01', 'p03'],
+            'evacuation' => ['p02', 'p04', 'p05'], 'ventouse' => ['p14'],
+        ],
+        'cd-lecon2' => [
+            'ventilateur' => ['p11'], 'vannegaz' => ['p06', 'p09'], 'bruleur' => ['p15'], 'electrode' => ['p07', 'p08'],
+            'melange' => ['p10'], 'conduit' => ['p13'], 'sfumees' => ['p16'],
+        ],
+        'cd-lecon3' => [
+            'circulation' => ['p17'], 'protection' => ['p18'], 'sondes' => ['p19', 'p20'],
+            'loi' => ['p22'], 'modulation' => ['p23'], 'carte' => ['p24'],
         ],
         'fi-lecon1' => [
             'cuve' => ['p07', 'p10', 'p11'], 'filtre' => ['p08', 'p09'], 'pompe' => ['p12', 'p06'],
@@ -80,6 +93,22 @@ function formation_panne_lecon(string $app, string $id): ?array
 /** Ce que dit le client ou ce qu'on voit => pannes à regarder, la plus fréquente d'abord. */
 function formation_symptomes(string $app): array
 {
+    if ($app === 'cd') return [
+        'Écran éteint ou code interne' => ['p24', 'p11'],
+        'Glouglou ou bruit d\'eau, puis blocage' => ['p01', 'p04', 'p05', 'p02'],
+        'Pas de flamme au démarrage' => ['p07', 'p06', 'p01', 'p09', 'p11', 'p10'],
+        'La flamme s\'éteint après quelques secondes' => ['p08', 'p07', 'p13', 'p10'],
+        'La flamme lâche en pleine marche' => ['p13', 'p06', 'p12', 'p01', 'p08', 'p10'],
+        'Panne un matin de gel' => ['p02', 'p13'],
+        'Odeur de fumée ou alarme CO' => ['p03', 'p15', 'p14', 'p13'],
+        'Eau sous la chaudière' => ['p05', 'p01', 'p14', 'p04'],
+        'Bruit de bouilloire ou surchauffe' => ['p17', 'p18', 'p20', 'p16'],
+        'Radiateurs tièdes ou froids' => ['p20', 'p17', 'p18', 'p12', 'p22'],
+        'Trop chaud ou trop froid sans raison' => ['p22', 'p19'],
+        'Démarre et s\'arrête sans cesse' => ['p23', 'p17', 'p19'],
+        'Consomme trop' => ['p21', 'p12', 'p22', 'p23'],
+        'Code de température des fumées' => ['p16', 'p12', 'p17'],
+    ];
     if ($app === 'fi') return [
         'Rien ne démarre' => ['p01', 'p02', 'p04', 'p03'],
         'Le moteur ronfle ou ne tourne pas' => ['p05', 'p03'],
@@ -170,5 +199,6 @@ function formation_appareil_du_texte(string $t): ?string
     $t = formation_code_norm($t);
     if (preg_match('/chauffe eau|cumulus|ballon/', $t) && !preg_match('/chauffe eau (a )?gaz|thermodynamique/', $t)) return 'ce';
     if (preg_match('/fioul|fuel|mazout/', $t)) return 'fi';
+    if (preg_match('/condensation/', $t) && preg_match('/chaudiere/', $t)) return 'cd';
     return preg_match('/chaudiere/', $t) && !preg_match('/granules|bois|electrique/', $t) ? '' : null;
 }

@@ -123,7 +123,7 @@ echo $extraCss;
   </div>
 </header>
 <main class="ta-main">
-  <a class="sav-item" style="border-color:var(--p);" href="<?= e(url_for('tech/formation.php?v=pannes')) ?>"><?= ta_icon('tool') ?><div class="grow"><b>Trouver une panne</b><small>Par symptôme : chaudière gaz, chaudière fioul, chauffe-eau</small></div></a>
+  <a class="sav-item" style="border-color:var(--p);" href="<?= e(url_for('tech/formation.php?v=pannes')) ?>"><?= ta_icon('tool') ?><div class="grow"><b>Trouver une panne</b><small>Par symptôme : chaudière gaz, condensation, fioul, chauffe-eau</small></div></a>
   <?php if (!$fiches): ?><div class="ta-empty"><b>Aucune fiche</b>Les fiches SAV apparaîtront ici.</div><?php endif; ?>
   <?php
   $groupes = [];

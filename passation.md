@@ -1099,6 +1099,8 @@ connexion y ramène. Les comptes se créent dans `admin/technicians.php`, où ce
 - **Chauffe-eau électrique** (29/12/2026), sous Plomberie : six cours `ce-…` (3 leçons, cours complet, entretien,
   22 pannes), pièces, quiz, mesures, exercices et liste d'entretien dans `includes/formation_chauffe_eau.php`. Toute clé
   en `ce-` appartient à cet appareil (`formation_appareil()`), ce qui évite de mélanger deux « Thermostat » différents.
+- **Chaudière à gaz à condensation** (01/01/2027) : six cours `cd-…` et `includes/formation_condensation.php`. Page
+  « Ce que dit la règle » datée du 1er janvier 2027 (décret 2026-863, TVA, aides) : à revoir si les textes changent.
 - **Chaudière à fioul** (30/12/2026) : six cours `fi-…` et `includes/formation_fioul.php`, sur le même modèle. Les appareils
   sont déclarés dans `formation_appareils()`. Côté eau, « Trouver une panne » renvoie aux fiches de la chaudière gaz.
   La page « Ce que dit la règle » (fi-cours) est datée : à revoir quand les textes sur le biofioul paraîtront (mars 2027).
