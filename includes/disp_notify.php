@@ -25,6 +25,7 @@ function disp_notif_kinds(): array
         'message'        => ['label' => 'Message d\'un technicien', 'color' => '#0a84ff', 'urgent' => true],
         'retard'         => ['label' => 'Retard',                 'color' => '#ff3b30', 'urgent' => true],
         'stock_bas'      => ['label' => 'Stock véhicule',         'color' => '#7c3aed', 'urgent' => false],
+        'depense'        => ['label' => 'Dépense',                'color' => '#0f766e', 'urgent' => false],
     ];
 }
 
@@ -230,6 +231,7 @@ function disp_notif_icon(string $kind): string
         'message'       => '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/>',
         'retard'        => '<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M9 2.5h6"/>',
         'stock_bas'     => '<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>',
+        'depense'       => '<path d="M6 3h12v18l-2-1.3L14 21l-2-1.3L10 21l-2-1.3L6 21z"/><path d="M9 8h6M9 12h6"/>',
     ][$kind] ?? '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/>';
 }
 

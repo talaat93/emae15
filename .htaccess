@@ -20,6 +20,8 @@ RewriteRule ^config/ - [F,L]
 RewriteRule ^includes/ - [F,L]
 # Photos et vidéos de la formation : servies par PHP après connexion
 RewriteRule ^storage/uploads/formation/ - [F,L]
+# Factures et notes de frais des techniciens : servies par PHP après connexion
+RewriteRule ^storage/uploads/depenses/ - [F,L]
 
 # Fichiers attendus à la racine par Google et les navigateurs
 RewriteRule ^robots\.txt$ robots.php [L]

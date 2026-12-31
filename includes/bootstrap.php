@@ -55,6 +55,7 @@ require_once __DIR__ . '/invoice_auto.php';
 require_once __DIR__ . '/tech_pay.php';
 require_once __DIR__ . '/tech_offline.php';
 require_once __DIR__ . '/vehicle_stock.php';
+require_once __DIR__ . '/expenses.php';
 require_once __DIR__ . '/fault_learned.php';
 require_once __DIR__ . '/invoicing.php';
 require_once __DIR__ . '/yousign.php';

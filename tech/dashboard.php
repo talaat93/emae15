@@ -222,6 +222,7 @@ echo tech_position_tracker($tech);   // trajet en cours : la position continue d
   <div id="ta-resultats" aria-live="polite"<?= $trouves ? '' : ' hidden' ?>><?php if ($trouves) ta_resultats($trouves, $q, $today); ?></div>
   <div id="ta-liste"<?= $trouves ? ' hidden' : '' ?>>
   <?php if ($view === 'today'): ?>
+    <a class="ta-btn" style="width:100%;margin-bottom:.9rem;" href="<?= e(url_for('tech/depenses.php')) ?>"><?= ta_icon('receipt') ?>Achats et notes de frais</a>
 
     <div class="ta-h2">Mes interventions <span><?= count($todayList) ?></span></div>
     <?php if (!$todayList): ?>

@@ -1125,3 +1125,16 @@ connexion y ramène. Les comptes se créent dans `admin/technicians.php`, où ce
 appareil, diagnostic, travaux (version corrigée d'abord). Elle part dans `pdf_description` de Pennylane. Modifiable dans
 `dispatcher/factures.php`, où « Reprendre le texte du rapport » la remet. Le résumé de Claude ne sert plus que si le
 rapport est vide. Une facture validée ne change jamais.
+
+## Dépenses des techniciens : factures d'achat et notes de frais (31/12/2026)
+
+- **Technicien** : `tech/depenses.php`, bouton « Achats et notes de frais » sur la journée. Carte société (facture seule)
+  ou son argent (à rembourser), photo ou PDF, montant, date, magasin, type, client facultatif. Il corrige ou supprime
+  tant que le bureau n'a pas validé. Sans réseau, l'envoi est gardé puis part tout seul ; `client_token` évite les doublons.
+- **Bureau** : `dispatcher/depenses.php`. Valider, demander une correction ou refuser (message obligatoire), puis
+  « Remboursée » ou « Ajoutée dans Qonto ». Ces deux derniers sont des **repères posés à la main** : rien n'est payé ni
+  envoyé à Qonto. Totaux par technicien, filtre par mois, alerte de doublon, export pour Excel. Ouvert à tout le bureau.
+- Alertes : `depense` au bureau à chaque envoi ; push au technicien si correction, refus ou remboursement.
+- Règles dans `includes/expenses.php`, table `tech_expenses` créée à la première utilisation. Fichiers dans
+  `storage/uploads/depenses/`, fermé au web, servis après connexion ; un technicien ne voit que les siens.
+- Protégé par `tests/test_depenses.php`.

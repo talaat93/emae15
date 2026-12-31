@@ -8,7 +8,7 @@
  * Les pages enregistrées sont effacées à la déconnexion (page de connexion).
  */
 var PAGES = 'ta-pages-v1', ASSETS = 'ta-assets-v1';
-var PAGE_RE = /\/tech\/(dashboard|disp_intervention|intervention|index|sav|stock|formation)\.php/;
+var PAGE_RE = /\/tech\/(dashboard|disp_intervention|intervention|index|sav|stock|depenses|formation)\.php/;
 
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (e) {

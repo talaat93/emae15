@@ -45,6 +45,7 @@ function tech_linked_count(int $techId): int
         'SELECT COUNT(*) AS n FROM interventions WHERE technician_id = ?',
         'SELECT COUNT(*) AS n FROM quotes WHERE technician_id = ?',
         'SELECT COUNT(*) AS n FROM intervention_team WHERE technician_id = ?',
+        'SELECT COUNT(*) AS n FROM tech_expenses WHERE technician_id = ?',
     ] as $sql) {
         try { $n += (int)(db_fetch($sql, [$techId])['n'] ?? 0); }
         catch (Throwable $e) {

@@ -188,6 +188,10 @@ $lfAttr = $lf ? ' data-filtre'.(is_array($lf) && !empty($lf['items']) ? ' data-f
     <a class="d-nav-item <?= disp_is_active(['factures.php'],'factures') ?>" href="<?= e(url_for('dispatcher/factures.php')) ?>">
       <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14l-2.5-1.5L14 21l-2.5-1.5L9 21l-2.5-1.5L4 21V5a2 2 0 0 1 2-2z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span> Factures<?php if ($invBadge > 0): ?><span class="d-nav-badge" title="À valider"><?= $invBadge ?></span><?php endif; ?>
     </a>
+    <?php $expBadge = exp_pending_count(); ?>
+    <a class="d-nav-item <?= disp_is_active(['depenses.php'],'depenses') ?>" href="<?= e(url_for('dispatcher/depenses.php')) ?>">
+      <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-2-1.3L14 21l-2-1.3L10 21l-2-1.3L6 21z"/><path d="M9 8h6M9 12h6"/></svg></span> Dépenses<?php if ($expBadge > 0): ?><span class="d-nav-badge" title="À vérifier"><?= $expBadge ?></span><?php endif; ?>
+    </a>
     <?php if (dispatcher_can_finance($disp)): ?>
     <a class="d-nav-item <?= disp_is_active(['finances.php'],'finances') ?>" href="<?= e(url_for('dispatcher/finances.php')) ?>">
       <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span> Finances
@@ -252,6 +256,7 @@ $mMore = [
     ['clients.php', 'Clients', '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.3-6 8-6s7 2 8 6"/>'],
     ['tasks.php', 'Tâches'.($tasksBadge ? ' ('.$tasksBadge.')' : ''), '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/>'],
     ['factures.php', 'Factures', '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>'],
+    ['depenses.php', 'Dépenses'.($expBadge ? ' ('.$expBadge.')' : ''), '<path d="M6 3h12v18l-2-1.3L14 21l-2-1.3L10 21l-2-1.3L6 21z"/><path d="M9 8h6M9 12h6"/>'],
     ['absences.php', 'Absences et astreintes', '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M9 14l6 5M15 14l-6 5"/>'],
     ['tarifs.php', 'Tarifs', '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>'],
     ['stock.php', 'Stock véhicules', '<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>'],
