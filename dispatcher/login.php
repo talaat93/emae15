@@ -48,7 +48,8 @@ $co = htmlspecialchars(company_name(), ENT_QUOTES, 'UTF-8');
 }
 </style>
 <link rel="manifest" href="<?= e(url_for('dispatcher/manifest.php')) ?>">
-<link rel="apple-touch-icon" href="<?= e(asset_url('assets/img/apple-touch-icon.png')) ?>">
+<link rel="icon" type="image/png" sizes="32x32" href="<?= e(asset_url('assets/img/dispatch-favicon-32.png')) ?>">
+<link rel="apple-touch-icon" href="<?= e(asset_url('assets/img/dispatch-apple-touch-icon.png')) ?>">
 <meta name="theme-color" content="#f5f5f7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="EMAE Dispatch">
