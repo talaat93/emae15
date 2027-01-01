@@ -1162,7 +1162,7 @@ rapport est vide. Une facture validée ne change jamais.
   si la case est cochée, interventions du planning ayant une heure (`booking_taken()`, `booking_add_planning()`). Une
   demande transformée en intervention n'est comptée qu'une fois. Jamais de créneau faussement occupé.
 - **Réglages** (Croissance → Rendez-vous en ligne) : `booking_per_day` (créneaux ouverts par jour, 0 = tous ; ils changent
-  d'un jour à l'autre et les autres ne sont pas montrés), `booking_progressive` (1 créneau les jours proches, puis de plus en plus) et `booking_planning` (cochée par défaut).
+  d'un jour à l'autre et les autres sont en gris « Indisponible »), `booking_progressive` (1 créneau les jours proches, puis de plus en plus) et `booking_planning` (cochée par défaut).
 - Depuis le 01/01/2027 : 5 créneaux de 2 h, ouverture progressive (migration v15.89). Le tirage des heures
   dépend de la date seule (`booking_day_slots()`) : stable d'une visite à l'autre. `booking_slot_label()` garde le libellé
   des anciennes demi-journées pour les demandes déjà reçues.
@@ -1173,7 +1173,7 @@ rapport est vide. Une facture validée ne change jamais.
 - `dispatcher/creneaux.php` (menu « Créneaux du site »), logique dans `includes/booking_board.php` : semaine par semaine, ouvrir ou
   fermer un créneau ou une journée, noter un rendez-vous pris par téléphone, régler le nombre de rendez-vous en même temps.
 - Table `booking_overrides` (créée à la première utilisation) : le choix du bureau passe avant l'ouverture automatique.
-  Un créneau fermé à la main s'affiche en gris « Indisponible », jamais « Déjà réservé ».
+  Chaque jour montre tous ses créneaux : ceux qui ne sont pas ouverts sont en gris « Indisponible », jamais « Déjà réservé ».
 - Un rendez-vous pris par téléphone est une demande `rdv` ordinaire (source `bureau-telephone`, statut « contacté ») : il compte
   sur le site et se transforme en intervention par « Qualifier ». Aucun message ne part au client.
 - Page publique : « Déjà réservé » (et non plus « Complet ») quand le maximum est atteint, ou dès un vrai rendez-vous sur un

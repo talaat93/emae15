@@ -169,7 +169,7 @@ $smsOk = sms_configured();
     <label class="admin-field admin-field--check"><div class="check-row"><input type="checkbox" name="booking_planning" value="1" <?= $chk('booking_planning') ?>> Compter aussi les interventions du planning</div>
       <small style="color:#888;">Un créneau s'affiche « Déjà réservé » quand les demandes en ligne et les interventions déjà planifiées à cette heure atteignent le maximum ci-dessus.</small></label>
     <label class="admin-field admin-field--check"><div class="check-row"><input type="checkbox" name="booking_progressive" value="1" <?= $chk('booking_progressive') ?>> Ouvrir peu de créneaux les jours proches, puis de plus en plus</div>
-      <small style="color:#888;">Un seul créneau demain, jusqu'au maximum par jour à la fin de la période. Les heures ouvertes varient d'un jour à l'autre. Un créneau fermé à la réservation n'est pas affiché.</small></label>
+      <small style="color:#888;">Un seul créneau demain, jusqu'au maximum par jour à la fin de la période. Les heures ouvertes varient d'un jour à l'autre. Un créneau fermé à la réservation s'affiche en gris, « Indisponible ».</small></label>
     <input type="hidden" name="booking_weekdays_sent" value="1">
     <div class="admin-field"><span>Jours des interventions planifiées</span><div class="check-row" style="flex-wrap:wrap;gap:.9rem;">
       <?php $bwd = booking_weekdays(); foreach ([1 => 'Lun', 2 => 'Mar', 3 => 'Mer', 4 => 'Jeu', 5 => 'Ven', 6 => 'Sam', 7 => 'Dim'] as $n => $lab): ?>

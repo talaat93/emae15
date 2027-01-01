@@ -89,9 +89,9 @@ check('mêmes créneaux à chaque visite', booking_day_slots('2026-11-12', $auj)
 check('les heures varient d\'un jour à l\'autre', count(array_unique(array_map(fn($i) => array_key_first(booking_day_slots($auj->modify('+'.$i.' day')->format('Y-m-d'), $auj->modify('+'.($i - 1).' day'))), range(1, 14)))) >= 3, true);
 check('un jour qui approche ne garde que des créneaux déjà ouverts', array_diff_key(booking_day_slots('2026-11-20', new DateTimeImmutable('2026-11-18', $tz)), booking_day_slots('2026-11-20', $auj)), []);
 $d1 = booking_days()[0]; $ouv = array_key_first(booking_day_slots($d1)); $fer = array_values(array_diff(array_keys(booking_slots()), array_keys(booking_day_slots($d1))));
-check('page : un créneau fermé n\'est pas montré', array_keys(booking_day_view($d1, [])), array_keys(booking_day_slots($d1)));
+check('page : les 5 créneaux sont montrés, seuls les ouverts sont réservables', [count(booking_day_view($d1, [])), array_keys(array_filter(booking_day_view($d1, []), fn($v) => !$v[1]))], [5, array_keys(booking_day_slots($d1))]);
 check('page : un créneau rempli par de vrais rendez-vous est montré complet', booking_day_view($d1, [$d1.'|'.$fer[0] => booking_capacity()])[$fer[0]][1], true);
-check('page : sans rendez-vous, aucun créneau complet', array_filter(array_column(booking_day_view($d1, []), 1)), []);
+check('page : sans rendez-vous, jamais « Déjà réservé »', in_array('Déjà réservé', array_column(booking_day_view($d1, []), 3), true), false);
 set('booking_progressive', '0');
 check('planning : 9 h – 11 h occupe deux créneaux de 2 h', array_keys(booking_add_planning([], [['scheduled_date' => '2026-11-09', 'scheduled_time' => '09:00:00', 'duration_estimate' => 120]])), ['2026-11-09|8h-10h', '2026-11-09|10h-12h']);
 check('ancienne demi-journée toujours lisible', booking_slot_label('matin-8h-12h'), 'Matin (8h – 12h)');

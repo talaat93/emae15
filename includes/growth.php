@@ -569,19 +569,18 @@ function booking_day_slots(string $ymd, ?DateTimeImmutable $today = null): array
 
 /**
  * Ce que la page montre pour un jour : clé => [libellé, non réservable, places restantes ou null si
- * personne n'a encore réservé, mention]. Trois cas distincts, jamais confondus :
+ * personne n'a encore réservé, mention]. Tous les créneaux sont montrés (demande du gérant, 01/01/2027) :
  *  - « Déjà réservé » : seulement s'il y a un vrai rendez-vous (maximum atteint, ou créneau non ouvert) ;
- *  - « Indisponible » : fermé à la main par le bureau, sans rendez-vous ;
- *  - non ouvert automatiquement : pas montré.
+ *  - « Indisponible » : pas ouvert à la réservation (ouverture automatique ou choix du bureau), sans rendez-vous.
  */
 function booking_day_view(string $ymd, array $taken): array
 {
-    $open = booking_day_slots($ymd); $cap = booking_capacity(); $choix = booking_overrides()[$ymd] ?? []; $out = [];
+    $open = booking_day_slots($ymd); $cap = booking_capacity(); $out = [];
     foreach (booking_slots() as $k => $label) {
         $n = (int)($taken[$ymd.'|'.$k] ?? 0);
         if ($n >= $cap || ($n > 0 && !isset($open[$k]))) $out[$k] = [$label, true, 0, 'Déjà réservé'];
         elseif (isset($open[$k])) $out[$k] = [$label, false, $n > 0 ? $cap - $n : null, ''];
-        elseif (($choix[$k] ?? null) === false) $out[$k] = [$label, true, null, 'Indisponible'];
+        else $out[$k] = [$label, true, null, 'Indisponible'];
     }
     return $out;
 }

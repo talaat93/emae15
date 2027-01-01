@@ -117,7 +117,7 @@ $champs = static fn(string $act, string $d, string $k = ''): string => '<input t
     </section>
   <?php endforeach; ?>
   </div>
-  <p class="cr-help">Sans choix de votre part, le site ouvre peu de créneaux les jours proches, puis de plus en plus. « Non proposé » est caché aux clients. « Fermé » s'affiche en gris, « Indisponible ». « Déjà réservé » vient uniquement de vrais rendez-vous : demandes du site, appels notés ici et interventions du planning.</p>
+  <p class="cr-help">Sans choix de votre part, le site ouvre peu de créneaux les jours proches, puis de plus en plus. « Non proposé » et « Fermé » s'affichent en gris sur le site, « Indisponible ». « Déjà réservé » vient uniquement de vrais rendez-vous : demandes du site, appels notés ici et interventions du planning.</p>
 </div>
 
 <style>
