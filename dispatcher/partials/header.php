@@ -169,6 +169,9 @@ $lfAttr = $lf ? ' data-filtre'.(is_array($lf) && !empty($lf['items']) ? ' data-f
     <a class="d-nav-item <?= disp_is_active(['interventions.php','intervention_view.php','intervention_new.php'],'interventions') ?>" href="<?= e(url_for('dispatcher/interventions.php')) ?>">
       <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg></span> Interventions<?php if($waitingCount>0):?><span class="d-nav-badge" title="À traiter"><?= $waitingCount ?></span><?php endif;?>
     </a>
+    <a class="d-nav-item <?= disp_is_active(['creneaux.php'],'creneaux') ?>" href="<?= e(url_for('dispatcher/creneaux.php')) ?>">
+      <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M8.5 15.5l2.5 2.5 4.5-4.5"/></svg></span> Créneaux du site
+    </a>
     <a class="d-nav-item <?= disp_is_active(['calendar.php'],'calendar') ?>" href="<?= e(url_for('dispatcher/calendar.php')) ?>">
       <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M16 2.5v4M8 2.5v4M3 10h18"/></svg></span> Planning
     </a>
@@ -250,6 +253,7 @@ $mTabs = [
 $mMore = [
     ['interventions.php', 'Interventions', '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>'],
     ['intervention_new.php', 'Saisie manuelle', '<path d="M12 5v14M5 12h14"/>'],
+    ['creneaux.php', 'Créneaux du site', '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M8.5 15.5l2.5 2.5 4.5-4.5"/>'],
     ['notifications.php', 'Notifications'.($notifCount ? ' ('.$notifCount.')' : ''), '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>'],
     ['tableau.php', 'Tableau de bord', '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/>'],
     ['map.php', 'Carte', '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>'],
@@ -264,7 +268,7 @@ $mMore = [
     ['presets.php', 'Listes prédéfinies', '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 4.6V4.5a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'],
     ['settings.php', 'Réglages', '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>'],
 ];
-if (dispatcher_can_finance($disp)) array_splice($mMore, 8, 0, [['finances.php', 'Finances', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'], ['pilotage.php', 'Pilotage', '<path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 12 18 6"/>']]);
+if (dispatcher_can_finance($disp)) array_splice($mMore, 9, 0, [['finances.php', 'Finances', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'], ['pilotage.php', 'Pilotage', '<path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 12 18 6"/>']]);
 ?>
 <nav class="m-tabbar" aria-label="Navigation principale">
   <?php foreach ($mTabs as [$mf, $ms, $ml, $mi, $mb]): $on = disp_is_active([$mf], $ms) !== ''; ?>

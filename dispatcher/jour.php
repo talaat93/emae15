@@ -47,7 +47,7 @@ $nowMin = (int)date('G') * 60 + (int)date('i');
     <button class="d-menu-toggle" id="d-menu-toggle" aria-label="Menu">☰</button>
     <div><div class="d-topbar-title">Planning du jour</div><div class="d-topbar-sub">Par technicien</div></div>
   </div>
-  <div class="d-topbar-actions"><a href="<?= e(url_for('dispatcher/calendar.php')) ?>" class="d-btn d-btn--secondary d-btn--sm">Semaine</a></div>
+  <div class="d-topbar-actions"><a href="<?= e(url_for('dispatcher/creneaux.php')) ?>" class="d-btn d-btn--secondary d-btn--sm">Créneaux</a> <a href="<?= e(url_for('dispatcher/calendar.php')) ?>" class="d-btn d-btn--secondary d-btn--sm">Semaine</a></div>
 </div>
 
 <div class="d-content pj-page">

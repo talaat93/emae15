@@ -60,7 +60,10 @@ $head = (string)file_get_contents($ROOT.'/dispatcher/partials/header.php');
 check('chiffre d\'affaires réservé à l\'accès finances', substr_count($page, '<?php if ($fin): ?>') >= 4 && str_contains($page, '$fin     = dispatcher_can_finance($disp);'), true);
 check('menu ordinateur', str_contains($head, "disp_is_active(['tableau.php'],'tableau')"), true);
 check('feuille « Plus » du téléphone', str_contains($head, "['tableau.php', 'Tableau de bord',"), true);
-check('finances toujours après Factures dans « Plus »', str_contains($head, 'array_splice($mMore, 8, 0,'), true);
+// Position calculée d'après la liste : ajouter une entrée au menu ne demande pas de retoucher ce test.
+preg_match('/\$mMore = \[\n(.*?)\n\];/s', $head, $mm); preg_match_all("/^    \['([a-z_]+\.php)'/m", $mm[1] ?? '', $mf);
+preg_match('/array_splice\(\$mMore, (\d+), 0,/', $head, $ms);
+check('finances toujours après Factures dans « Plus »', $mf[1][(int)($ms[1] ?? 0) - 1] ?? null, 'factures.php');
 check('module chargé', str_contains((string)file_get_contents($ROOT.'/includes/bootstrap.php'), "require_once __DIR__ . '/tableau.php';"), true);
 check('table des chiffres sous le graphique', str_contains($page, 'Voir les chiffres jour par jour'), true);
 check('infobulle insérée en texte (pas de HTML)', str_contains($page, ".textContent = chart.dataset.m === 'ca'") && !str_contains($page, 'tip.innerHTML'), true);

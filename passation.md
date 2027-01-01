@@ -1167,3 +1167,14 @@ rapport est vide. Une facture validée ne change jamais.
   dépend de la date seule (`booking_day_slots()`) : stable d'une visite à l'autre. `booking_slot_label()` garde le libellé
   des anciennes demi-journées pour les demandes déjà reçues.
 - Protégé par `tests/test_croissance.php`.
+
+## Créneaux du site organisés par le bureau (01/01/2027)
+
+- `dispatcher/creneaux.php` (menu « Créneaux du site »), logique dans `includes/booking_board.php` : semaine par semaine, ouvrir ou
+  fermer un créneau ou une journée, noter un rendez-vous pris par téléphone, régler le nombre de rendez-vous en même temps.
+- Table `booking_overrides` (créée à la première utilisation) : le choix du bureau passe avant l'ouverture automatique.
+  Un créneau fermé est caché sur le site, jamais « Complet ».
+- Un rendez-vous pris par téléphone est une demande `rdv` ordinaire (source `bureau-telephone`, statut « contacté ») : il compte
+  sur le site et se transforme en intervention par « Qualifier ». Aucun message ne part au client.
+- Page publique : « 1 place restante » quand un vrai rendez-vous a déjà pris l'avant-dernière place.
+- Protégé par `tests/test_creneaux_bureau.php`.

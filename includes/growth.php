@@ -437,6 +437,8 @@ function partial_list(int $days = 30): array
    Le client choisit un créneau ; vous confirmez ensuite par téléphone ou SMS.
    Un créneau se ferme quand il a reçu autant de demandes que la capacité réglée.
 ═══════════════════════════════════════════════════ */
+require_once __DIR__.'/booking_board.php';   // ouvrir, fermer, noter un rendez-vous (espace dispatcher)
+
 function booking_enabled(): bool { return growth_on('booking_enabled'); }
 
 /** Créneaux proposés : clé courte => libellé. */
@@ -494,12 +496,12 @@ function booking_weekdays_label(): string
 }
 
 /** Jours proposés : à partir de demain (heure de Paris), jours planifiés, hors jours fériés. */
-function booking_days(?DateTimeImmutable $today = null): array
+function booking_days(?DateTimeImmutable $today = null, ?int $ahead = null): array
 {
     $today = $today ?? new DateTimeImmutable('today', new DateTimeZone('Europe/Paris'));
     $today = $today->setTime(0, 0);   // calcul par jour calendaire : le changement d'heure ne décale rien
     $open  = booking_weekdays();
-    $ahead = max(3, min(60, (int)growth_get('booking_days_ahead')));
+    $ahead = $ahead ?? max(3, min(60, (int)growth_get('booking_days_ahead')));
     $out = [];
     for ($i = 1; $i <= $ahead; $i++) {
         $d = $today->modify('+'.$i.' day');
@@ -557,11 +559,17 @@ function booking_day_slots(string $ymd, ?DateTimeImmutable $today = null): array
     $keys = array_keys($all);
     usort($keys, static fn(string $a, string $b): int => strcmp(md5($ymd.'|'.$a), md5($ymd.'|'.$b)));
     $keep = array_slice($keys, 0, booking_open_count($ymd, $today));
+    // Choix du bureau (dispatcher/creneaux.php) : il passe avant l'ouverture automatique.
+    foreach (booking_overrides()[$ymd] ?? [] as $k => $open) {
+        $keep = array_values(array_diff($keep, [$k]));
+        if ($open) $keep[] = $k;
+    }
     return array_filter($all, static fn(string $k): bool => in_array($k, $keep, true), ARRAY_FILTER_USE_KEY);
 }
 
 /**
- * Ce que la page montre pour un jour : clé => [libellé, complet]. Les créneaux ouverts, plus
+ * Ce que la page montre pour un jour : clé => [libellé, complet, places restantes ou null si personne
+ * n'a encore réservé]. Les créneaux ouverts, plus
  * ceux que de vrais rendez-vous remplissent. Un créneau simplement fermé à la réservation
  * n'est pas montré : « complet » ne se dit que d'un créneau réellement rempli.
  */
@@ -569,8 +577,9 @@ function booking_day_view(string $ymd, array $taken): array
 {
     $open = booking_day_slots($ymd); $cap = booking_capacity(); $out = [];
     foreach (booking_slots() as $k => $label) {
-        $full = ($taken[$ymd.'|'.$k] ?? 0) >= $cap;
-        if ($full || isset($open[$k])) $out[$k] = [$label, $full];
+        $n    = (int)($taken[$ymd.'|'.$k] ?? 0);
+        $full = $n >= $cap;
+        if ($full || isset($open[$k])) $out[$k] = [$label, $full, $n > 0 ? max(0, $cap - $n) : null];
     }
     return $out;
 }
