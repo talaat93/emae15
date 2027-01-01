@@ -578,7 +578,8 @@ function booking_day_view(string $ymd, array $taken): array
     $open = booking_day_slots($ymd); $cap = booking_capacity(); $out = [];
     foreach (booking_slots() as $k => $label) {
         $n    = (int)($taken[$ymd.'|'.$k] ?? 0);
-        $full = $n >= $cap;
+        // Pris : maximum atteint, ou vrai rendez-vous sur un créneau qui n'est pas (ou plus) ouvert à la réservation.
+        $full = $n >= $cap || ($n > 0 && !isset($open[$k]));
         if ($full || isset($open[$k])) $out[$k] = [$label, $full, $n > 0 ? max(0, $cap - $n) : null];
     }
     return $out;

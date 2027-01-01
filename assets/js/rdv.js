@@ -31,7 +31,7 @@
     var b = document.createElement('button'), w = document.createElement('span'), j = document.createElement('b');
     b.type = 'button';
     b.className = 'rv-pill' + (open(d) ? '' : ' is-full');
-    b.setAttribute('aria-label', d.querySelector('h3').textContent + (open(d) ? '' : ', complet'));
+    b.setAttribute('aria-label', d.querySelector('h3').textContent + (open(d) ? '' : ', déjà réservé'));
     w.textContent = d.getAttribute('data-w');
     j.textContent = d.getAttribute('data-d');
     b.appendChild(w); b.appendChild(j);

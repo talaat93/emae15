@@ -47,7 +47,7 @@ $cap   = booking_capacity();
 $choix = booking_overrides();
 $slots = booking_slots();
 $motifs = cp_lines('rdv_reasons', booking_page_defaults()['rdv_reasons']);
-$etats = ['complet' => 'Complet', 'ferme' => 'Fermé', 'ouvert' => 'Ouvert', 'non_propose' => 'Non proposé', 'a_venir' => 'Ouvert plus tard'];
+$etats = ['complet' => 'Déjà réservé', 'ferme' => 'Fermé', 'ouvert' => 'Ouvert', 'non_propose' => 'Non proposé', 'a_venir' => 'Ouvert plus tard'];
 $champs = static fn(string $act, string $d, string $k = ''): string => '<input type="hidden" name="csrf_token" value="'.e(csrf_token()).'"><input type="hidden" name="action" value="'.e($act).'"><input type="hidden" name="s" value="'.$GLOBALS['s'].'"><input type="hidden" name="date" value="'.e($d).'">'.($k !== '' ? '<input type="hidden" name="slot" value="'.e($k).'">' : '');
 ?>
 <div class="d-topbar">
@@ -65,7 +65,7 @@ $champs = static fn(string $act, string $d, string $k = ''): string => '<input t
     <label for="cr-cap">Rendez-vous possibles en même temps</label>
     <input id="cr-cap" type="number" name="capacite" min="1" max="20" inputmode="numeric" value="<?= $cap ?>" required>
     <button type="submit">Enregistrer</button>
-    <small>Un créneau s'affiche « Complet » sur le site quand ce nombre est atteint.</small>
+    <small>Un créneau s'affiche « Déjà réservé » sur le site quand ce nombre est atteint.</small>
   </form>
 
   <nav class="cr-nav" aria-label="Semaine">
@@ -84,12 +84,14 @@ $champs = static fn(string $act, string $d, string $k = ''): string => '<input t
       <?php if (!$publie): ?><p class="cr-info">Pas encore sur le site.</p><?php endif; ?>
       <?php if (!empty($ent['sans_heure'][$d])): $n = $ent['sans_heure'][$d]; ?>
         <p class="cr-info"><a href="<?= e(url_for('dispatcher/jour.php?d='.$d)) ?>"><?= $n ?> intervention<?= $n > 1 ? 's' : '' ?> sans heure</a> : donnez une heure pour qu'elle<?= $n > 1 ? 's comptent' : ' compte' ?> sur le site.</p><?php endif; ?>
+      <?php foreach ($ent['a_fixer'][$d] ?? [] as $r): ?>
+        <p class="cr-info"><a href="<?= e(url_for('dispatcher/qualify.php?quote='.$r['id'])) ?>"><?= e($r['nom']) ?></a> a demandé <?= e($r['label'] !== '' ? $r['label'] : 'ce jour') ?> : fixez une heure pour que son rendez-vous compte sur le site.</p><?php endforeach; ?>
       <?php foreach ($slots as $k => $label):
           $n = (int)($taken[$d.'|'.$k] ?? 0); $c = $choix[$d][$k] ?? null;
           $etat = booking_board_state($n, $cap, $c, isset($open[$k]), $publie); ?>
       <div class="cr-slot is-<?= e($etat) ?>">
         <div class="cr-line"><b><?= e($label) ?></b><span class="cr-tag"><?= e($etats[$etat]) ?></span>
-          <?php if ($n > 0 && $etat !== 'complet'): ?><span class="cr-n"><?= $n ?> sur <?= $cap ?></span><?php endif; ?></div>
+          <?php if ($n > 0): ?><span class="cr-n"><?= $n ?> sur <?= $cap ?></span><?php endif; ?></div>
         <?php foreach ($ent['slots'][$d.'|'.$k] ?? [] as $r): ?>
         <div class="cr-rdv">
           <div><a class="cr-nom" href="<?= e(url_for($r['type'] === 'intervention' ? 'dispatcher/intervention_view.php?id='.$r['id'] : 'dispatcher/qualify.php?quote='.$r['id'])) ?>"><?= e($r['nom']) ?></a>
@@ -115,7 +117,7 @@ $champs = static fn(string $act, string $d, string $k = ''): string => '<input t
     </section>
   <?php endforeach; ?>
   </div>
-  <p class="cr-help">Sans choix de votre part, le site ouvre peu de créneaux les jours proches, puis de plus en plus. « Non proposé » et « Fermé » sont cachés aux clients. « Complet » vient uniquement de vrais rendez-vous : demandes du site, appels notés ici et interventions du planning.</p>
+  <p class="cr-help">Sans choix de votre part, le site ouvre peu de créneaux les jours proches, puis de plus en plus. « Non proposé » et « Fermé » sont cachés aux clients. « Déjà réservé » vient uniquement de vrais rendez-vous : demandes du site, appels notés ici et interventions du planning.</p>
 </div>
 
 <style>

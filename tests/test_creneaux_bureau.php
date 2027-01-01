@@ -42,6 +42,11 @@ check('personne n\'a réservé : aucune place annoncée', booking_day_view($d, [
 check('1 vrai rendez-vous sur 2 : 1 place restante', booking_day_view($d, [$d.'|'.$auto[0] => 1])[$auto[0]], [booking_slots()[$auto[0]], false, 1]);
 check('2 vrais rendez-vous sur 2 : complet', booking_day_view($d, [$d.'|'.$auto[0] => 2])[$auto[0]][1], true);
 
+check('vrai rendez-vous sur un créneau non proposé : montré comme pris', booking_day_view($d, [$d.'|'.$ferme => 1])[$ferme][1] ?? null, true);
+booking_override_set($d, $auto[0], false, 'Test');
+check('fermé par le bureau avec un vrai rendez-vous : pris ; sans rendez-vous : caché', [booking_day_view($d, [$d.'|'.$auto[0] => 1])[$auto[0]][1] ?? null, isset(booking_day_view($d, [])[$auto[0]])], [true, false]);
+booking_override_set($d, $auto[0], null, 'Test');
+
 echo "\n3. Rendez-vous pris par téléphone\n";
 $ok = ['date' => $d, 'slot' => $tous[0], 'full_name' => 'Client', 'phone' => '06 00 00 00 01', 'reason' => 'Entretien de chaudière'];
 check('nom obligatoire', booking_phone_validate(['full_name' => ' '] + $ok)[0], null);
@@ -51,8 +56,9 @@ $SQL = []; booking_phone_add($ok, 'Bureau');
 check('une seule demande « rdv », déjà contactée, sur le bon créneau', [count($SQL), str_contains($SQL[0][0], "'contacté'") && str_contains($SQL[0][0], "'rdv'"), array_slice($SQL[0][1], -2)], [1, true, [$d, $tous[0]]]);
 
 echo "\n4. État affiché au bureau\n";
-check('complet, fermé, non proposé, ouvert, plus tard', [booking_board_state(2, 2, false, false, true), booking_board_state(1, 2, false, false, true), booking_board_state(0, 2, null, false, true), booking_board_state(0, 2, null, true, true), booking_board_state(0, 2, null, true, false)],
+check('complet, fermé, non proposé, ouvert, plus tard', [booking_board_state(2, 2, false, false, true), booking_board_state(0, 2, false, false, true), booking_board_state(0, 2, null, false, true), booking_board_state(0, 2, null, true, true), booking_board_state(0, 2, null, true, false)],
     ['complet', 'ferme', 'non_propose', 'ouvert', 'a_venir']);
+check('un rendez-vous sur un créneau non proposé : pris, comme sur le site', booking_board_state(1, 2, null, false, true), 'complet');
 $src = (string)file_get_contents($R.'/dispatcher/creneaux.php');
 check('écran réservé au bureau, formulaires protégés', [str_contains($src, 'require_dispatcher_auth()'), str_contains($src, 'verify_csrf()')], [true, true]);
 check('écran dans les deux menus', substr_count((string)file_get_contents($R.'/dispatcher/partials/header.php'), 'creneaux.php') >= 3, true);

@@ -1176,5 +1176,6 @@ rapport est vide. Une facture validée ne change jamais.
   Un créneau fermé est caché sur le site, jamais « Complet ».
 - Un rendez-vous pris par téléphone est une demande `rdv` ordinaire (source `bureau-telephone`, statut « contacté ») : il compte
   sur le site et se transforme en intervention par « Qualifier ». Aucun message ne part au client.
-- Page publique : « 1 place restante » quand un vrai rendez-vous a déjà pris l'avant-dernière place.
+- Page publique : « Déjà réservé » (et non plus « Complet ») quand le maximum est atteint, ou dès un vrai rendez-vous sur un
+  créneau qui n'est pas ouvert à la réservation. « 1 place restante » quand un vrai rendez-vous a déjà pris l'avant-dernière place.
 - Protégé par `tests/test_creneaux_bureau.php`.

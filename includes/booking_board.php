@@ -95,11 +95,12 @@ function booking_phone_cancel(int $id): void
 /**
  * Rendez-vous réels de la période, par créneau : ['2027-01-05|8h-10h' => [[type, id, nom, téléphone, détail, source], …]],
  * et interventions sans heure par jour (non comptées sur le site).
- * @return array{slots: array<string, array>, sans_heure: array<string, int>}
+ * « a_fixer » : demandes dont le créneau n'existe plus (anciennes demi-journées), à placer par le bureau.
+ * @return array{slots: array<string, array>, sans_heure: array<string, int>, a_fixer: array<string, array>}
  */
 function booking_board_entries(array $days): array
 {
-    $out = ['slots' => [], 'sans_heure' => []];
+    $out = ['slots' => [], 'sans_heure' => [], 'a_fixer' => []];
     if (!$days) return $out;
     $span = [min($days), max($days)];
     try {
@@ -108,7 +109,9 @@ function booking_board_entries(array $days): array
               AND NOT EXISTS (SELECT 1 FROM interventions i WHERE i.quote_id = quotes.id AND i.scheduled_date IS NOT NULL AND i.scheduled_time IS NOT NULL)
             ORDER BY id", $span);
     } catch (Throwable $e) { $qs = []; }
-    foreach ($qs as $q) $out['slots'][$q['preferred_date'].'|'.$q['preferred_slot']][] = ['type' => 'demande', 'id' => (int)$q['id'], 'nom' => (string)$q['full_name'],
+    $connus = booking_slots();
+    foreach ($qs as $q) if (!isset($connus[(string)$q['preferred_slot']])) $out['a_fixer'][$q['preferred_date']][] = ['id' => (int)$q['id'], 'nom' => (string)$q['full_name'], 'label' => booking_slot_label((string)$q['preferred_slot'])];
+    else $out['slots'][$q['preferred_date'].'|'.$q['preferred_slot']][] = ['type' => 'demande', 'id' => (int)$q['id'], 'nom' => (string)$q['full_name'],
         'tel' => (string)$q['phone'], 'detail' => (string)$q['service_type'], 'source' => (string)$q['source']];
     try {
         $ivs = db_fetch_all("SELECT i.id, i.scheduled_date, i.scheduled_time, i.duration_estimate, i.type_label, c.firstname, c.lastname, c.phone
@@ -127,7 +130,7 @@ function booking_board_entries(array $days): array
 /** État d'un créneau pour le bureau : complet, ferme (par le bureau), ouvert, non_propose (automatique) ou a_venir (pas encore sur le site). */
 function booking_board_state(int $n, int $cap, ?bool $choix, bool $ouvert, bool $publie): string
 {
-    if ($n >= $cap) return 'complet';
+    if ($n >= $cap || ($n > 0 && !$ouvert)) return 'complet';   // même règle que booking_day_view()
     if ($choix === false) return 'ferme';
     if (!$ouvert) return 'non_propose';
     return $publie ? 'ouvert' : 'a_venir';
