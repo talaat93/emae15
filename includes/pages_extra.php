@@ -206,7 +206,6 @@ function render_page_rdv(): void
     if (!booking_enabled()) echo '<div class="tarif-draft"><div class="wrap">👁️ Aperçu réservé à l\'administrateur : la prise de rendez-vous est désactivée. <a href="'.e(url_for('admin/growth.php#rdv')).'">L\'activer</a></div></div>';
     $days  = booking_days();
     $taken = booking_taken($days);
-    $cap   = booking_capacity();
     $jours = ['', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
     // Arrivée par un bouton « Prendre RDV entretien » : le motif correspondant est déjà choisi.
     $motif = (string)(rdv_prestations()[(string)($_GET['prestation'] ?? '')]['motif'] ?? '');
@@ -246,7 +245,7 @@ function render_page_rdv(): void
         <div class="rv-day" data-rdv-day data-w="<?= e($jours[(int)date('N', $t)]) ?>" data-d="<?= (int)date('j', $t) ?>">
           <h3><?= e(ucfirst(booking_day_label($day))) ?></h3>
           <div class="rv-slots">
-          <?php foreach (booking_day_slots($day) as $sk => $sl): $full = ($taken[$day.'|'.$sk] ?? 0) >= $cap;
+          <?php foreach (booking_day_view($day, $taken) as $sk => [$sl, $full]):
               [$nom, $heures] = preg_match('/^(.+?)\s*\((.+)\)$/u', $sl, $m) ? [$m[1], $m[2]] : [$sl, '']; ?>
             <label class="rv-opt<?= $full ? ' is-full' : '' ?>"><input type="radio" name="booking" value="<?= e($day.'|'.$sk) ?>" data-l="<?= e(ucfirst(booking_day_label($day)).', '.$sl) ?>" required<?= $full ? ' disabled' : '' ?>><span class="rv-opt-in"><b><?= e($nom) ?></b><small><?= $full ? 'Complet' : e($heures !== '' ? $heures : 'Disponible') ?></small></span></label>
           <?php endforeach; ?>

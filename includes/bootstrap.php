@@ -1569,7 +1569,7 @@ if (!file_exists($_mf88)) {
     @file_put_contents($_mf88, date('c'));
 }
 unset($_mf88);
-// Auto-migration v15.89 (01/01/2027) : rendez-vous en créneaux de 2 h, 3 ouverts par jour sur 5 (demande du gérant).
+// Auto-migration v15.89 (01/01/2027) : rendez-vous en créneaux de 2 h, ouverture progressive (demande du gérant).
 $_mf89 = __DIR__.'/../storage/.mig_v15_89_creneaux_2h';
 if (!file_exists($_mf89)) {
     try {

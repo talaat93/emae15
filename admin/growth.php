@@ -9,7 +9,7 @@ require __DIR__ . '/partials/header.php';
 
 $d = growth_defaults();
 $fields = array_keys($d);
-$toggles = ['avail_enabled', 'auto_sms_client_enabled', 'review_request_enabled', 'alert_unanswered_enabled', 'track_enabled', 'booking_enabled', 'booking_planning'];
+$toggles = ['avail_enabled', 'auto_sms_client_enabled', 'review_request_enabled', 'alert_unanswered_enabled', 'track_enabled', 'booking_enabled', 'booking_planning', 'booking_progressive'];
 $fields = array_values(array_diff($fields, ['partial_enabled']));   // collecte sans clic retirée (voir partial_enabled())
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -164,10 +164,12 @@ $smsOk = sms_configured();
     <div class="admin-form-grid admin-form-grid--2">
       <label class="admin-field"><span>Rendez-vous maximum par créneau</span><input type="number" name="booking_capacity" value="<?= e($g('booking_capacity')) ?>" min="1" max="20"></label>
       <label class="admin-field"><span>Jours proposés à l'avance</span><input type="number" name="booking_days_ahead" value="<?= e($g('booking_days_ahead')) ?>" min="3" max="60"></label>
-      <label class="admin-field"><span>Créneaux ouverts par jour (0 = tous)</span><input type="number" name="booking_per_day" value="<?= e($g('booking_per_day')) ?>" min="0" max="20"></label>
+      <label class="admin-field"><span>Créneaux ouverts par jour, au maximum (0 = tous)</span><input type="number" name="booking_per_day" value="<?= e($g('booking_per_day')) ?>" min="0" max="20"></label>
     </div>
     <label class="admin-field admin-field--check"><div class="check-row"><input type="checkbox" name="booking_planning" value="1" <?= $chk('booking_planning') ?>> Compter aussi les interventions du planning</div>
-      <small style="color:#888;">Un créneau s'affiche « Complet » quand les demandes en ligne et les interventions déjà planifiées à cette heure atteignent le maximum ci-dessus. Avec un nombre limité de créneaux par jour, les créneaux ouverts changent d'un jour à l'autre et les autres ne sont pas affichés.</small></label>
+      <small style="color:#888;">Un créneau s'affiche « Complet » quand les demandes en ligne et les interventions déjà planifiées à cette heure atteignent le maximum ci-dessus.</small></label>
+    <label class="admin-field admin-field--check"><div class="check-row"><input type="checkbox" name="booking_progressive" value="1" <?= $chk('booking_progressive') ?>> Ouvrir peu de créneaux les jours proches, puis de plus en plus</div>
+      <small style="color:#888;">Un seul créneau demain, jusqu'au maximum par jour à la fin de la période. Les heures ouvertes varient d'un jour à l'autre. Un créneau fermé à la réservation n'est pas affiché.</small></label>
     <input type="hidden" name="booking_weekdays_sent" value="1">
     <div class="admin-field"><span>Jours des interventions planifiées</span><div class="check-row" style="flex-wrap:wrap;gap:.9rem;">
       <?php $bwd = booking_weekdays(); foreach ([1 => 'Lun', 2 => 'Mar', 3 => 'Mer', 4 => 'Jeu', 5 => 'Ven', 6 => 'Sam', 7 => 'Dim'] as $n => $lab): ?>

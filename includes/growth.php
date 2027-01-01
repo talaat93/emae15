@@ -88,7 +88,8 @@ function growth_defaults(): array
         'booking_capacity'   => '2',
         'booking_days_ahead' => '14',
         'booking_weekdays'   => '1,2,3,4,5,6',
-        'booking_per_day'    => '3',   // créneaux ouverts par jour (0 = tous) ; choix du gérant
+        'booking_per_day'    => '0',   // créneaux ouverts par jour au maximum (0 = tous)
+        'booking_progressive'=> '1',   // 1 créneau les jours proches, puis de plus en plus jusqu'au maximum
         'booking_planning'   => '1',   // les interventions du planning occupent aussi les créneaux
     ];
 }
@@ -531,21 +532,47 @@ function booking_slot_range(string $label): ?array
     return null;
 }
 
-/**
- * Créneaux ouverts à la réservation pour un jour (réglage « Créneaux ouverts par jour »).
- * Les créneaux retenus sont répartis dans la journée et changent d'un jour à l'autre. Un créneau non retenu n'est pas
- * montré : on n'écrit « complet » que pour un créneau réellement rempli.
- */
-function booking_day_slots(string $ymd): array
+/** Nombre de créneaux ouverts pour un jour : le maximum réglé, atteint peu à peu si l'ouverture est progressive. */
+function booking_open_count(string $ymd, ?DateTimeImmutable $today = null): int
 {
-    $all = booking_slots();
-    $n   = (int)growth_get('booking_per_day');
-    if ($n <= 0 || $n >= count($all)) return $all;
-    $keys  = array_keys($all);
-    $start = (int)(new DateTimeImmutable('1970-01-01', new DateTimeZone('UTC')))->diff(new DateTimeImmutable($ymd, new DateTimeZone('UTC')))->days;
-    $keep  = [];
-    for ($i = 0; $i < $n; $i++) $keep[] = $keys[($start + intdiv($i * count($keys), $n)) % count($keys)];
+    $total = count(booking_slots());
+    $max   = (int)growth_get('booking_per_day');
+    if ($max <= 0 || $max > $total) $max = $total;
+    if (!growth_on('booking_progressive')) return $max;
+    $today = ($today ?? new DateTimeImmutable('today', new DateTimeZone('Europe/Paris')))->format('Y-m-d');
+    $utc   = new DateTimeZone('UTC');
+    $dans  = max(1, (int)(new DateTimeImmutable($today, $utc))->diff(new DateTimeImmutable($ymd, $utc))->format('%r%a'));
+    $ahead = max(3, min(60, (int)growth_get('booking_days_ahead')));
+    return min($max, 1 + intdiv(($dans - 1) * $max, $ahead));
+}
+
+/**
+ * Créneaux ouverts à la réservation pour un jour. Les heures varient d'un jour à l'autre
+ * sans ordre apparent, mais le tirage dépend seulement de la date : tous les visiteurs
+ * voient la même chose, et recharger la page ne change rien.
+ */
+function booking_day_slots(string $ymd, ?DateTimeImmutable $today = null): array
+{
+    $all  = booking_slots();
+    $keys = array_keys($all);
+    usort($keys, static fn(string $a, string $b): int => strcmp(md5($ymd.'|'.$a), md5($ymd.'|'.$b)));
+    $keep = array_slice($keys, 0, booking_open_count($ymd, $today));
     return array_filter($all, static fn(string $k): bool => in_array($k, $keep, true), ARRAY_FILTER_USE_KEY);
+}
+
+/**
+ * Ce que la page montre pour un jour : clé => [libellé, complet]. Les créneaux ouverts, plus
+ * ceux que de vrais rendez-vous remplissent. Un créneau simplement fermé à la réservation
+ * n'est pas montré : « complet » ne se dit que d'un créneau réellement rempli.
+ */
+function booking_day_view(string $ymd, array $taken): array
+{
+    $open = booking_day_slots($ymd); $cap = booking_capacity(); $out = [];
+    foreach (booking_slots() as $k => $label) {
+        $full = ($taken[$ymd.'|'.$k] ?? 0) >= $cap;
+        if ($full || isset($open[$k])) $out[$k] = [$label, $full];
+    }
+    return $out;
 }
 
 /** Ajoute à $out les interventions du planning (lignes scheduled_date, scheduled_time, duration_estimate). */
