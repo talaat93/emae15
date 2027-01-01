@@ -19,9 +19,10 @@ echo json_encode([
     'background_color' => '#f5f5f7',
     'theme_color'      => '#16243f',
     'icons'            => [
-        ['src' => $icon('icon-192.png'), 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
-        ['src' => $icon('icon-512.png'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
-        ['src' => $icon('icon-512.png'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+        // Icône propre au dispatcher (blanc et or) : on ne la confond pas avec celle des techniciens (bleu marine).
+        ['src' => $icon('dispatch-icon-192.png'), 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
+        ['src' => $icon('dispatch-icon-512.png'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
+        ['src' => $icon('dispatch-icon-maskable-512.png'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
     ],
     'shortcuts'        => [
         ['name' => 'Nouvelle intervention', 'url' => url_for('dispatcher/intervention_new.php')],

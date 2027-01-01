@@ -11,7 +11,7 @@ self.addEventListener('push', function (event) {
     body: data.body || '',
     tag: data.tag || undefined,
     renotify: !!data.tag,
-    icon: '../assets/img/icon-192.png',
+    icon: '../assets/img/dispatch-icon-192.png',
     badge: '../assets/img/badge-96.png',
     data: { url: data.url || './index.php' }
   }));
