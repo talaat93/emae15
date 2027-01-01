@@ -3,7 +3,7 @@ declare(strict_types=1);
 /**
  * Organisation des créneaux du site par le bureau (dispatcher/creneaux.php).
  *  - Ouvrir ou fermer un créneau : le choix du bureau passe avant l'ouverture automatique.
- *    Un créneau fermé n'est pas un rendez-vous : il est caché sur le site, jamais « Complet ».
+ *    Un créneau fermé n'est pas un rendez-vous : le site l'affiche « Indisponible », jamais « Déjà réservé ».
  *  - Noter un rendez-vous pris par téléphone : c'est une demande ordinaire (table quotes, type
  *    « rdv »), donc comptée avec les autres et transformable en intervention par « Qualifier ».
  */

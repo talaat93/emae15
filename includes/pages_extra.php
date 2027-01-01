@@ -245,9 +245,9 @@ function render_page_rdv(): void
         <div class="rv-day" data-rdv-day data-w="<?= e($jours[(int)date('N', $t)]) ?>" data-d="<?= (int)date('j', $t) ?>">
           <h3><?= e(ucfirst(booking_day_label($day))) ?></h3>
           <div class="rv-slots">
-          <?php foreach (booking_day_view($day, $taken) as $sk => [$sl, $full, $reste]):
+          <?php foreach (booking_day_view($day, $taken) as $sk => [$sl, $full, $reste, $mention]):
               [$nom, $heures] = preg_match('/^(.+?)\s*\((.+)\)$/u', $sl, $m) ? [$m[1], $m[2]] : [$sl, '']; ?>
-            <label class="rv-opt<?= $full ? ' is-full' : '' ?>"><input type="radio" name="booking" value="<?= e($day.'|'.$sk) ?>" data-l="<?= e(ucfirst(booking_day_label($day)).', '.$sl) ?>" required<?= $full ? ' disabled' : '' ?>><span class="rv-opt-in"><b><?= e($nom) ?></b><small><?= $full ? 'Déjà réservé' : ($reste === 1 ? '1 place restante' : e($heures !== '' ? $heures : 'Disponible')) ?></small></span></label>
+            <label class="rv-opt<?= $full ? ' is-full' : '' ?>"><input type="radio" name="booking" value="<?= e($day.'|'.$sk) ?>" data-l="<?= e(ucfirst(booking_day_label($day)).', '.$sl) ?>" required<?= $full ? ' disabled' : '' ?>><span class="rv-opt-in"><b><?= e($nom) ?></b><small><?= $full ? e($mention) : ($reste === 1 ? '1 place restante' : e($heures !== '' ? $heures : 'Disponible')) ?></small></span></label>
           <?php endforeach; ?>
           </div>
         </div>

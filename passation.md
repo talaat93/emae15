@@ -1173,7 +1173,7 @@ rapport est vide. Une facture validée ne change jamais.
 - `dispatcher/creneaux.php` (menu « Créneaux du site »), logique dans `includes/booking_board.php` : semaine par semaine, ouvrir ou
   fermer un créneau ou une journée, noter un rendez-vous pris par téléphone, régler le nombre de rendez-vous en même temps.
 - Table `booking_overrides` (créée à la première utilisation) : le choix du bureau passe avant l'ouverture automatique.
-  Un créneau fermé est caché sur le site, jamais « Complet ».
+  Un créneau fermé à la main s'affiche en gris « Indisponible », jamais « Déjà réservé ».
 - Un rendez-vous pris par téléphone est une demande `rdv` ordinaire (source `bureau-telephone`, statut « contacté ») : il compte
   sur le site et se transforme en intervention par « Qualifier ». Aucun message ne part au client.
 - Page publique : « Déjà réservé » (et non plus « Complet ») quand le maximum est atteint, ou dès un vrai rendez-vous sur un

@@ -26,25 +26,25 @@ $auto = array_keys(booking_day_slots($d)); $ferme = array_values(array_diff($tou
 
 echo "\n1. Ouvrir et fermer\n";
 booking_override_set($d, $auto[0], false, 'Test');
-check('créneau fermé : caché, et refusé à l\'envoi', [isset(booking_day_view($d, [])[$auto[0]]), booking_validate($d, $auto[0])], [false, null]);
+check('créneau fermé : « Indisponible », et refusé à l\'envoi', [booking_day_view($d, [])[$auto[0]][3], booking_validate($d, $auto[0])], ['Indisponible', null]);
 booking_override_set($d, $ferme, true, 'Test');
 check('créneau ouvert par le bureau : réservable', booking_validate($d, $ferme) !== null, true);
 booking_override_set($d, $auto[0], null, 'Test'); booking_override_set($d, $ferme, null, 'Test');
 check('automatique : retour à l\'ouverture d\'origine', array_keys(booking_day_slots($d)), $auto);
 booking_override_set($d, '', false, 'Test');
 check('journée fermée : plus rien à réserver', booking_day_slots($d), []);
-check('créneau fermé jamais présenté comme complet', booking_day_view($d, []), []);
+check('créneau fermé jamais présenté comme réservé', array_values(array_unique(array_column(booking_day_view($d, []), 3))), ['Indisponible']);
 booking_override_set($d, '', null, 'Test');
 check('date passée ou créneau inventé refusés', [booking_override_set('2020-01-01', $tous[0], true, 'T'), booking_override_set($d, 'minuit', true, 'T')], [false, false]);
 
 echo "\n2. Ce que voit le client\n";
 check('personne n\'a réservé : aucune place annoncée', booking_day_view($d, [])[$auto[0]][2], null);
-check('1 vrai rendez-vous sur 2 : 1 place restante', booking_day_view($d, [$d.'|'.$auto[0] => 1])[$auto[0]], [booking_slots()[$auto[0]], false, 1]);
+check('1 vrai rendez-vous sur 2 : 1 place restante', booking_day_view($d, [$d.'|'.$auto[0] => 1])[$auto[0]], [booking_slots()[$auto[0]], false, 1, '']);
 check('2 vrais rendez-vous sur 2 : complet', booking_day_view($d, [$d.'|'.$auto[0] => 2])[$auto[0]][1], true);
 
 check('vrai rendez-vous sur un créneau non proposé : montré comme pris', booking_day_view($d, [$d.'|'.$ferme => 1])[$ferme][1] ?? null, true);
 booking_override_set($d, $auto[0], false, 'Test');
-check('fermé par le bureau avec un vrai rendez-vous : pris ; sans rendez-vous : caché', [booking_day_view($d, [$d.'|'.$auto[0] => 1])[$auto[0]][1] ?? null, isset(booking_day_view($d, [])[$auto[0]])], [true, false]);
+check('fermé par le bureau avec un vrai rendez-vous : réservé ; sans rendez-vous : indisponible', [booking_day_view($d, [$d.'|'.$auto[0] => 1])[$auto[0]][3] ?? null, booking_day_view($d, [])[$auto[0]][3] ?? null], ['Déjà réservé', 'Indisponible']);
 booking_override_set($d, $auto[0], null, 'Test');
 
 echo "\n3. Rendez-vous pris par téléphone\n";

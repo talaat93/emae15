@@ -19,7 +19,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $ok = booking_override_set($date, $slot, ['ouvrir' => true, 'fermer' => false, 'auto' => null][$act], (string)$disp['name']);
         $quoi = $slot === '' ? 'Journée' : 'Créneau';
         $fem  = $slot === '' ? 'e' : '';
-        flash($ok ? 'success' : 'error', $ok ? $quoi.' '.['ouvrir' => 'ouvert'.$fem, 'fermer' => 'fermé'.$fem.' : les clients ne '.($slot === '' ? 'la' : 'le').' voient plus', 'auto' => 'remis'.$fem.' en automatique'][$act].'.' : 'Ce créneau n\'existe pas.');
+        flash($ok ? 'success' : 'error', $ok ? $quoi.' '.['ouvrir' => 'ouvert'.$fem, 'fermer' => 'fermé'.$fem.' : le site affiche « Indisponible »', 'auto' => 'remis'.$fem.' en automatique'][$act].'.' : 'Ce créneau n\'existe pas.');
     } elseif ($act === 'noter') {
         [$ok, $err] = booking_phone_add($_POST, (string)$disp['name']);
         flash($ok ? 'success' : 'error', $ok ? 'Rendez-vous noté. Aucun message n\'est envoyé au client.' : (string)$err);
@@ -117,7 +117,7 @@ $champs = static fn(string $act, string $d, string $k = ''): string => '<input t
     </section>
   <?php endforeach; ?>
   </div>
-  <p class="cr-help">Sans choix de votre part, le site ouvre peu de créneaux les jours proches, puis de plus en plus. « Non proposé » et « Fermé » sont cachés aux clients. « Déjà réservé » vient uniquement de vrais rendez-vous : demandes du site, appels notés ici et interventions du planning.</p>
+  <p class="cr-help">Sans choix de votre part, le site ouvre peu de créneaux les jours proches, puis de plus en plus. « Non proposé » est caché aux clients. « Fermé » s'affiche en gris, « Indisponible ». « Déjà réservé » vient uniquement de vrais rendez-vous : demandes du site, appels notés ici et interventions du planning.</p>
 </div>
 
 <style>
