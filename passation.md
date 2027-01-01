@@ -1161,6 +1161,8 @@ rapport est vide. Une facture validée ne change jamais.
 - **« Complet » ne s'affiche que pour un créneau réellement rempli** : demandes en ligne (hors annulées et robots) et,
   si la case est cochée, interventions du planning ayant une heure (`booking_taken()`, `booking_add_planning()`). Une
   demande transformée en intervention n'est comptée qu'une fois. Jamais de créneau faussement occupé.
-- **Réglages** (Croissance → Rendez-vous en ligne) : `booking_per_day` (créneaux ouverts par jour, 1 par défaut, 0 = tous ; ils changent
+- **Réglages** (Croissance → Rendez-vous en ligne) : `booking_per_day` (créneaux ouverts par jour, 0 = tous ; ils changent
   d'un jour à l'autre et les autres ne sont pas montrés) et `booking_planning` (cochée par défaut).
+- Depuis le 01/01/2027 : 5 créneaux de 2 h, 3 ouverts par jour (migration v15.89). `booking_slot_label()` garde le libellé
+  des anciennes demi-journées pour les demandes déjà reçues.
 - Protégé par `tests/test_croissance.php`.

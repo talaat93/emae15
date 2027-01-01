@@ -1569,6 +1569,16 @@ if (!file_exists($_mf88)) {
     @file_put_contents($_mf88, date('c'));
 }
 unset($_mf88);
+// Auto-migration v15.89 (01/01/2027) : rendez-vous en créneaux de 2 h, 3 ouverts par jour sur 5 (demande du gérant).
+$_mf89 = __DIR__.'/../storage/.mig_v15_89_creneaux_2h';
+if (!file_exists($_mf89)) {
+    try {
+        growth_save('booking_slots', growth_defaults()['booking_slots']);
+        growth_save('booking_per_day', growth_defaults()['booking_per_day']);
+        @file_put_contents($_mf89, date('c'));
+    } catch (Throwable $_me) { unset($_me); }   // base indisponible : nouvel essai au prochain chargement
+}
+unset($_mf89);
 // Contexte zone de l'admin — défini avant toute logique de page (traitements POST inclus)
 if (str_contains(str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? '')), '/admin/')) {
     boot_session();

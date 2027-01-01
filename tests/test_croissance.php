@@ -81,7 +81,13 @@ check('objet du mail rendez-vous', quote_type_info('rdv')[3], '📅 RENDEZ-VOUS 
 check('expéditeur entretien', quote_type_info('entretien')[0], 'Entretien');
 
 echo "\n6. Rendez-vous en ligne\n";
-check('créneaux par défaut', array_keys(booking_slots()), ['matin-8h-12h', 'apres-midi-14h-18h']);
+check('créneaux par défaut : 5 créneaux de 2 h', array_map('booking_slot_range', array_values(booking_slots())), [[480, 600], [600, 720], [720, 840], [840, 960], [960, 1080]]);
+$semaine = array_map(fn($i) => array_keys(booking_day_slots('2026-11-'.(9 + $i))), range(0, 4));
+check('3 créneaux ouverts sur 5, chaque jour', array_map('count', $semaine), [3, 3, 3, 3, 3]);
+check('les 5 créneaux sont proposés à tour de rôle', count(array_unique(array_merge(...$semaine))), 5);
+check('planning : 9 h – 11 h occupe deux créneaux de 2 h', array_keys(booking_add_planning([], [['scheduled_date' => '2026-11-09', 'scheduled_time' => '09:00:00', 'duration_estimate' => 120]])), ['2026-11-09|8h-10h', '2026-11-09|10h-12h']);
+check('ancienne demi-journée toujours lisible', booking_slot_label('matin-8h-12h'), 'Matin (8h – 12h)');
+set('booking_slots', "Matin (8h – 12h)\nAprès-midi (14h – 18h)");
 $days = booking_days(new DateTimeImmutable('2026-11-07', $tz));   // samedi
 check('à partir du lendemain, sans le dimanche', $days[0], '2026-11-09');
 check('aucun dimanche proposé', count(array_filter($days, fn($d) => date('N', strtotime($d)) === '7')), 0);
@@ -91,8 +97,8 @@ check('date hors liste refusée', booking_validate('2020-01-01', 'matin-8h-12h')
 check('heures lues dans le libellé', [booking_slot_range('Matin (8h – 12h)'), booking_slot_range('13h30 - 17h'), booking_slot_range('Matin'), booking_slot_range('Sur demande')], [[480, 720], [810, 1020], [0, 780], null]);
 set('booking_per_day', '0');
 check('réglage 0 : tous les créneaux du jour', count(booking_day_slots('2026-11-09')), 2);
-set('booking_per_day', growth_defaults()['booking_per_day']);
-check('par défaut, un seul créneau ouvert par jour', count(booking_day_slots('2026-11-09')), 1);
+set('booking_per_day', '1');
+check('réglage 1 : un seul créneau ouvert par jour', count(booking_day_slots('2026-11-09')), 1);
 check('le créneau ouvert change le lendemain', array_keys(booking_day_slots('2026-11-09')) !== array_keys(booking_day_slots('2026-11-10')), true);
 $demain = booking_days()[0]; $ouvert = array_key_first(booking_day_slots($demain)); $ferme = array_values(array_diff(array_keys(booking_slots()), [$ouvert]))[0];
 check('créneau ouvert accepté', booking_validate($demain, $ouvert) !== null, true);

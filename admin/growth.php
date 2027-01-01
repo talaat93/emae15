@@ -157,7 +157,7 @@ $smsOk = sms_configured();
 </section>
 
 <section class="admin-panel" id="rdv">
-  <div class="admin-panel__head"><h2>📅 Rendez-vous en ligne</h2><p>Page <a href="<?= e(route_url('rendez-vous')) ?>" target="_blank">Prendre rendez-vous</a> : le client choisit un jour et une demi-journée, vous le rappelez pour confirmer l'heure. Les textes se modifient dans <a href="<?= e(url_for('admin/page_content.php?p=page_rdv')) ?>">Textes des pages</a>.</p></div>
+  <div class="admin-panel__head"><h2>📅 Rendez-vous en ligne</h2><p>Page <a href="<?= e(route_url('rendez-vous')) ?>" target="_blank">Prendre rendez-vous</a> : le client choisit un jour et un créneau, vous le rappelez pour confirmer l'heure. Les textes se modifient dans <a href="<?= e(url_for('admin/page_content.php?p=page_rdv')) ?>">Textes des pages</a>.</p></div>
   <div class="admin-panel__body">
     <label class="admin-field admin-field--check"><div class="check-row"><input type="checkbox" name="booking_enabled" value="1" <?= $chk('booking_enabled') ?>> Activer la prise de rendez-vous en ligne</div></label>
     <label class="admin-field"><span>Créneaux proposés (un par ligne)</span><textarea name="booking_slots" rows="3"><?= e($g('booking_slots')) ?></textarea></label>

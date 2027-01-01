@@ -84,11 +84,11 @@ function growth_defaults(): array
         'track_enabled'      => '1',
         // Rendez-vous en ligne
         'booking_enabled'    => '0',
-        'booking_slots'      => "Matin (8h – 12h)\nAprès-midi (14h – 18h)",
+        'booking_slots'      => "8h – 10h\n10h – 12h\n12h – 14h\n14h – 16h\n16h – 18h",
         'booking_capacity'   => '2',
         'booking_days_ahead' => '14',
         'booking_weekdays'   => '1,2,3,4,5,6',
-        'booking_per_day'    => '1',   // créneaux ouverts par jour (0 = tous) ; choix du gérant
+        'booking_per_day'    => '3',   // créneaux ouverts par jour (0 = tous) ; choix du gérant
         'booking_planning'   => '1',   // les interventions du planning occupent aussi les créneaux
     ];
 }
@@ -433,7 +433,7 @@ function partial_list(int $days = 30): array
 
 /* ═══════════════════════════════════════════════════
    11. RENDEZ-VOUS EN LIGNE
-   Le client choisit une demi-journée ; vous confirmez ensuite par téléphone ou SMS.
+   Le client choisit un créneau ; vous confirmez ensuite par téléphone ou SMS.
    Un créneau se ferme quand il a reçu autant de demandes que la capacité réglée.
 ═══════════════════════════════════════════════════ */
 function booking_enabled(): bool { return growth_on('booking_enabled'); }
@@ -511,6 +511,12 @@ function booking_days(?DateTimeImmutable $today = null): array
 
 function booking_capacity(): int { return max(1, (int)growth_get('booking_capacity')); }
 
+/** Libellé d'un créneau enregistré, y compris les demi-journées proposées avant le 01/01/2027. '' si inconnu. */
+function booking_slot_label(string $key): string
+{
+    return booking_slots()[$key] ?? ['matin-8h-12h' => 'Matin (8h – 12h)', 'apres-midi-14h-18h' => 'Après-midi (14h – 18h)'][$key] ?? '';
+}
+
 /** Heures d'un créneau en minutes, lues dans son libellé : « Matin (8h – 12h) » => [480, 720]. Null si illisible. */
 function booking_slot_range(string $label): ?array
 {
@@ -527,7 +533,7 @@ function booking_slot_range(string $label): ?array
 
 /**
  * Créneaux ouverts à la réservation pour un jour (réglage « Créneaux ouverts par jour »).
- * Les créneaux retenus tournent d'un jour à l'autre. Un créneau non retenu n'est pas
+ * Les créneaux retenus sont répartis dans la journée et changent d'un jour à l'autre. Un créneau non retenu n'est pas
  * montré : on n'écrit « complet » que pour un créneau réellement rempli.
  */
 function booking_day_slots(string $ymd): array
@@ -538,7 +544,7 @@ function booking_day_slots(string $ymd): array
     $keys  = array_keys($all);
     $start = (int)(new DateTimeImmutable('1970-01-01', new DateTimeZone('UTC')))->diff(new DateTimeImmutable($ymd, new DateTimeZone('UTC')))->days;
     $keep  = [];
-    for ($i = 0; $i < $n; $i++) $keep[] = $keys[($start + $i) % count($keys)];
+    for ($i = 0; $i < $n; $i++) $keep[] = $keys[($start + intdiv($i * count($keys), $n)) % count($keys)];
     return array_filter($all, static fn(string $k): bool => in_array($k, $keep, true), ARRAY_FILTER_USE_KEY);
 }
 
