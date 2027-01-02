@@ -9,7 +9,7 @@ require_once __DIR__.'/../includes/bootstrap.php';
 boot_session();
 
 $autorise = admin_logged_in() && admin_can_access('quotes.php');
-if (!$autorise && !empty($_SESSION['disp_id'])) {
+if (!$autorise && disp_remember_login()) {
     try {
         $autorise = db_fetch("SELECT id FROM dispatchers WHERE id = ? AND status = 'actif'", [(int)$_SESSION['disp_id']]) !== null;
     } catch (Throwable $e) { $autorise = false; }

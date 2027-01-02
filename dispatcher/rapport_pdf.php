@@ -5,6 +5,7 @@ require_once __DIR__ . '/../includes/pdf_generator.php';
 
 // Allow dispatcher, admin (dispatcher with role=admin), or technician
 $actor = null;
+disp_remember_login();
 if (!empty($_SESSION['disp_id'])) {
     try {
         $actor = db_fetch("SELECT * FROM dispatchers WHERE id = ? AND status = 'actif'", [(int)$_SESSION['disp_id']]);

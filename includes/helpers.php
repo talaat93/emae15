@@ -2953,9 +2953,111 @@ function design_settings(): array
 /* ═══════════════════════════════════════════════════
    DISPATCHER AUTH
 ═══════════════════════════════════════════════════ */
+/* ── Connexion durable du bureau (14 jours sur l'appareil, prolongés à chaque retour) ── */
+const DISP_REMEMBER_COOKIE = 'emae_disp';
+const DISP_REMEMBER_DAYS   = 14;
+
+function disp_remember_table(): void
+{
+    static $done = false;
+    if ($done) return;
+    $done = true;
+    try {
+        db_execute("CREATE TABLE IF NOT EXISTS disp_remember_tokens (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            dispatcher_id INT NOT NULL,
+            selector CHAR(24) NOT NULL UNIQUE,
+            token_hash CHAR(64) NOT NULL,
+            pw_fingerprint CHAR(64) NOT NULL,
+            user_agent VARCHAR(255) NULL,
+            expires_at DATETIME NOT NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_disp (dispatcher_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    } catch (Throwable $e) { error_log('[EMAE] disp_remember_tokens : '.$e->getMessage()); }
+}
+
+function disp_remember_set_cookie(string $value, int $expires): void
+{
+    setcookie(DISP_REMEMBER_COOKIE, $value, [
+        'expires'  => $expires,
+        'path'     => '/',
+        'secure'   => true,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+}
+
+/** Ouvre la session du bureau (connexion par mot de passe ou par jeton). */
+function disp_session_open(array $disp, string $validator = ''): void
+{
+    session_regenerate_id(true);
+    $_SESSION['disp_id']   = (int)$disp['id'];
+    $_SESSION['disp_name'] = $disp['name'];
+    // Jeton des formulaires tiré du jeton de connexion : une page restée ouverte peut encore
+    // être enregistrée après la reconnexion automatique. On ne touche pas à celui d'une
+    // session admin ou technicien ouverte dans le même navigateur.
+    if ($validator !== '' && empty($_SESSION['admin_id']) && empty($_SESSION['tech_id'])) {
+        $_SESSION['csrf_token'] = hash_hmac('sha256', 'csrf', $validator);
+    }
+}
+
+/** Émet le jeton de connexion durable de cet appareil. Renvoie sa partie secrète ('' si échec). */
+function disp_remember_issue(array $disp): string
+{
+    disp_remember_table();
+    $selector  = bin2hex(random_bytes(12));
+    $validator = bin2hex(random_bytes(32));
+    $expires   = time() + DISP_REMEMBER_DAYS * 86400;
+    try {
+        db_execute("DELETE FROM disp_remember_tokens WHERE expires_at < ?", [date('Y-m-d H:i:s')]);
+        db_execute(
+            "INSERT INTO disp_remember_tokens (dispatcher_id, selector, token_hash, pw_fingerprint, user_agent, expires_at) VALUES (?,?,?,?,?,?)",
+            [(int)$disp['id'], $selector, hash('sha256', $validator), hash('sha256', (string)$disp['password_hash']),
+             mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255), date('Y-m-d H:i:s', $expires)]
+        );
+        disp_remember_set_cookie($selector.':'.$validator, $expires);
+        return $validator;
+    } catch (Throwable $e) { error_log('[EMAE] jeton de connexion bureau : '.$e->getMessage()); return ''; }
+}
+
+/** Reconnecte le bureau à partir du jeton de l'appareil, si la session est perdue. */
+function disp_remember_login(): bool
+{
+    boot_session();
+    if (!empty($_SESSION['disp_id'])) return true;
+    $raw = (string)($_COOKIE[DISP_REMEMBER_COOKIE] ?? '');
+    if (!preg_match('/^([a-f0-9]{24}):([a-f0-9]{64})$/', $raw, $m)) return false;
+    disp_remember_table();
+    try {
+        $row = db_fetch("SELECT * FROM disp_remember_tokens WHERE selector = ? AND expires_at > ?", [$m[1], date('Y-m-d H:i:s')]);
+        $d = $row && hash_equals((string)$row['token_hash'], hash('sha256', $m[2]))
+            ? db_fetch("SELECT * FROM dispatchers WHERE id = ? AND status = 'actif'", [(int)$row['dispatcher_id']]) : null;
+        // Un changement de mot de passe ou un compte désactivé coupe toutes les connexions durables.
+        if (!$d || !hash_equals((string)$row['pw_fingerprint'], hash('sha256', (string)$d['password_hash']))) { disp_remember_forget(); return false; }
+        $expires = time() + DISP_REMEMBER_DAYS * 86400;
+        db_execute("UPDATE disp_remember_tokens SET expires_at = ? WHERE id = ?", [date('Y-m-d H:i:s', $expires), (int)$row['id']]);
+        disp_remember_set_cookie($raw, $expires);
+        disp_session_open($d, $m[2]);
+        return true;
+    } catch (Throwable $e) { return false; }
+}
+
+/** Supprime le jeton de cet appareil (déconnexion volontaire). */
+function disp_remember_forget(): void
+{
+    $raw = (string)($_COOKIE[DISP_REMEMBER_COOKIE] ?? '');
+    if (preg_match('/^([a-f0-9]{24}):/', $raw, $m)) {
+        disp_remember_table();
+        try { db_execute("DELETE FROM disp_remember_tokens WHERE selector = ?", [$m[1]]); } catch (Throwable $e) {}
+    }
+    if (isset($_COOKIE[DISP_REMEMBER_COOKIE])) disp_remember_set_cookie('', time() - 3600);
+}
+
 function require_dispatcher_auth(): array
 {
     boot_session();
+    disp_remember_login();   // session perdue : reconnexion par le jeton de l'appareil
     if (empty($_SESSION['disp_id'])) { redirect_to('dispatcher/login.php'); }
     try {
         $d = db_fetch("SELECT * FROM dispatchers WHERE id = ? AND status = 'actif'", [(int)$_SESSION['disp_id']]);

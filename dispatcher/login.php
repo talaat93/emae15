@@ -2,16 +2,14 @@
 declare(strict_types=1);
 require_once __DIR__.'/../includes/bootstrap.php';
 boot_session();
-if (!empty($_SESSION['disp_id'])) { header('Location: '.url_for('dispatcher/index.php')); exit; }
+if (disp_remember_login()) { header('Location: '.url_for('dispatcher/index.php')); exit; }
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim((string)($_POST['email'] ?? ''));
     $pass  = (string)($_POST['password'] ?? '');
     $d = dispatcher_login_check($email, $pass);
     if ($d) {
-        session_regenerate_id(true);
-        $_SESSION['disp_id']   = (int)$d['id'];
-        $_SESSION['disp_name'] = $d['name'];
+        disp_session_open($d, disp_remember_issue($d));   // reste connecté 14 jours sur cet appareil
         header('Location: '.url_for('dispatcher/index.php')); exit;
     }
     $error = 'E-mail ou mot de passe incorrect.';

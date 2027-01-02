@@ -9,6 +9,7 @@ require_once __DIR__.'/../includes/bootstrap.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 boot_session();
+disp_remember_login();
 if (empty($_SESSION['disp_id'])) { http_response_code(401); exit('{"error":"connexion"}'); }
 try { $d = db_fetch("SELECT id, name FROM dispatchers WHERE id = ? AND status = 'actif'", [(int)$_SESSION['disp_id']]); } catch (Throwable $e) { $d = null; }
 if (!$d) { http_response_code(401); exit('{"error":"connexion"}'); }

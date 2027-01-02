@@ -8,6 +8,7 @@ require_once __DIR__.'/../includes/bootstrap.php';
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: no-store');
 boot_session();
+disp_remember_login();
 if (empty($_SESSION['disp_id']) && empty($_SESSION['admin_id'])) { http_response_code(401); exit; }
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { http_response_code(405); exit; }
 verify_csrf();

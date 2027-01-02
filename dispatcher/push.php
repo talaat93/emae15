@@ -3,6 +3,7 @@ declare(strict_types=1);
 // Abonnement de l'appareil du dispatcher (téléphone, ordinateur) aux notifications push.
 require_once __DIR__.'/../includes/bootstrap.php';
 boot_session();
+disp_remember_login();
 header('Content-Type: application/json; charset=utf-8');
 if (empty($_SESSION['disp_id'])) { http_response_code(401); echo json_encode(['error' => 'Non autorisé']); exit; }
 $dispId = (int)$_SESSION['disp_id'];

@@ -1179,3 +1179,12 @@ rapport est vide. Une facture validée ne change jamais.
 - Page publique : « Déjà réservé » (et non plus « Complet ») quand le maximum est atteint, ou dès un vrai rendez-vous sur un
   créneau qui n'est pas ouvert à la réservation. « 1 place restante » quand un vrai rendez-vous a déjà pris l'avant-dernière place.
 - Protégé par `tests/test_creneaux_bureau.php`.
+
+## Espace dispatcher : rester connecté 14 jours (02/01/2027)
+
+- Le serveur efface la session après une courte inactivité. Un jeton par appareil (cookie `emae_disp`, table
+  `disp_remember_tokens`, créée à la première utilisation) reconnecte sans mot de passe : `disp_remember_login()`
+  (`includes/helpers.php`). Les 14 jours repartent à chaque reconnexion automatique.
+- Coupé par : déconnexion (cet appareil), mot de passe changé ou compte désactivé (tous les appareils).
+- Un nouveau point d'entrée du bureau qui n'appelle pas `require_dispatcher_auth()` doit appeler
+  `disp_remember_login()` après `boot_session()`. Protégé par `tests/test_connexion_bureau.php`.
