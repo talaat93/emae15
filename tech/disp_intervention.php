@@ -251,7 +251,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'payment_status'         => $pay,
             'payment_note'           => mb_substr(trim((string)($_POST['payment_note'] ?? '')), 0, 500) ?: null,
         ];
-        // Bilan : résultat, motif, état de l'installation, origine (+ anciens champs déduits).
+        // Bilan : résultat et motif (+ anciens champs déduits).
         $upd = array_merge($upd, bilan_from_post($_POST));
         if ($arr !== '') $upd['tech_arrived_at'] = $day.' '.$arr.':00';
         if ($end !== '') $upd['tech_close_time'] = $end.':00';
@@ -1008,9 +1008,6 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
     <?php
     $bOutcome = bilan_outcome_of($iv);
     [$bMotif, $bMotifDetail] = bilan_motif_split((string)($iv['tech_incomplete_reason'] ?? ''));
-    $bState  = (string)($iv['tech_install_state'] ?? '');
-    $bOrigin = (string)($iv['tech_fault_origin'] ?? '');
-    if ($bOrigin === '' && ($iv['tech_bad_use'] ?? null) !== null && (int)$iv['tech_bad_use'] === 1) $bOrigin = 'mauvaise_util';
     $rv = $iv['tech_return_visit'] ?? null; $rv = ($rv === null || $rv === '') ? '' : (string)(int)$rv;
     $qn = $iv['tech_quote_needed'] ?? null; $qn = ($qn === null || $qn === '') ? '' : (string)(int)$qn;
     ?>
@@ -1043,20 +1040,6 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
               <button type="button" data-v="0" class="<?= $rv === '0' ? 'on-no' : '' ?>">Non</button>
             </div>
           </div>
-        </div>
-
-        <div class="ta-bilan-q req">État de l'installation au départ</div>
-        <div class="ta-chips">
-          <?php foreach (bilan_install_states() as $k => $lbl): ?>
-            <label class="ta-chip"><input type="radio" name="tech_install_state" value="<?= e($k) ?>" <?= $bState === $k ? 'checked' : '' ?>><span><?= e($lbl) ?></span></label>
-          <?php endforeach; ?>
-        </div>
-
-        <div class="ta-bilan-q">Origine de la panne</div>
-        <div class="ta-chips">
-          <?php foreach (bilan_origins() as $k => $lbl): ?>
-            <label class="ta-chip"><input type="radio" name="tech_fault_origin" value="<?= e($k) ?>" <?= $bOrigin === $k ? 'checked' : '' ?>><span><?= e($lbl) ?></span></label>
-          <?php endforeach; ?>
         </div>
 
         <div class="ta-yn" style="margin-top:.4rem;">
@@ -1568,7 +1551,6 @@ function missingFields() {
     else if (motif.value === 'autre' && !document.getElementById('f-motif').value.trim()) miss.push('la précision du motif');
     if (document.querySelector('[name=tech_return_visit]').value === '') miss.push('si un retour est à prévoir');
   }
-  if (!document.querySelector('[name=tech_install_state]:checked')) miss.push('l\'état de l\'installation au départ');
   var nPhotos = document.querySelectorAll('#photo-grid .ta-photo').length;
   if (nPhotos < 2) miss.push('au moins 2 photos (' + nPhotos + ' pour l\'instant)');
   var lack = [];

@@ -24,15 +24,15 @@ function check(string $l, mixed $g, mixed $w): void { global $pass, $fail;
     else { $fail++; echo "  FAIL $l\n        obtenu  ".var_export($g, true)."\n        attendu ".var_export($w, true)."\n"; } }
 
 echo "Bilan\n";
-$b = bilan_from_post(['tech_outcome' => 'resolue', 'tech_install_state' => 'fonctionnelle', 'tech_fault_origin' => 'usure', 'bilan_motif' => 'piece']);
-check('panne résolue → terminée, réalisable, sans motif', [$b['tech_job_completed'], $b['tech_realizable'], $b['tech_incomplete_reason'], $b['tech_return_visit'], $b['tech_bad_use']], [1, 1, null, null, 0]);
+$b = bilan_from_post(['tech_outcome' => 'resolue', 'bilan_motif' => 'piece']);
+check('panne résolue → terminée, réalisable, sans motif', [$b['tech_job_completed'], $b['tech_realizable'], $b['tech_incomplete_reason'], $b['tech_return_visit']], [1, 1, null, null]);
 $b = bilan_from_post(['tech_outcome' => 'provisoire', 'bilan_motif' => 'piece', 'bilan_motif_detail' => 'Carte électronique réf. 123', 'tech_fault_origin' => 'mauvaise_util']);
 check('provisoire → non terminée, motif lisible', [$b['tech_job_completed'], $b['tech_incomplete_reason']], [0, 'Pièce à commander — Carte électronique réf. 123']);
-check('mauvaise utilisation reportée sur l\'ancien champ', $b['tech_bad_use'], 1);
+check('état et origine plus enregistrés (ancien rapport jamais effacé)', array_intersect(['tech_install_state', 'tech_fault_origin', 'tech_bad_use'], array_keys($b)), []);
 $b = bilan_from_post(['tech_outcome' => 'impossible', 'bilan_motif' => 'absent']);
 check('impossible → non réalisable', [$b['tech_realizable'], $b['tech_incomplete_reason']], [0, 'Client absent ou accès impossible']);
 $b = bilan_from_post(['tech_outcome' => 'pirate', 'tech_install_state' => '<script>', 'tech_fault_origin' => 'x']);
-check('valeurs hors liste ignorées', [$b['tech_outcome'], $b['tech_install_state'], $b['tech_fault_origin'], isset($b['tech_job_completed'])], [null, null, null, false]);
+check('valeurs hors liste ignorées', [$b['tech_outcome'], isset($b['tech_job_completed'])], [null, false]);
 check('motif relu (avec précision)', bilan_motif_split('Pièce à commander — Carte réf. 123'), ['piece', 'Carte réf. 123']);
 check('motif relu (sans précision)', bilan_motif_split('Risque lié à la sécurité'), ['securite', '']);
 check('ancien texte libre → autre motif', bilan_motif_split('Attente syndic'), ['autre', 'Attente syndic']);
@@ -41,14 +41,15 @@ check('ancien rapport non terminé → non résolue', bilan_outcome_of(['tech_jo
 check('rien de saisi → aucun choix', bilan_outcome_of([]), '');
 
 echo "Clôture\n";
-check('tout manque', bilan_missing([]), ['le résultat de l\'intervention', 'l\'état de l\'installation au départ']);
-check('résolue + état : complet', bilan_missing(['tech_outcome' => 'resolue', 'tech_install_state' => 'fonctionnelle']), []);
-check('non résolue : motif et retour exigés', bilan_missing(['tech_outcome' => 'non_resolue', 'tech_install_state' => 'arret']),
+check('tout manque', bilan_missing([]), ['le résultat de l\'intervention']);
+check('résolue : complet', bilan_missing(['tech_outcome' => 'resolue']), []);
+check('non résolue : motif et retour exigés', bilan_missing(['tech_outcome' => 'non_resolue']),
       ['le motif de la non-résolution', 'si un retour est à prévoir']);
-check('« Autre motif » sans précision refusé', bilan_missing(['tech_outcome' => 'provisoire', 'tech_install_state' => 'partielle', 'tech_incomplete_reason' => 'Autre motif', 'tech_return_visit' => 1]),
+check('« Autre motif » sans précision refusé', bilan_missing(['tech_outcome' => 'provisoire', 'tech_incomplete_reason' => 'Autre motif', 'tech_return_visit' => 1]),
       ['la précision du motif']);
-check('non résolue complète', bilan_missing(['tech_outcome' => 'provisoire', 'tech_install_state' => 'partielle', 'tech_incomplete_reason' => 'Pièce à commander', 'tech_return_visit' => 0]), []);
-check('lignes lisibles', bilan_rows(['tech_outcome' => 'provisoire', 'tech_install_state' => 'non_verifiee', 'tech_fault_origin' => 'indeterminee']),
+check('non résolue complète', bilan_missing(['tech_outcome' => 'provisoire', 'tech_incomplete_reason' => 'Pièce à commander', 'tech_return_visit' => 0]), []);
+check('nouveau rapport : résultat seul', bilan_rows(['tech_outcome' => 'resolue']), ['Résultat' => 'Panne résolue']);
+check('ancien rapport : lignes toujours lisibles', bilan_rows(['tech_outcome' => 'provisoire', 'tech_install_state' => 'non_verifiee', 'tech_fault_origin' => 'indeterminee']),
       ['Résultat' => 'Dépannage provisoire', 'État de l\'installation au départ' => 'Non vérifiée', 'Origine de la panne' => 'Origine indéterminée']);
 
 echo "Position\n";

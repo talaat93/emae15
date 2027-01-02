@@ -137,6 +137,8 @@ class InterventionPdfGenerator
         // Checklist
         $realizable = $this->tristate($iv['tech_realizable'] ?? null);
         $badUse     = $this->tristate($iv['tech_bad_use'] ?? null);
+        // Plus demandé au technicien : la ligne ne sort que sur les anciens rapports qui l'ont remplie.
+        $badUseRow  = $badUse === 'na' ? '' : $this->checkRow('Mauvaise utilisation', $badUse);
         $elevator   = $this->tristate($iv['tech_elevator_restored'] ?? null);
 
         // Logo
@@ -301,7 +303,7 @@ class InterventionPdfGenerator
         <div class="section-title">Checklist</div>
         <div class="section-body">
           {$this->checkRow('Intervention réalisable', $realizable)}
-          {$this->checkRow('Mauvaise utilisation', $badUse)}
+          {$badUseRow}
           {$this->checkRow('Ascenseur remis en service', $elevator)}
         </div>
       </div>

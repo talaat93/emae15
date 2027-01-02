@@ -3,9 +3,11 @@ declare(strict_types=1);
 
 /**
  * Bilan de l'intervention rempli par le technicien (tech/disp_intervention.php) :
- * résultat, motif si la panne n'est pas résolue, état de l'installation au départ,
- * origine de la panne. Les anciens champs (tech_job_completed, tech_realizable,
- * tech_bad_use) restent alimentés pour le PDF, la relecture et le dispatcher.
+ * résultat, motif si la panne n'est pas résolue. Les anciens champs
+ * (tech_job_completed, tech_realizable) restent alimentés pour le PDF, la relecture
+ * et le dispatcher.
+ * L'état de l'installation au départ et l'origine de la panne ne sont plus demandés
+ * (01/2027) : leurs listes ne servent qu'à relire les rapports déjà remplis.
  */
 
 /** Résultat : clé => [libellé, précision, couleur]. */
@@ -61,15 +63,12 @@ function bilan_from_post(array $post): array
 {
     $pick = static fn(string $k, array $list) => isset($list[(string)($post[$k] ?? '')]) ? (string)$post[$k] : null;
     $outcome = $pick('tech_outcome', bilan_outcomes());
-    $origin  = $pick('tech_fault_origin', bilan_origins());
     $motif   = $pick('bilan_motif', bilan_motifs());
     $detail  = mb_substr(trim((string)($post['bilan_motif_detail'] ?? '')), 0, 1000);
 
-    $out = [
-        'tech_outcome'       => $outcome,
-        'tech_install_state' => $pick('tech_install_state', bilan_install_states()),
-        'tech_fault_origin'  => $origin,
-    ];
+    // tech_install_state, tech_fault_origin et tech_bad_use ne sont pas renvoyés :
+    // réenregistrer un ancien rapport ne doit pas effacer ce qui y était noté.
+    $out = ['tech_outcome' => $outcome];
     if ($outcome !== null) {
         // Compatibilité : « terminée » = panne résolue ; « réalisable » = pas impossible.
         $out['tech_job_completed'] = $outcome === 'resolue' ? 1 : 0;
@@ -84,7 +83,6 @@ function bilan_from_post(array $post): array
             $out['tech_incomplete_reason'] = $text !== '' ? $text : null;
         }
     }
-    $out['tech_bad_use'] = $origin === null ? null : ($origin === 'mauvaise_util' ? 1 : 0);
     return $out;
 }
 
@@ -122,7 +120,6 @@ function bilan_missing(array $iv): array
         elseif (bilan_motif_split((string)$iv['tech_incomplete_reason']) === ['autre', ''] ) $miss[] = 'la précision du motif';
         if (($iv['tech_return_visit'] ?? null) === null || $iv['tech_return_visit'] === '') $miss[] = 'si un retour est à prévoir';
     }
-    if (!isset(bilan_install_states()[(string)($iv['tech_install_state'] ?? '')])) $miss[] = 'l\'état de l\'installation au départ';
     return $miss;
 }
 
