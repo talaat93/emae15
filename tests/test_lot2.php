@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// Lot 2 : plaque signalétique, rapport dicté, codes défaut appris, ticket depuis un e-mail.
+// Lot 2 : plaque signalétique, codes défaut appris, ticket depuis un e-mail.
 
 function db_fetch_all(string $s, array $p = []): array { return []; }
 function db_fetch(string $s, array $p = []): ?array { return null; }
@@ -15,7 +15,6 @@ require $R.'/includes/sav.php';
 require $R.'/includes/fault_guide.php';
 require $R.'/includes/device_history.php';
 require $R.'/includes/nameplate.php';
-require $R.'/includes/dictation.php';
 require $R.'/includes/fault_learned.php';
 ob_end_clean();
 
@@ -36,17 +35,6 @@ check('schéma : tous les champs requis', count(nameplate_schema()['required']),
 check('lignes pour le bureau', nameplate_rows(['tech_nameplate' => json_encode(['marque' => 'Atlantic', 'modele' => '', 'numero_serie' => 'AB12'])]), ['Marque' => 'Atlantic', 'N° de série' => 'AB12']);
 check('rien lu → aucune ligne', nameplate_rows([]), []);
 check('sans IA, pas de bouton', nameplate_card(['id' => 1], '/x', 't'), '');
-
-echo "Rapport dicté\n";
-$p = dictation_prompt('Chauffage', 'la sonde est terre yeure HS je l ai changée', 'Pompe à chaleur · Atlantic', 'Défaut A1');
-check('le texte dicté est dans la demande', str_contains($p, 'terre yeure'), true);
-check('rappel : ne rien ajouter', str_contains($p, 'N\'ajoute AUCUNE information'), true);
-check('l\'appareil est donné', str_contains($p, 'Atlantic'), true);
-check('vide refusé', dictation_clean([], '   ')['ok'], false);
-$r = dictation_clean(['category' => 'chauffage'], 'remplacé le  thermocouple');
-check('sans IA : texte mis tel quel dans les travaux', $r['data']['travaux'], 'remplacé le thermocouple');
-check('sans IA : signalé', $r['ok'], false);
-check('bloc de dictée affiché', str_contains(dictation_card(5, '/tech/dictee.php', 'tok'), 'data-id="5"'), true);
 
 echo "Codes appris\n";
 check('même code, même marque → retenu', fault_learned_matches(['installation_type' => 'PAC Atlantic Alféa'], ['device_words' => 'atlantic loria']), true);

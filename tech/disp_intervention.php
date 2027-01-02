@@ -971,7 +971,6 @@ ta_head(($iv['ref'] ?? 'Intervention').' — '.$clientName);
           <label for="f-fault">Intitulé de la panne</label>
           <input class="ta-input" id="f-fault" type="text" name="tech_fault_label" value="<?= e($iv['tech_fault_label'] ?? '') ?>" placeholder="Ex. : disjoncteur différentiel défectueux">
         </div>
-        <?= dictation_card($id, url_for('tech/dictee.php'), $csrf) ?>
         <div class="ta-field">
           <label for="f-diag" class="req">Diagnostic</label>
           <textarea class="ta-textarea" id="f-diag" name="tech_diagnostic" data-req="le diagnostic" placeholder="Ce que vous avez constaté, la cause de la panne…"><?= e($iv['tech_diagnostic'] ?? '') ?></textarea>
