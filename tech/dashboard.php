@@ -228,7 +228,7 @@ echo tech_position_tracker($tech);   // trajet en cours : la position continue d
     <?php if (!$todayList): ?>
       <div class="ta-empty"><b>Rien de prévu aujourd'hui</b>Les nouvelles interventions apparaîtront ici dès que le dispatcher vous les attribue.</div>
     <?php endif; ?>
-    <?= ta_day_map($todayList) ?>
+    <?= ta_day_map(ta_day_map_today($todayList, $today)) ?>
     <?php
     $lastSection = null;
     foreach ($todayList as $iv):

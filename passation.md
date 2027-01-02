@@ -360,6 +360,8 @@ reste dû).
 
 ### Application technicien — lisibilité (`tech/dashboard.php`, `tech/disp_intervention.php`)
 
+- « Carte de ma journée » (`tech/_day_map.php`) : `ta_day_map_today()` ne garde que les
+  interventions prévues ou commencées aujourd'hui ; les retards restent dans la liste.
 - « Aujourd'hui » rangé par journée : `day_section_label()` / `day_section_key()`
   (`includes/helpers.php`) ; une intervention sans date ou commencée en avance
   est rangée avec aujourd'hui. Chaque carte affiche `created_label()`.
@@ -815,6 +817,7 @@ sur les 231 fichiers PHP.
 | `test_agent.php` | agent relation client : lecture des mails (encodages, pièces jointes, réponses citées), tri sans IA, garde-fou prix / dates / délais, coût, boutons Telegram selon le mode, **aucun envoi en mode test ni en double** |
 | `test_finances.php` | calculs du tableau de bord financier (chiffres clés, ancienneté, relances à faire, débiteurs, 12 mois, délai de paiement) |
 | `test_fin_estimee.php` | fin estimée du technicien : texte affiché, retard, créneaux libres proposés à l'assignation |
+| `test_carte_journee.php` | carte de la journée du technicien : prévues ou commencées aujourd'hui, sans les retards |
 | `test_dates_tech.php` | application technicien : séparations Aujourd'hui / Hier / Avant-hier / date, « Créée hier à 18 h 12 » |
 | `test_referentiel.php` | référentiel de départ : tient dans `preset_items`, marques et modèles rattachés à un appareil, structure envoyée aux écrans |
 | `test_import_produits.php` | import des produits Pennylane (TVA, unité, métier deviné, « VVV » écartés, déjà présents) et prestations ajoutées pour tous les métiers |

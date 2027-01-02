@@ -2,11 +2,24 @@
 declare(strict_types=1);
 /**
  * Application technicien — « Carte de ma journée » (tech/dashboard.php).
- * Les interventions du jour, numérotées dans l'ordre de la liste, sur une carte
+ * Les interventions du jour seulement (ta_day_map_today), numérotées, sur une carte
  * OpenStreetMap (Leaflet). Touchez un point : client, heure, « Ouvrir » et « Itinéraire ».
  */
 
 const TA_DAY_MAP_GEOCODE_MAX = 3;   // adresses recherchées au plus par affichage (les suivantes au prochain)
+
+/**
+ * Interventions de la journée, pour la carte : prévues aujourd'hui, ou commencées
+ * aujourd'hui (départ ou arrivée) quelle que soit la date prévue. Les retards des
+ * jours passés restent dans la liste, pas sur la carte.
+ */
+function ta_day_map_today(array $list, string $today): array
+{
+    return array_values(array_filter($list, static fn($i) =>
+        substr((string)($i['scheduled_date'] ?? ''), 0, 10) === $today
+        || (in_array($i['status'] ?? '', ['en_route', 'sur_place'], true)
+            && in_array($today, [substr((string)($i['tech_started_at'] ?? ''), 0, 10), substr((string)($i['tech_arrived_at'] ?? ''), 0, 10)], true))));
+}
 
 /**
  * Points de la carte, dans l'ordre de la liste. Une adresse jamais localisée est
